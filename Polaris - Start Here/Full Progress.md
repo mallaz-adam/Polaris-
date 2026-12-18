@@ -463,7 +463,7 @@ Built on December 18, 2026 as a review study. It awaits artistic review. The nor
 ### Review
 
 - Run `npm run review`, click the North Star and open **Living canvas**. Choose Off, Still or Living. Pause motion and Release a leaf are for review only, and nothing is stored.
-- `Polaris - Start Here/Review Files/`: `05 - Autumn Reverie Parchment.png`, `06 - Autumn Reverie Midnight.png` and `07 - Autumn Reverie.mp4`. The clip is the real window at normal speed, without sound. The random wait before a first leaf was counted as already served, and the leaf was drawn from those in front. The thinking pause was not shortened.
+- `Polaris - Start Here/Autumn Reverie Review/`: `1 - Parchment.png`, `2 - Midnight.png` and `3 - Recording.mp4` (71 s: composition, typing, thinking pause, full descent, then Still, Living and Off). After artistic approval, the intended direction is an optional environment under Appearance, Off by default. The clip is the real window at normal speed, without sound. The random wait before a first leaf was counted as already served, and the leaf was drawn from those in front. The thinking pause was not shortened.
 
 ### Verification
 
