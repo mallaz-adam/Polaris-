@@ -1,0 +1,18 @@
+:root {
+  color-scheme: dark;
+  --midnight: #1a1b19;
+  --primary-ink: #e0dcd1;
+  --antique-gold: #c4aa7e;
+  --secondary-ink: #918e83;
+  --studio-surface: #151613;
+  --rule: #363630;
+  --selected-surface: #25251f;
+  --paper: #eee8da;
+  --paper-ink: #332e25;
+  --paper-gold: #785b37;
+  --paper-secondary: #655b4c;
+  --paper-rule: #cfc4af;
+  --ui-font: system-ui, sans-serif;
+  --display-font: 'Cormorant Garamond', Georgia, serif;
+  --transition: 160ms ease-out;
+}

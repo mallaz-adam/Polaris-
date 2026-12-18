@@ -1,0 +1,30 @@
+.writing-sound {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--rule);
+  padding-top: 10px;
+  font-size: 12px;
+}
+.writing-sound :is(label, .writing-sound-actions) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.writing-sound-preset, .writing-sound-volume { justify-content: space-between; }
+.writing-sound :is(input, select) { accent-color: var(--antique-gold); }
+.writing-sound select {
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 3px 5px;
+  background: var(--panel);
+  color: var(--primary-ink);
+  font: inherit;
+  max-width: 100%;
+}
+.writing-sound-volume input { flex: 1; min-width: 64px; }
+.writing-sound :focus-visible { outline: 1px solid var(--focus); outline-offset: 2px; }
+.writing-sound button:disabled { opacity: .45; cursor: default; }
+.writing-sound-actions button { padding: 4px 2px; }
+.sound-studio > .writing-sound { max-width: 480px; }
+.sound-studio-link { margin-inline-start: 10px; }

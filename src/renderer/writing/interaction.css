@@ -1,0 +1,43 @@
+:root {
+  --motion-hover: 135ms;
+  --motion-press: 90ms;
+  --motion-release: 145ms;
+  --motion-tooltip: 160ms;
+  --motion-tooltip-delay: 220ms;
+  --motion-panel-open: 245ms;
+  --motion-panel-close: 185ms;
+  --motion-indicator: 210ms;
+  --motion-section: 185ms;
+  --motion-toolbar: 360ms;
+  --motion-recede: 260ms;
+  --motion-solitude: 390ms;
+  --motion-ambient: 360ms;
+  --motion-ease: cubic-bezier(.2, .8, .2, 1);
+  --motion-exit: cubic-bezier(.4, 0, .65, 1);
+  --motion-panel-distance: 5px;
+  --motion-section-distance: 6px;
+  --motion-section-opacity: .88;
+  --motion-press-distance: .6px;
+  --motion-press-scale: .97;
+  --motion-writing-opacity: .30;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-hover: 0ms;
+    --motion-press: 0ms;
+    --motion-release: 0ms;
+    --motion-tooltip: 0ms;
+    --motion-tooltip-delay: 0ms;
+    --motion-panel-open: 0ms;
+    --motion-panel-close: 0ms;
+    --motion-indicator: 0ms;
+    --motion-section: 0ms;
+    --motion-toolbar: 0ms;
+    --motion-recede: 0ms;
+    --motion-solitude: 0ms;
+    --motion-ambient: 0ms;
+    --motion-press-distance: 0px;
+    --motion-press-scale: 1;
+  }
+}

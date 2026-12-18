@@ -1,0 +1,240 @@
+.writing-preview,
+.motion-review {
+  background: var(--midnight);
+}
+
+.entrance-experience {
+  position: relative;
+  block-size: 100dvh;
+  container-type: size;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--midnight);
+}
+
+.arrival-layer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  overflow: auto;
+}
+
+.entrance-experience[data-playing='true'] .arrival-layer {
+  opacity: 0;
+}
+
+.writing-composition {
+  align-self: center;
+  justify-self: center;
+  inline-size: min(100%, 700px);
+  padding: 54px clamp(26px, 7cqw, 66px) 72px;
+  color: var(--primary-ink);
+  font-family: var(--display-font);
+}
+
+.writing-composition h1 {
+  margin: 0 0 .58em;
+  font-size: clamp(37px, 6.5cqw, 70px);
+  font-weight: 500;
+  line-height: .98;
+  letter-spacing: -.037em;
+  text-wrap: balance;
+}
+
+.writing-composition p {
+  max-inline-size: 29em;
+  margin: 0;
+  color: #c9c5b9;
+  font-size: clamp(22px, 3cqw, 30px);
+  font-weight: 500;
+  line-height: 1.36;
+}
+
+.writing-composition p + p {
+  margin-block-start: .72em;
+}
+
+.amber-ember {
+  display: block;
+  inline-size: 4px;
+  block-size: 4px;
+  margin-block-start: 20px;
+  border-radius: 50%;
+  background: #d39860;
+}
+
+.entrance-overlay {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+}
+
+.entrance-plate {
+  position: absolute;
+  inset-block-start: 45%;
+  inset-inline-start: 50%;
+  inline-size: min(42cqw, 52cqh, 320px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.engraving-camera {
+  inline-size: 100%;
+  block-size: 100%;
+  transform-origin: 50% 50%;
+}
+
+.engraving-camera svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.engraving-camera :is(#primary-star, #secondary-rays, #engraving-details, #celestial-rings, #decorative-marks),
+.entrance-title {
+  opacity: 0;
+}
+
+.entrance-title {
+  position: absolute;
+  inset-block-start: calc(100% + clamp(12px, 3cqh, 22px));
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  color: var(--primary-ink);
+  font-size: min(clamp(33px, 7cqw, 68px), 11cqh);
+}
+
+.entrance-skip {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  border: 0;
+  cursor: default;
+}
+
+.entrance-skip span {
+  position: absolute;
+  inset-block-end: 22px;
+  inset-inline-end: 25px;
+  opacity: 0;
+  color: var(--secondary-ink);
+  font-size: 12px;
+}
+
+.entrance-skip:focus-visible {
+  outline-offset: -5px;
+}
+
+.entrance-skip:focus-visible span {
+  opacity: 1;
+}
+
+.review-link {
+  padding: 5px 7px;
+  border-radius: 3px;
+  color: var(--secondary-ink);
+  font-size: 12px;
+}
+
+.review-link:hover {
+  color: var(--primary-ink);
+}
+
+.motion-review {
+  display: grid;
+  grid-template-rows: auto auto minmax(380px, 1fr);
+  gap: 16px;
+  min-block-size: 100dvh;
+  padding: 26px clamp(16px, 4vw, 52px) 24px;
+  background: var(--studio-surface);
+}
+
+.motion-heading,
+.motion-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+}
+
+.motion-heading {
+  justify-content: space-between;
+  padding-block-end: 13px;
+  border-block-end: 1px solid var(--rule);
+}
+
+.motion-heading h1 {
+  margin: 0;
+  font: 500 34px/1 var(--display-font);
+  letter-spacing: -.025em;
+}
+
+.motion-heading nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.timing-options {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+}
+
+.timing-options button span {
+  margin-inline-start: 6px;
+  color: var(--secondary-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.replay-button {
+  min-block-size: 36px;
+  margin-inline-start: auto;
+  padding-inline: 12px;
+  border: 1px solid #504635;
+  border-radius: 4px;
+  color: var(--antique-gold);
+  font-size: 12px;
+}
+
+.replay-button:enabled:hover {
+  background: var(--selected-surface);
+}
+
+.replay-button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.motion-note {
+  margin: 0;
+  color: var(--secondary-ink);
+  font-size: 12px;
+}
+
+.entrance-experience[data-review='true'] {
+  block-size: auto;
+  min-block-size: 380px;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+}
+
+.studio-return {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 520px) {
+  .motion-review {
+    padding-block: 18px;
+  }
+
+  .motion-heading {
+    gap: 7px 14px;
+  }
+
+  .replay-button {
+    margin-inline-start: 0;
+  }
+
+}

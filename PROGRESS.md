@@ -1,0 +1,384 @@
+# Polaris progress
+
+## Phase 01 · Technical foundation
+
+Completed on December 12, 2026. Approved before Phase 02.
+
+### Technical decisions
+
+- Started from an empty Git repository on Windows x64. Verified npm engine and peer dependency requirements against Node.js 24.11.1 and npm 11.6.2 before installing.
+- Pinned Electron 45.7.0, React and React DOM 19.3.1, TypeScript 7.0.2, Vite 8.4.2 and `@vitejs/plugin-react` 6.3.1. Recorded dependency resolution in `package-lock.json` for repeatable installation via `npm ci`.
+- Kept Electron main, sandboxed preload and React renderer in distinct modules. The preload exposes zero APIs and the renderer uses browser APIs.
+- Used Vite on `127.0.0.1:5173` for development and a secure local Electron origin for built assets. The built app launches without a Vite server.
+- Used a plain dark React window to confirm startup while leaving visual identity and editor design for future approval.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| Dependency installation | Passed. npm reported zero known vulnerabilities during installation. |
+| `npm run build` | Passed. Strict TypeScript checks and Electron and renderer builds completed. |
+| `npm run dev` | Passed. Vite served the page on loopback with a Content Security Policy header. The HMR client connected, and Windows accessibility detected the expected window text. |
+| `npm start` | Passed. Windows accessibility detected the expected text in the built Electron window. Both launch commands exited with code 0 when their windows closed. |
+| `npm test` | Passed in the normal Windows session, 1 of 1 tests. The smoke check verified the bundled URL, rendered text and stylesheet, secure context, window security preferences and absence of Node globals in the renderer. |
+
+### Limitations and open issues
+
+- The restricted command sandbox could not launch Electron. The desktop smoke test and both window launches passed in the normal Windows session with Electron's renderer sandbox enabled.
+- Verification covered Windows x64. Distribution and installer packaging remain future work.
+- No unresolved Phase 01 issues.
+
+## Phase 02 · Artistic identity
+
+Completed on December 12, 2026. The identity is open for selection and refinement.
+
+### Artistic decisions
+
+- **The Engraving** pairs eight faceted rays with cross-hatching, concentric rings and a graduated dial. Its toolbar mark keeps the star and one ring.
+- **The Silent Star** uses four tapered rays and a cutout at the center. The rendered review led to a continuous contour and a single clear opening that carries through to the small mark.
+- **The Astronomer** places a polar star inside a sighting circle with an inclined, partly dashed orbit. Its toolbar mark keeps the inclined orbit, central star and one sighting point.
+- The uppercase wordmark treatments use EB Garamond at medium weight with measured spacing, Cormorant Garamond at regular weight with wider spacing and Libre Baskerville at a heavier weight with tighter spacing. Each treatment can be paired with any symbol.
+- Midnight uses the supplied palette. The studio adds a warm Paper comparison surface with a darker gold. The base symbol and surface pairs measure 7.74:1 on Midnight and 5.13:1 on Paper. Fine strokes and partial-opacity detail have lower effective contrast.
+
+### Implementation
+
+- The SVG masters and dedicated 24–32 px variants are in `src/renderer/identity/symbols/`. Typography, tokens and the studio layout live in their own files.
+- The three fonts are bundled for offline use. Their SIL Open Font License 1.1 texts are kept beside the sources and included in the build. The upstream files came from [Google Fonts at revision 97b86ff6](https://github.com/google/fonts/tree/97b86ff6f36da243cc5de16185f9e82eebec2970/ofl).
+- Electron supports the same isolated, sandboxed renderer and restricted asset host. The development and built Content Security Policies admit local images and fonts from their own origins. No runtime dependencies were added.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| Strict TypeScript and production build | Passed via `npm test`. The build emitted all six SVGs, three fonts and three license files. |
+| `npm run dev` | Passed. The Identity Studio rendered in the Windows Electron window, Vite's hot-update client connected and the launcher exited with code 0 after the window closed. |
+| Electron smoke test | Passed, 1 of 1. It loaded the three fonts and all six SVGs from the bundled origin, exercised concept, wordmark, composition and surface controls, and checked 24 px and 32 px preview dimensions and the Phase 01 security preferences. |
+| Rendered Windows review | Inspected captures of the three Midnight pairings, the Astronomer on Paper and the stacked layout at 540 CSS px. Reviewed contour clarity, alignment, spacing and tone. The narrow studio uses vertical scrolling. |
+
+### Open decision
+
+Select and refine the symbol and wordmark together. Phase 03 awaits explicit approval.
+
+## Phase 02.1 · The Engraving refinement
+
+Completed on December 12, 2026. Phase 02 received technical approval. The permanent identity remains open.
+
+### Artwork and typography
+
+- **Original refined** keeps the balanced eight-ray star and graduated dial. Its lighter hatch strokes and quieter corner marks give the facets more separation at presentation size.
+- **Celestial refined** extends the vertical tips, shortens the horizontal span and gently elongates the rings on the polar axis.
+- **Literary refined** uses fuller facets, one unmarked ring and a single hatch direction.
+- Each candidate has its own Ceremonial, Application and Toolbar SVG in `src/renderer/identity/symbols/engraving/`. The three sizes share the same ray tips within each candidate. Application keeps a single ring and broad shading. Toolbar uses stronger outlines and an open hub, with the eight-ray silhouette carrying the identity.
+- Ceremonial SVGs use stable IDs for `primary-star`, `secondary-rays`, `engraving-details`, `celestial-rings` and `decorative-marks`. The entrance animation remains a separate phase.
+- The studio opens on Original refined for review, with the Celestial wordmark as its preview default. The bundled Cormorant Garamond preview uses weight 470, .265em tracking, a small optical shift and a tighter emblem gap. Classical and all three Phase 02 concepts are available for comparison.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| Strict TypeScript, production build and Electron smoke test | Passed via `npm test` in the Windows desktop session, 1 of 1 tests. |
+| SVG structure | Parsed all nine files. Verified the five Ceremonial layer IDs, unique IDs within each file and matching vertical, horizontal and diagonal tip lengths across the three sizes of each candidate. |
+| Rendered review | Inspected all three refinements on Midnight and Paper, with 48 px Application and 24–32 px Toolbar previews. Compared the refined Celestial and Classical lockups. Checked the 540 CSS px layout for horizontal overflow. |
+| Phase 02 regression | The smoke test exercised the original concepts, wordmarks and composition modes, plus Electron sandbox and context isolation. |
+
+The candidate and wordmark pairing await approval before Phase 03.
+
+## Phase 03 · The cinematic entrance
+
+Completed on December 12, 2026. Original Refined and the Celestial wordmark are the provisional identity for this study.
+
+### Entrance and review
+
+- The Balanced startup runs the four beats on one 2-second timeline. The star and its engraving appear against Midnight, the Celestial wordmark settles, the star and rings enlarge around the hub, and the artwork dissolves into the temporary literary page.
+- The arrival page contains a static sample passage and a small amber ember below its last sentence. Motion review is a separate view with Swift (1.5 s), Balanced (2 s), and Contemplative (2.5 s) replays. The existing Identity Studio is accessible from that review.
+- The animation embeds the existing Ceremonial SVG from the bundle and targets its named groups. The HTML preloads bundled Cormorant Garamond. Web Animations animates opacity and transforms on a shared clock, with no new runtime dependency or Electron security change.
+- Escape and click reveal the page immediately. A hidden window, a canceled track, replay or a change to reduced motion cleans up the previous run. Reduced-motion users reach the static page directly. A bounded font wait and playback timeout keep the page available if startup assets or animation completion fail.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| Strict TypeScript, production build and Electron smoke test | Passed via `npm test` in the Windows desktop session, 1 of 1 tests. The built renderer retained the Phase 01 window security settings. |
+| `npm start` | Opened the normal Windows Electron window and revealed the writing composition. The launcher exited with code 0 after the window closed. |
+| Playback | Exercised automatic Balanced playback, all three review timings, Escape, click, rapid replay and cancellation of the camera track. Each completed or released the page. |
+| Reduced motion and resizing | Emulated a change to reduced motion during a run and confirmed the static page and disabled replay. Resized an active run to 480 CSS px and checked that the centered engraving fit and the run settled. |
+| Rendered review | Inspected the writing page and representative Balanced frames in Electron at normal and narrow sizes. Captures are still frames. Frame rate was not measured. |
+
+The timing and transition are ready for review. The writing page is temporary.
+
+## Phase 04.1 · The Writing Room
+
+Completed on December 12, 2026. The layout and finish await selection.
+
+### Composition studies
+
+| Study | Composition | Trade-off |
+| --- | --- | --- |
+| Literary Room | Centered Cormorant Garamond title, 756 px maximum column and generous EB Garamond rhythm. | Strongest connection to a printed manuscript. The title and its spacing use more of the first screen. |
+| Modern Manuscript | Left-aligned EB Garamond title, 714 px column and a higher, tighter opening. | Shows the most prose immediately. The composition has a quieter literary presence. |
+| Silent Room | Lower, 660 px column, softer prose ink and quieter toolbar. | The most immersive short preview. The first writing line sits lower on a short window. |
+
+The working recommendation is Literary Room on flat Midnight. The centered title has the clearest literary character and the flat surface keeps the background visually quiet. The grain is available for comparison. The normal launch currently uses the Literary study and short sample as preview defaults.
+
+### Interaction and scope
+
+- The approved entrance leads into a continuous Midnight room with the Original Refined toolbar mark. Appearance, Archive and Save open status notes that explain their availability. The controls have a 42 px target, keyboard focus, hover illumination, press compression and short tooltips.
+- Title and prose are temporary editable previews with a native caret and a single manually scrolling manuscript surface. The amber cube is a static 5 × 5 px visual study beneath the sample text.
+- Run `npm run review` after building and click the North Star to open the review. Its three manuscript samples, flat/grain switch and Full preview action are separate from normal launch. Motion Review and Identity Studio are available from the review.
+- The Electron process and its security settings, bundled identity and fonts, and the cinematic playback remain in use. No runtime dependency was added.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| Strict type checking, production build and Electron smoke test | Passed via `npm test`, 1 of 1 tests. The smoke test also exercised the entrance and previous review tools. |
+| Normal start and review launch | Both opened in Windows Electron and exited cleanly. The normal room kept the development review entry out. The review launcher exposed it through the North Star. |
+| Writing room behavior | Checked pointer hover and press, tooltip visibility, availability notes and Escape dismissal, native text insertion, long manuscript scrolling, blank state, full preview and a native resize to 480 CSS px. |
+| Rendered review | Captured the three compositions in Electron with emulated 1920 × 1080, 1366 × 768 and 480 × 720 renderer viewports. Compared flat and grain and inspected short, long and blank states. Widened Silent Room from 644 to 660 px after spotting a one-word line, and reduced grain opacity and extended it through the toolbar after seeing a visible seam. |
+
+The permanent composition and finish remain open for review.
+
+## Phase 04.2 · The Writing Instrument
+
+Literary Room on flat Midnight is the working composition. The normal launch now opens a blank, temporary draft after the cinematic entrance. The development review keeps the prior layouts, sample manuscripts and review tools.
+
+### Editing and document state
+
+- Separate native `contenteditable="plaintext-only"` fields replace the textareas. Chromium owns editing, clipboard operations, navigation, selection, undo and IME composition. Enter in the title moves to the body after composition. The native caret stays visible.
+- The textarea prototype had reliable native editing and simple numeric selection offsets. It did not expose a rendered caret rectangle. A plain-text editable surface provides a DOM selection and range without an editor framework or a layout mirror.
+- An in-memory draft records its ID, plain-text fields, active field, UTF-16 selection offsets, scroll position and modification state. Text snapshots are deferred during input and flushed when leaving a field or view. React leaves the active editing DOM in place. The draft and selection are restored when returning from review. Native undo history belongs to each mounted editing session.
+- Chromium can represent line breaks as text or as block and break nodes. The snapshot adapter maps both back to plain text. Paragraph direction is resolved independently for both forms. The Arabic fallback comes from the local Windows font stack.
+
+### Caret geometry and scrolling
+
+- The optional **Caret diagnostic** in Writing Room Review reports viewport and scroll-relative caret coordinates, active line bounds, logical selection, focus and composition state. The line guide and tick are review-only. Blank lines use newline or break rectangles where available; a completely empty field uses its first line box as a fallback.
+- Future Amber Ember rendering can consume the same measurement while the editor retains ownership of native input. Browser range geometry can choose one of two visual positions at a soft wrap or bidi boundary. Exact visual affinity at such boundaries remains a refinement for the custom cursor.
+- The shared scrollport adapter exposes viewport bounds and scroll offsets separately from editing and geometry. Scrolling remains manual.
+
+### Windows Electron verification
+
+- Strict TypeScript and the production build passed. The built desktop smoke test passed, 1 of 1, including the cinematic entrance, Identity Studio, Motion Review and Writing Room Review.
+- Verified native typing, navigation, keyboard and mouse selection, undo and redo, Backspace and Delete, title-to-body focus, and copy, cut and multiline plain-text paste with clipboard restoration.
+- Checked English, French with combining marks, Arabic and mixed-direction paragraphs. Exercised an emulated Chromium IME composition and commit. Captured ordinary editing, the live diagnostic, and a wrapped title in a narrow window.
+- Tested caret geometry at paragraph and blank-line boundaries, after resizing and scrolling, plus focus, selection and scroll restoration when returning from the review.
+- In a 94,600 UTF-16 unit manuscript, 40 insertions and deletions measured 4 ms median and 15 ms p95 from the input event to the next animation-frame callback on this Windows host. This measures a renderer interval for one workload, not overall input-to-display latency.
+
+Phase 04.2 awaits review.
+
+## Phase 04.3 · The Living Interface
+
+### Interaction
+
+- Presence shows the North Star, manuscript word count and three availability controls. Native input starts Writing, which lowers the chrome to 30% opacity. Hovering the toolbar and moving keyboard focus into it reveal the controls. A 1,450 ms idle threshold returns to Presence with a single deadline.
+- F11 toggles window-local Solitude through Electron and a one-way, payload-free preload subscription. Esc dismisses an open availability panel first, then leaves Solitude. Window bounds stay fixed across the state changes. Hover and visible keyboard focus can still reveal the toolbar.
+- The manuscript and scrollport stay mounted. Chrome opacity changes independently of text layout, selection, undo and caret geometry. Word counting uses Unicode word segmentation on idle, outside the input path.
+- The availability panel uses an anchored fade, a small scale change and a four-pixel reveal. It can reverse in place. Outside clicks dismiss it. Keyboard dismissal restores the previous manuscript focus and selection when applicable. Feature availability messages remain truthful.
+- Writing Room Review includes Live, Presence, Writing and Solitude previews, with an interruptible replay. The earlier layout studies, motion and identity review, and caret diagnostic remain available.
+
+### Motion tokens
+
+| Interaction | Duration |
+| --- | ---: |
+| Hover | 150 ms |
+| Press | 120 ms |
+| Release | 200 ms |
+| Tooltip | 160 ms after a 220 ms hover delay |
+| Panel | 280 ms |
+| Writing toolbar fade | 420 ms |
+| Solitude fade | 450 ms |
+
+Reduced motion sets the transition durations to zero. Compression applies to the glyph, preserving the 42 px hit area. The caret geometry interface remains independent. Exact visual affinity at soft wraps and bidirectional boundaries stays open for Phase 07.
+
+### Windows Electron verification
+
+- `npm test` passed strict type checking, the production build and the desktop smoke test (1 of 1). The run also covered the earlier cinematic entrance, writing instrument, review tools and caret diagnostic.
+- Verified typing, idle recovery, pointer and keyboard reveal, focus-visible styling, rapid panel switching, outside click and Esc dismissal, and restoration of a backward selection. F11 and Esc left the same text field, bounds and scroll position in use. A native resize during Solitude preserved the focused editor and selection. Reduced-motion emulation produced immediate state changes.
+- The 5.42-second recording was assembled from actual Electron frames. The manuscript holds its position through dimming, pointer reveal, panel dismissal and Solitude. The timing in the recording represents the capture, not the application's display frame rate.
+- Matched the Phase 04.2 workload of 40 edits in a 94,600 UTF-16-unit manuscript. The input-event-to-next-animation-frame callback measured 7 ms median and 15 ms p95, compared with 4 ms and 15 ms in Phase 04.2. This is one workload on one Windows host, not end-to-end display latency.
+
+Phase 04.3 awaits review.
+
+## Writing Room · Review refinements
+
+- The Literary Room title is 17% smaller. The centered alignment, original minimum title block and manuscript measure keep the short-sample body in the same position at a fixed viewport. Modern Manuscript and Silent Room retain their own title sizes.
+- Native spelling marks start off in both manuscript fields. **Appearance → Show spelling marks** enables them for the current application session. Electron's available spelling dictionary determines which words are marked.
+- The body word count now samples pending edits on a 550 ms cadence during continuous writing, while Writing mode keeps its separate 1,450 ms inactivity deadline. Counting remains outside the immediate input path and waits for active IME composition to finish.
+- The Appearance control keeps its split-disc silhouette and shared toolbar proportions, with a single outer stroke and a clearer center divider.
+- The native caret, caret geometry and manual scrolling remain in place. The 5 × 5 px Amber Ember and Typewriter Flow remain future phases.
+- The Windows Electron captures compare the same settled manuscript at both title sizes. The refined title puts less visual weight on the heading while the prose origin and width match. The smoke test exercised spelling opt-in and opt-out in both fields, a live count of two and then three words during Writing, and the earlier toolbar, editor and entrance checks.
+
+## Phase 05 · Literary Typography
+
+December 14, 2026. All four treatments remain available under **Appearance**. Manuscript is the initial setting for a new draft. The three original layout studies remain available in Writing Room Review.
+
+| Preset | Title at desktop width | Body | Line height | Maximum column |
+| --- | --- | --- | ---: | ---: |
+| Manuscript | Cormorant Garamond Medium, 54.78 px | EB Garamond Regular, 22 px | 1.85 | 632 px |
+| Philosopher | Literata Medium, 45 px | Literata Regular, 21 px | 1.85 | 690 px |
+| Novelist | Crimson Pro Medium, 52 px | Crimson Pro Regular, 23 px | 1.76 | 628 px |
+| Letter | Courier Prime Regular, 34 px | Courier Prime Regular, 18 px | 1.95 | 672 px |
+
+### Optical decisions
+
+- Philosopher keeps Literata's automatic optical sizing. Its substantial lowercase and wide letters suit a little more width. The title uses slightly closer spacing than the title in Novelist.
+- Novelist keeps Crimson Pro at 23 px. On the long sample, the initial 1.85 spacing made successive lines look disconnected. Bringing the baseline interval from 42.55 to 40.48 px keeps the narrative closer together. The narrower column limits the number of words on a line.
+- Manuscript keeps the earlier title reduction. Letter uses the regular weight throughout. All four preserve the author's own paragraph breaks, native kerning and shaping. Titles scale with window width. Right-to-left titles use natural tracking and extra vertical space.
+- Bundled the unmodified upright faces and SIL Open Font License 1.1 notices from Google Fonts for [Literata](https://github.com/google/fonts/tree/main/ofl/literata), [Crimson Pro](https://github.com/google/fonts/tree/main/ofl/crimsonpro), [Courier Prime](https://github.com/google/fonts/tree/main/ofl/courierprime) and [Noto Naskh Arabic](https://github.com/google/fonts/tree/main/ofl/notonaskharabic). Vite copies all seven font notices into the build. Noto Naskh Arabic is restricted to Arabic ranges and optically scaled to 108% to balance the script alongside Latin text.
+
+### Manuscript state
+
+- Each in-memory draft carries its preset, text scale (80–150% in 5% steps), Midnight atmosphere, active field, selection endpoints and scroll position. The percentage button resets the body size to 100%. Review samples keep their independent settings across views until the window closes.
+- Switching type changes styles on the same native editing surface. A live range measures the selected line before and after reflow. If the writer has scrolled away, a visible text position anchors reading instead. Scroll correction runs only on a typography change and remains subject to the document's scroll limits.
+- Fixed a long-document issue where the sticky toolbar's containing block ended after one viewport and keyboard focus could scroll the manuscript back toward the top. The room now extends to the full content height.
+- No changes to the entrance, Electron permissions, native caret geometry or manual writing behavior. Storage, additional atmospheres, the Amber Ember and Typewriter Flow remain future work.
+
+### Windows Electron verification
+
+- `npm test` passed strict TypeScript checks, production compilation, Vite bundling and the full desktop test (1 of 1). The suite includes the entrance, Identity Studio, Living Interface, word count, editing and caret diagnostics. An early run missed the continuous-count timing window. It passed on subsequent runs without changing the count logic.
+- Compared all four styles using the same English, French and vocalized Arabic passage at 1180 × 860 CSS pixels. Checked Philosopher and Novelist at 480 × 720 and deep in a 17,450-word test draft assembled from repeated multilingual chapters. Nine PNGs were captured from the Electron renderer. These were automated editing sessions and visual inspections, with long-session comfort still open for personal review.
+- Chromium reported the intended custom fonts for the actual title, prose and Arabic glyphs. SHA-256 checks matched each of the seven built font files and license notices to its local source.
+- Verified pointer changes, keyboard focus return, native insertions, undo and redo, and two independent review sample preferences. A backward selection at UTF-16 offset 46,550 in a 90,991-unit draft retained its direction and text through a preset and size change. The line moved 0.85 CSS px in the final run. The toolbar remained at the top.
+
+Phase 05 awaits review. No permanent style choice has been made.
+
+## Phase 06 · The Writing Atmospheres
+
+December 14, 2026. Midnight remains the starting atmosphere. Use **Appearance → Atmosphere** in the writing room or a review sample. Each miniature shows its own title ink, page and accent. A dot and pressed button state identify the selected atmosphere. The panel scrolls independently in short windows.
+
+### Palette and motion
+
+- The writing room and its review controls share semantic colors in `writing/atmospheres.css`. The manuscript, native caret, selection, panel, icons, tooltip, scrollbars and diagnostic derive from the active draft. The independent identity and motion studios retain their own art direction. The cinematic launch remains Midnight.
+- Parchment uses a deeper brown accent (#795629) for small controls. Forest uses cool, muted greens for secondary text and selection. Sepia uses warmer paper ink and a chestnut selection. Midnight keeps the approved prose ink.
+- Registered CSS colors transition together over 430 ms on the writing view. Reduced motion disables the transition. Switching between light and dark causes a brief dip in contrast as the ink and page exchange brightness. The contrast figures below describe settled colors at full opacity. Writing and Solitude retain their intentional toolbar dimming.
+- Each draft holds a typed atmosphere ID in memory. The same editable nodes stay mounted. No character tracking, cursor replacement, Typewriter Flow or persistence was added.
+
+### Contrast ratios
+
+Relative luminance ratios computed from sRGB tokens. Ember estimates use the 65% fill composited over the page, excluding the soft upward light and antialiased edges.
+
+| Atmosphere | Prose | Title | Secondary on panel | Selected text | Static ember |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Midnight | 11.10 | 12.62 | 6.41 | 5.94 | 4.23 |
+| Parchment | 8.25 | 8.25 | 5.67 | 7.94 | 3.48 |
+| Forest | 11.34 | 11.75 | 6.49 | 6.59 | 4.49 |
+| Sepia | 10.51 | 10.91 | 6.20 | 6.31 | 4.45 |
+
+### Windows Electron verification
+
+- Strict TypeScript and production build passed. The initial desktop test timed out at 85 seconds. With progress checkpoints added, the complete built Electron suite passed 1 of 1 in 67.36 seconds with the same timeout. The first timeout remains unexplained.
+- Inspected all 16 preset and atmosphere combinations using identical English, French and Arabic text. Body bounds remained identical within each preset. Checked the panel at 360 × 540 CSS pixels, independent sample preferences, immediate reduced-motion changes and the static 5 × 5 px ember on all four pages.
+- Rapid switches preserved the native editor, manuscript, backward selection, caret coordinates and scroll offset. Insertion, undo and redo across changes passed. The suite also exercised the entrance, review studios, keyboard focus and native editing. No screen-reader testing was performed.
+- Captured 22 Electron screenshots and a GIF from 132 screencast frames. GIF playback timing is approximate. Phase 06 awaits review.
+
+## Phase 07 · The Amber Ember
+
+December 14, 2026. Ready for artistic review. The default study uses 65% nominal opacity, 28% illumination and a 65 ms retargetable transform for short horizontal typing movements. The cube is 5 × 5 CSS pixels with a 1 px radius. Its top sits 4 px above the measured line bottom. The upward wash follows the cube. There is no idle animation.
+
+- **Appearance** offers Amber Ember, Native Caret, illumination and reset. These settings last for this session only. The native caret remains available during composition, forced colors and uncertain placement. Reduced motion disables movement. Noncollapsed selections and focus loss hide the overlay.
+- In `npm run review`, open the North Star and **Amber Ember studio**. Click in the title or body. Compare A Translucent (56% opacity, 22% light), B Warmth (63%, 35%) and C Minimal (68%, 4%). The studio has temporary opacity, illumination, offset and timing controls. The diagnostic reports horizontal error and line offset. The three studies remain unselected by default.
+- Chromium still owns plain-text editing, clipboard and undo. The overlay lives outside the fields. Event-driven measurements share Phase 04.2 geometry without indexing the full document for each live position. One scheduled frame coalesces updates. Large jumps, navigation and line changes skip interpolation. Manual scrolling is unchanged.
+
+### Windows Electron observations
+
+- Final `npm test` passed strict TypeScript, production bundling and both Windows Electron suites (2/2, 64.37 seconds total). Native clipboard checks ran with restoration. In the same 94,600 UTF-16 unit workload, 40 edits measured 5 ms median and 17 ms p95 from input to the next animation-frame callback. Phase 06 measured 4 ms and 17 ms. These single-run samples do not measure end-to-end input latency or frame rate.
+
+- Compared the visible cube center with the painted native caret by coloring the native stroke in the isolated test window and locating its pixels. Absolute horizontal differences in CSS pixels were 0.656 for an empty field, 0.146 for the title, 0.313 for English, 0.135 for French, 0.031 for Arabic and 0.667 for a blank line. The independent pixel comparison measures horizontal position only. The vertical placement is a design offset from the line box.
+- In 36 settled comparisons the horizontal center matched the collapsed DOM range. Those checks cover placement against the API and cannot establish visual affinity. At a soft wrap the adjacent glyphs belonged to different lines. At an English-to-Arabic paragraph ending the range differed from the painted caret by 34.715 CSS pixels. The overlay now defers to native rendering at conflicting glyph edges and detected mixed-direction endings. Both directions were regression tested. Complex bidi runs, fragmented nodes and all platform IMEs are not exhaustively covered.
+- Checked all 16 typography and atmosphere combinations, empty lines, title editing, mouse and keyboard navigation, native paste, undo/redo, scroll, resize, focus, selection, forced colors, reduced motion and emulated IME composition. Captured writing, wrapping, navigation and multilingual input using Electron screencast frames. GIFs are cropped and sampled for review. The still comparisons enlarge original pixels for inspection.
+- Phase 06 follow-up remains open for the brief contrast dip when switching between light and dark, testing with a screen reader and the earlier unexplained 85-second regression timeout. The new cursor suite runs in a separate isolated Electron session. No Typewriter Flow, automatic scrolling, archive or permanent storage was introduced.
+
+## Phase 07.1 · The Signature Instrument
+
+December 15, 2026 · Artistic review pending. The workspace progress file was empty. The history above was restored from the supplied PHASE-07-BASELINE.md. The master ZIP, its fifteen artworks and future specifications remain intact.
+
+### Review and decisions
+
+- Run `npm run review`, click the North Star and open **Amber Ember studio**. Select D · Signature, Adaptive and any return, then Full preview. Reset restores Classic, 65% core, 28% light, fixed 65 ms and Precision. The production defaults and Appearance controls remain unchanged. No candidate is approved.
+- Both references were decoded at source cadence with per-frame brightness sampling (363 and 198 frames). Inspected time samples and consecutive frame grids. The dark scene has a narrow contact and soft widening light. The pale scene opens further and returns rapidly while the page stays still. The study keeps the 5 × 5 CSS px core, a contact shadow and a feathered angular light. Signature starts at 59% core and 29% illumination with 38 px extent. Veil and Fan vary the spread. Parchment retains a dark ochre core with a warmer reflection.
+- One cancellable Web Animation at a time. Native editing never awaits it. Placement still uses the collapsed selection, neighboring glyphs and visible line box. A single scheduled frame coalesces invalidations without idle polling. Rapid edits use 0 or 18 ms, regular writing 35 ms and deliberate writing 52 ms. Deletion uses 26 ms or the rapid branch. Fixed timing remains adjustable. Large jumps snap.
+- Precision lands directly. Dissolve fades only the light over 105 ms. Literary Return brings the light inward from at most 12 px sideways and 5 px above over 150 ms. Both land the core immediately. Eligible events are nearby forward line changes from typing or Enter. Navigation, blur, scrolling, resizing, composition, uncertain placement, new input and reduced motion cancel or suppress decoration. Native selection, clipboard and undo remain with Chromium.
+
+### Measurements
+
+Windows 10.0.26300, Electron 45.7.0, 1040 × 740 CSS px, DPR 1.5, 60 Hz. Scripted Electron input. The baseline and diagnostic recordings preceded renderer edits.
+
+- 94,600 UTF-16 units, 20 insertions and 20 deletions per run. Input event to next animation-frame callback median was 1 ms in each of three runs per condition. Before p95 values were 15/12/9 ms, updated defaults 16/11/12 ms and Signature Adaptive full preview 13/13/14 ms. One extra combined benchmark and tracing harness stalled before reporting. I closed its isolated test window and repeated the workloads separately. These samples do not establish a speedup.
+- Separate traced 33-input runs. Median elapsed ms to first observed horizontal error below 1 CSS px at deliberate / normal / rapid pacing were 0.65 / 0.6 / 0.6 Immediate, 34.95 / 47.9 / 40.2 Fixed and 28.3 / 27.7 / 20.15 Adaptive. Only 3 of 12 rapid Fixed targets reached that threshold before replacement versus 12 of 12 Adaptive and Immediate. Median normal-speed completion callbacks were 71.2 ms Fixed and 51.2 ms Adaptive. Interrupted animations do not count as completions. The 150 ms return light finished around 140 ms relative to input in these samples. Animation clocks and event timestamps differ.
+- Chromium trace recorded 367 Display::FrameDisplayed events at 363 distinct timestamps across the three modes over 12.88 s. Median interval 16.735 ms, p95 149.754 ms, max 249.958 ms including stillness and pauses. This measures compositor reports. Physical input-to-display latency and sustained FPS remain unmeasured.
+- Reproduced native versus collapsed Range differences of 36.125 and 55 CSS px at opposite mixed-direction endings. At one internal split the difference was only 0.135 px. A single logical offset does not encode which visual edge is active. Native fallback remains in all three cases. Horizontal accuracy alone cannot certify all writing systems, vertical design offsets, IMEs or assistive technology.
+- Local recordings in local-recordings/polaris-071 include Review.mp4 (normal, baseline first, all motion modes and atmospheres, wrapping, Enter, deletion, navigation, French, English and Arabic), Diagnostics.mp4, Returns-slow.mp4 (three times slower) and Compare.mp4 (synchronized enlarged returns at one fifth speed). Captured timestamps drive playback. Repeated video frames preserve pauses. The baseline deletion exercise leaves a misspelling corrected in later takes.
+- Prior screen-reader, cross-atmosphere transition contrast and historical suite timeout follow-ups remain open. No sound, editor redesign, canvas, scrolling assistance, archive or persistence work.
+- Strict TypeScript and production build passed. The expanded cursor suite passed 53 settled DOM comparisons with zero measured horizontal difference. Thirteen independent native-pixel checks were within 0.667 CSS px (Signature 0.135 px). Includes empty fields, title, accented text, emoji boundary, Arabic, a blank line, after-wrap and each type preset. Automated checks also exercise rapid retargeting, all three return modes, navigation, interruption and reduced motion.
+- During test development, sequential navigation and returns produced a hidden overlay in the short studio viewport. Return checks now establish the same verified origin for each trial, including reduced motion. This does not certify arbitrary accumulated navigation paths. The separate general desktop test passed on the current renderer with all 16 layouts and clipboard restoration, then reproduced the earlier 85 s timeout during typography on a subsequent run. No timeout threshold was changed. Review-slow.mp4 contains the full review at one third speed.
+- Final regression status · Both suites passed individually on the current build. Combined runs were inconsistent. One missed the intermediate two-word count, another lost document focus on Philosopher/Parchment and correctly hid the overlay. The general suite passed in 45.53 s on that run. The last combined run timed out after 85 s at Testing chrome. The intermittent stalls are unresolved. No production behavior was changed to bypass these checks.
+
+## Phase 07.1 · Final stabilization
+
+December 16, 2026. D · Signature, Adaptive and Literary Return are the preferred review combination. All alternatives remain in the studio. The production cursor starts with its existing settings.
+
+- **Frame starvation.** The general suite used renderer animation frames both to wait for UI state and to check its deadlines. In a probe against the built app, hiding the Windows window stopped frame callbacks entirely for the full 1.8-second sample. Disabling background throttling restarted delivery while it was still hidden. This reproduced the mechanism that can leave Chrome and typography waits pending until Node kills the fixture at 85 seconds. The old runs did not record focus and visibility events, so their exact last renderer operations cannot be confirmed.
+- **Focus and word-count timing.** A native window can lose document focus while the manuscript element remains active. The Ember should hide in that state. The test fixture now emulates document focus for scripted interactions and explicitly turns off emulation to verify real window hide and restore, native caret fallback and preservation of the manuscript insertion offset. The keyboard Escape and selection checks remain in place. The intermediate word-count assertion now observes two words before inserting the third, while the writing state is still active. This removes the race between the test's fixed per-letter sampling and the renderer's throttled count.
+- **Isolated runs.** Each suite launches its own Electron process and uses a fresh profile. A storage marker verifies isolation. The fixture holds one debugger attachment for the session, clears per-check media and viewport overrides, detaches and destroys the window at the end. The runner removes the temporary profile after Electron exits. A 75-second main-process watchdog captures native focus events and closes the window if a renderer wait stalls. The outer 85-second limit is unchanged. The throttling override and topmost window are confined to the fixture.
+- **Parchment.** The Veil and Fan use a pale gold upward reflection above the ochre core. The core, contact shadow and Classic candidate retain their previous colors. Adaptive motion and bidirectional caret geometry are unchanged.
+
+### Verification
+
+- Strict TypeScript and the production build passed. Both Windows Electron suites then passed together in three consecutive runs on the same build. Total times were 50.11 s, 50.24 s and 50.20 s. Each run exercised native clipboard copy, cut and paste with clipboard restoration. The post-run check found zero remaining suite profiles and zero Electron processes running the suite fixture.
+- Each run passed 54 settled positions against the DOM range and 13 comparisons against Chromium's painted caret. Maximum horizontal error against the painted caret remained 0.667 CSS px. Opposite mixed-direction endings still triggered native fallback and reproduced differences of 36.125 and 55 CSS px between the collapsed range and the painted native caret. Forced colors, reduced motion, composition, keyboard focus, selection, undo and redo passed.
+- The general suite's 94,600 UTF-16 unit sample measured 7 ms median and 14 ms p95 from input to the next animation-frame callback in all three runs. These callback samples depend on display scheduling and are not physical input-to-display latency. Rapid Adaptive input and interruption checks passed throughout.
+- No combined-suite failure reproduced in this verification set. Platform IME and screen-reader coverage still have the previous limitations. The supplied master package and its 15 artworks were retained. Phase 07.2 remains pending review.
+- Recorded normal-speed Windows Electron writing in Midnight and Parchment with Signature, Adaptive and Literary Return. Both clips include a paragraph return with the 150 ms illumination animation observed. The encoder used Electron frame timestamps. The recordings are at local-recordings/polaris-071-stabilization/Signature-midnight.mp4 and local-recordings/polaris-071-stabilization/Signature-parchment.mp4.
+- The same recording session ran three additional 94,600-unit samples in Parchment with the preferred combination. Medians were 6/7/7 ms and p95 values were 14/14/15 ms. The earlier Midnight study measured 1 ms medians and 13/13/14 ms p95. Different scene and frame scheduling limit direct comparison. The cursor motion code is the same, and the measurements show that p95 stayed within 2 ms of the previous range.
+
+## Phase 07.2 · Amber Resonance
+
+December 16, 2026. Listening review pending.
+
+### Sound and interaction
+
+- Manuscript uses irregular filtered paper contact. Ivory Key adds a soft mechanical impact through short damped modes. Amber Resonance combines paper grain with a warmer muted wood contact. Each bank includes five variations per action, with character, space, deletion and paragraph sounds. Source durations are 45–63, 24–37, 32–48 and 75–100 ms respectively, depending on the bank and variation.
+- The local banks are original Polaris synthesis. They contain no third-party samples, and the review audio uses the same source. The bank origin, license status and reproducible synthesis command are documented in src/renderer/writing/sound/assets/README.md.
+- Writing Sound is in Appearance and starts off in the Writing Room. The development-only Amber Resonance Studio uses separate session settings and offers isolated action previews plus the same short sequence at two tempos. Explicit audition plays at the selected volume even with live writing sound off. Setting volume to zero, disabling sound, resetting, or leaving the writing surface stops the active mix.
+- A single reusable Web Audio context lazily decodes the three local banks on opt-in or audition. The controller uses three voices at most, a 13 ms minimum interval for live edit sounds, bounded gain, and nonrepeating adjacent variants. Sounds from edits occurring before the buffers are ready are skipped. Audio does not await or modify Ember movement, document editing, or React rendering. The existing renderer security policy and offline runtime are preserved. Web Audio buffering and gain behavior follow the W3C Web Audio Recommendation.
+- Native input determines playback. Ordinary character insertion, space, deletion and explicit paragraph breaks have their own samples. Paste, undo, redo, wrap, navigation, selection, scrolling and restored text are silent. The tested Chromium composition sequence plays once on commit and remains silent during composition and cancellation. The existing adaptive cursor and native caret fallbacks remain in place.
+
+### Recordings and measurements
+
+- The normal-speed Windows Electron recordings use the same passage, slow and rapid intervals, paragraph returns and deletion. D · Signature, Adaptive and Literary Return were selected in the review surface. Each recording contains 161 played actions. PCM was captured from the live post-gain Web Audio mix using an isolated fixture, then synchronized with Chromium screencast timestamps. The MediaRecorder path failed to start, so the fixture captured PCM directly. The capture path is separate from the shipped player.
+- The three 7.3-second isolated WAV previews use the same event order and default volume. Measured integrated loudness was -51.5 LUFS for Manuscript, -52.2 for Ivory Key and -51.6 for Amber Resonance. The previews are sparse, so these values include silence between actions. PCM writing peaks ranged from -26.3 to -25.5 dBFS. Loudness matching was measured, and the artistic listening decision is still open.
+- Normal-speed clips are 23.34 s (Manuscript), 23.30 s (Ivory Key) and 23.37 s (Amber Resonance). The six review files are in local-recordings/polaris-072. Each MP4 was decoded through the end and contains 48 kHz mono audio. Physical playback latency and acoustic output at a speaker were not measured.
+- The 94,600 UTF-16 unit workload ran three times per condition with the preferred cursor review combination, 20 insertions and 20 deletions each. Sound off medians were 8/7/7 ms and p95 values 15/14/13 ms. Sound on medians were 7/4/7 ms and p95 values 13/13/14 ms. This is input event to the next animation-frame callback on a warm Windows Electron session. No p95 slowdown appeared in this sample. These values do not measure acoustic latency and cannot establish a speedup.
+- The master archive checksum matches the previous phase. All fifteen artworks, both Typelo videos and the future specifications remain in that archive.
+- The initial regression found a dropped event in the rapid audition. The controller now releases each voice at the decoded end of its contact rather than holding it for the empty remainder of the bank slot. It also releases expired voices by the audio clock if the end callback is late. A second test exposed Chromium's untrusted DevTools composition-ending event. The controller requires matching text from the preceding trusted composition edit before playing that commit. The targeted follow-up passed the exact nine-action audition, one IME commit sound, silent cancellation and the native clipboard check.
+- The review environment allowed PCM and video capture, waveform and loudness inspection, and file decoding. It did not provide direct auditory playback to the agent. Listener comfort, the perceived timbre of the three candidates and speaker/headphone variation remain part of listening review.
+- Final strict TypeScript and production build passed. Both Electron suites passed together in 52.17 s with native clipboard restoration. The existing assertions and 85-second outer timeout were retained. During reruns the Appearance hover check missed the button after restoring the room. The fixture now settles the view, clears the previous pointer position and verifies the actual hit target before dispatching hover. Its original color, tooltip and press assertions passed. The cursor suite retained 54 settled comparisons and 13 painted-caret comparisons, with a maximum 0.667 CSS px discrepancy and a 0.135 CSS px Signature discrepancy.
+- A later recording retry lost its renderer target. The linked deliverables are the complete successful recordings from the same sound banks and preferred settings, captured before the final voice-release and DevTools IME corrections. Each clip contains all 161 scheduled edits in its passage. The fully updated build passed playback, switching, mute, focus, rapid audition and native IME regression checks.
+
+### December 17 · Final build recordings
+
+The six review files were recaptured from the build with the final voice-release and DevTools IME fixes. All three Windows Electron clips use the same passage and the D Signature, Adaptive and Literary Return review settings. Each contains 161 played editing actions and decoded through the end. The first Amber take had a silent gap. The replacement used a fresh Electron session with the regression fixture's document focus isolation and captured all 161 actions.
+
+| Candidate | Isolated WAV | Writing clip |
+| --- | --- | --- |
+| Manuscript | [Preview](local-recordings/polaris-072/verified-build/manuscript-preview.wav) | [23.57 seconds](local-recordings/polaris-072/verified-build/manuscript-writing.mp4) |
+| Ivory Key | [Preview](local-recordings/polaris-072/verified-build/ivory-preview.wav) | [23.40 seconds](local-recordings/polaris-072/verified-build/ivory-writing.mp4) |
+| Amber Resonance | [Preview](local-recordings/polaris-072/verified-amber/amber-preview.wav) | [23.49 seconds](local-recordings/polaris-072/verified-amber/amber-writing.mp4) |
+
+The isolated previews measured -51.8, -52.1 and -51.8 LUFS respectively. The technical regression and benchmark results above cover the existing implementation. Direct auditory evaluation and physical playback latency remain open.
+
+## Phase 07.3 · The Quiet Instrument
+
+December 18, 2026. Artistic review pending.
+
+- Appearance now has Typography, Atmosphere, Instrument and Sound tabs. A fixed-height, independently scrollable panel sits at the same toolbar anchor. Each tab has one associated panel and the selected tab is the tab stop. Left, Right, Home and End select immediately. Keyboard opening focuses the selected tab. Escape restores the editor and its selection, or returns to the tool when there is no active manuscript field.
+- Reused the toolbar, editor, preferences and cursor/audio engines. CSS transitions retarget from the displayed position. The section indicator takes 210 ms and the selected content enters over 185 ms from 6 px away. Hover, press and release use 135, 90 and 145 ms. The 245 ms open and 185 ms close use distinct curves, and dismissal removes interactivity immediately. Toolbar restoration is 360 ms. Presence, Writing and Solitude animate the chrome while the manuscript keeps its own layout and native state. Reduced motion cancels running interface transitions.
+- The previous palette interpolated manuscript ink and paper through the same middle range. Paper, ink, selection and caret colors now update in one style change. Only a faint toolbar accent takes the gradual 360 ms change. The accent is decorative and does not intercept input. The engraved entrance was inspected in the desktop capture and its existing playback was retained.
+- The [before](local-recordings/polaris-073/before/motion-writing.mp4) and [after](local-recordings/polaris-073/after/motion-writing.mp4) Windows Electron clips are 11.95 and 11.80 seconds. Both use the same passage and contain 32 played editing actions in the PCM capture. The after clip shows opening and dismissing Appearance, fast tab changes, typography, light and dark palettes, Solitude and live writing with Signature, Adaptive, Literary Return and Amber Resonance. The clips decoded through the end. I inspected frames for the panel, manuscript and entrance. Direct acoustic audition, physical display/audio latency and screen-reader behavior were not verified.
+- The 94,600 UTF-16-unit capture benchmark sampled 40 edits per run. The first sound-enabled baseline was 8 ms median and 15 ms p95, and the after run was 4 ms median and 11 ms p95. Two extra baseline repetitions after recording returned 7/64 ms and 697/962 ms. That variance limits direct comparison, so these input-event-to-animation-frame callbacks are not evidence of a speedup or physical input latency. The supplied master archive checksum matched Phase 07.2.
+
+### Acceptance results
+
+- Strict TypeScript and the production build passed with `npm test`. The two complete Electron suites passed on the final renderer in separate invocations. The general suite took 51.37 s and the Ember and sound suite took 14.60 s. The 85-second outer timeout and previous assertions were preserved.
+- The general suite sampled 276 frames across all 12 directed atmosphere changes. Minimum contrast was 8.25:1 for prose, 8.25:1 for titles and 5.67:1 for inactive tab labels. It also passed rapid tab changes, open and dismissal, keyboard focus and selection restoration, reduced motion, narrow windows, all 16 typography/atmosphere combinations, and long-document undo/redo. Its 94,600-unit run measured 8 ms median and 13 ms p95. The Ember suite retained 54 checked positions, with 0.667 CSS px maximum difference against 13 painted Chromium caret samples. Forced colors, bidi fallback, IME, and both sound states passed.
+- The checks exposed an active transition that needed to be canceled when reduced motion was enabled. A native window also kept reporting 1106 CSS px after losing focus during a resize test. The fixture now restores native focus before the resize, verifies the original 480 CSS-pixel ceiling, and targets Appearance by name in its tab checks. One earlier combined run lost its renderer target at the existing watchdog limit. The final separate runs completed successfully without another timeout.
+- The video was captured before the tab labels received their final accessible casing. The displayed labels already used that casing, and the visual motion and audio match the review take.

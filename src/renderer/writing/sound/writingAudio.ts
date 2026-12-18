@@ -1,0 +1,243 @@
+export const personalities = [
+  { id: 'manuscript', name: 'Manuscript' },
+  { id: 'ivory', name: 'Ivory Key' },
+  { id: 'amber', name: 'Amber Resonance' },
+] as const;
+
+export type Personality = typeof personalities[number]['id'];
+export type SoundScope = 'writing' | 'studio';
+export type SoundSettings = { enabled: boolean; personality: Personality; volume: number };
+export const soundActions = ['character', 'space', 'deletion', 'paragraph'] as const;
+export type SoundAction = typeof soundActions[number];
+export const defaultSound: SoundSettings = { enabled: false, personality: 'manuscript', volume: 32 };
+
+const variants = 5;
+const slot = .12;
+const voiceLimit = 3;
+const maxGain = .55;
+const editSpacing = .013;
+const graphemes = new Intl.Segmenter();
+const deletions = new Set(['deleteContentBackward', 'deleteContentForward', 'deleteWordBackward', 'deleteWordForward',
+  'deleteSoftLineBackward', 'deleteSoftLineForward', 'deleteHardLineBackward', 'deleteHardLineForward']);
+type SoundBank = { buffer: AudioBuffer; durations: number[] };
+
+function actionFor(event: InputEvent): SoundAction | undefined {
+  if (event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak') return 'paragraph';
+  if (deletions.has(event.inputType)) return 'deletion';
+  if (event.inputType !== 'insertText' || !event.data) return;
+  if (event.data === ' ' || event.data === '\xA0') return 'space';
+  if (/\s/u.test(event.data)) return;
+  const iterator = graphemes.segment(event.data)[Symbol.iterator]();
+  iterator.next();
+  if (iterator.next().done) return 'character';
+}
+
+export class WritingAudio {
+  private preferences: Record<SoundScope, SoundSettings> = { writing: defaultSound, studio: defaultSound };
+  private readonly subscribers = new Set<() => void>();
+  private context?: AudioContext;
+  private master?: GainNode;
+  private buffers?: Record<Personality, SoundBank>;
+  private loading?: Promise<void>;
+  private readonly voices = new Map<AudioBufferSourceNode, number>();
+  private readonly previous = new Map<number, number>();
+  private lastEdit = -Infinity;
+  private revision = 0;
+  private auditionTimer?: ReturnType<typeof setTimeout>;
+
+  settings(scope: SoundScope) { return this.preferences[scope]; }
+
+  subscribe = (listener: () => void) => {
+    this.subscribers.add(listener);
+    return () => { this.subscribers.delete(listener); };
+  };
+
+  set(scope: SoundScope, next: SoundSettings) {
+    const prior = this.settings(scope);
+    this.preferences[scope] = next;
+    if (!next.enabled || next.personality !== prior.personality || next.volume === 0) this.stop();
+    if (next.enabled && next.volume > 0) {
+      void this.prepare();
+      this.setGain(next.volume);
+    }
+    for (const listener of this.subscribers) listener();
+  }
+
+  private async prepare() {
+    try {
+      if (!this.context) {
+        const context = new AudioContext({ latencyHint: 'interactive' });
+        const master = context.createGain();
+        master.gain.value = 0;
+        master.connect(context.destination);
+        this.context = context;
+        this.master = master;
+      }
+      const context = this.context;
+      const resume = context.state === 'running' ? Promise.resolve() : context.resume();
+      this.loading ??= this.decode(context);
+      await Promise.all([resume, this.loading]);
+    } catch {
+      // Stale edits are never queued. The next explicit audition can retry.
+      if (!this.buffers) this.loading = undefined;
+    }
+  }
+
+  private async decode(context: AudioContext) {
+    const decodeBank = async ({ default: encoded }: { default: string }): Promise<SoundBank> => {
+      const bytes = atob(encoded.slice(encoded.indexOf(',') + 1));
+      const pcm = new Uint8Array(bytes.length);
+      for (let index = 0; index < bytes.length; index++) pcm[index] = bytes.charCodeAt(index);
+      const buffer = await context.decodeAudioData(pcm.buffer);
+      const samples = buffer.getChannelData(0);
+      // A bank slot contains silence after the contact. Release the voice
+      // when that contact ends so the padding doesn't steal the next sound.
+      const durations = Array.from({ length: variants * soundActions.length }, (_, index) => {
+        const start = Math.round(index * slot * buffer.sampleRate);
+        let end = Math.round((index + 1) * slot * buffer.sampleRate);
+        while (end > start && Math.abs(samples[end - 1] ?? 0) < 1 / 32768) end--;
+        return Math.min(slot, (end - start) / buffer.sampleRate + .002);
+      });
+      return { buffer, durations };
+    };
+    const [manuscript, ivory, amber] = await Promise.all([
+      import('./assets/manuscript.wav?inline').then(decodeBank),
+      import('./assets/ivory.wav?inline').then(decodeBank),
+      import('./assets/amber.wav?inline').then(decodeBank),
+    ]);
+    if (this.context === context) this.buffers = { manuscript, ivory, amber };
+  }
+
+  private setGain(volume: number) {
+    if (!this.context || !this.master) return;
+    const { currentTime } = this.context;
+    const gain = this.master.gain;
+    gain.cancelAndHoldAtTime(currentTime);
+    gain.setTargetAtTime(volume / 100 * maxGain, currentTime, .003);
+  }
+
+  private play(settings: SoundSettings, action: SoundAction, editing: boolean) {
+    const { context, master, buffers } = this;
+    if (!context || context.state !== 'running' || !master || !buffers || !settings.volume) return;
+    const now = context.currentTime;
+    for (const [source, end] of this.voices) {
+      if (end <= now) this.release(source);
+    }
+    if (this.voices.size >= voiceLimit || editing && now - this.lastEdit < editSpacing) return;
+
+    const bank = personalities.findIndex(entry => entry.id === settings.personality);
+    const actionIndex = soundActions.indexOf(action);
+    const key = bank * soundActions.length + actionIndex;
+    const last = this.previous.get(key);
+    const variant = last === undefined ? Math.floor(Math.random() * variants)
+      : (last + 1 + Math.floor(Math.random() * (variants - 1))) % variants;
+    const sample = actionIndex * variants + variant;
+    const sound = buffers[settings.personality];
+    const duration = sound.durations[sample]!;
+    const source = context.createBufferSource();
+    source.buffer = sound.buffer;
+    source.connect(master);
+    source.onended = () => this.release(source);
+    this.voices.set(source, now + duration);
+    try {
+      this.setGain(settings.volume);
+      source.start(now, sample * slot, duration);
+      this.previous.set(key, variant);
+      if (editing) this.lastEdit = now;
+    } catch {
+      this.release(source);
+    }
+  }
+
+  async preview(scope: SoundScope, actions: readonly SoundAction[], interval = 0) {
+    this.stop();
+    const revision = this.revision;
+    await this.prepare();
+    const next = (index: number) => {
+      const action = actions[index];
+      if (!action || this.revision !== revision) return;
+      this.play(this.settings(scope), action, false);
+      this.auditionTimer = index + 1 < actions.length ? setTimeout(() => next(index + 1), interval) : undefined;
+    };
+    next(0);
+  }
+
+  private release(source: AudioBufferSourceNode) {
+    source.onended = null;
+    source.disconnect();
+    this.voices.delete(source);
+  }
+
+  stop = () => {
+    this.revision++;
+    clearTimeout(this.auditionTimer);
+    this.auditionTimer = undefined;
+    this.lastEdit = -Infinity;
+    if (this.master && this.context) {
+      const { currentTime } = this.context;
+      this.master.gain.cancelScheduledValues(currentTime);
+      this.master.gain.setValueAtTime(0, currentTime);
+    }
+    for (const source of this.voices.keys()) {
+      source.stop();
+      this.release(source);
+    }
+  };
+
+  dispose = () => {
+    this.stop();
+    void this.context?.close().catch(() => {});
+    this.master?.disconnect();
+    this.context = this.master = this.buffers = this.loading = undefined;
+    this.previous.clear();
+  };
+
+  listen(root: HTMLElement, scope: SoundScope) {
+    let composition: { editor: EventTarget | null; lastText?: string | null } | undefined;
+    let commit: { editor: EventTarget | null; data: string } | undefined;
+    const focusedEditor = (event: Event) => event.target instanceof HTMLElement
+      && event.target.matches('.manuscript-field') && event.target === document.activeElement && document.hasFocus();
+    const sound = (action: SoundAction) => {
+      const settings = this.settings(scope);
+      if (settings.enabled) {
+        if (this.auditionTimer !== undefined) this.stop();
+        this.play(settings, action, true);
+      }
+    };
+    const input = (event: Event) => {
+      if (!(event instanceof InputEvent) || !event.isTrusted || !focusedEditor(event)) return;
+      if (composition?.editor === event.target) {
+        composition.lastText = event.data;
+        return;
+      }
+      if (event.isComposing || commit?.editor === event.target && event.data === commit.data) return;
+      if (!this.settings(scope).enabled) return;
+      const action = actionFor(event);
+      if (action) sound(action);
+    };
+    const start = (event: Event) => {
+      if (event.isTrusted && focusedEditor(event)) composition = { editor: event.target };
+    };
+    const end = (event: Event) => {
+      const previousComposition = composition;
+      composition = undefined;
+      if (!(event instanceof CompositionEvent) || !focusedEditor(event) || previousComposition?.lastText === undefined ||
+          previousComposition.editor !== event.target || !event.data) return;
+      // Chromium can mark the ending event untrusted on a DevTools IME
+      // commit. Require matching text from the preceding trusted edit.
+      if (!event.isTrusted && event.data !== previousComposition.lastText) return;
+      commit = { editor: event.target, data: event.data };
+      sound('character');
+      queueMicrotask(() => { commit = undefined; });
+    };
+    const clear = () => { composition = commit = undefined; };
+    const abort = new AbortController();
+    const options = { signal: abort.signal };
+    root.addEventListener('input', input, options);
+    root.addEventListener('compositionstart', start, options);
+    root.addEventListener('compositionend', end, options);
+    root.addEventListener('focusout', clear, options);
+    window.addEventListener('blur', clear, options);
+    return () => { abort.abort(); this.stop(); };
+  }
+}

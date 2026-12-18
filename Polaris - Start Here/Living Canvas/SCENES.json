@@ -1,0 +1,1429 @@
+{
+  "schemaVersion": 2,
+  "coordinateSystem": "Normalized source image coordinates, x rightward, y downward, [0,1]. Polygons are approximate review guides, NOT pixel-ready alpha masks.",
+  "rightsPolicy": "User-provided references; rights and historical attribution are unverified except tentative candidate for 03. Do not publish or ship until cleared.",
+  "scenes": [
+    {
+      "id": "01-golden-river",
+      "displayName": "The Golden River",
+      "originalUpload": "IMG_4977(1).jpeg",
+      "asset": "artworks/01-golden-river/original.jpeg",
+      "dimensions": [
+        1200,
+        648
+      ],
+      "sha256": "da23e62764ca856147ad080da29eded04a8b6248684af7d92d2bdc62e139bd36",
+      "preferredAtmospheres": "Sepia / Forest",
+      "composition": "Wide autumn landscape, left canopy and foreground rapids; sky and mountains on the right.",
+      "cropStudy": "Keep the left canopy and lower river readable in the side/background regions. Anchor left for narrow landscape crops; retain the right bank when space permits.",
+      "zones": [
+        {
+          "name": "foliage",
+          "polygon": [
+            [
+              0.04,
+              0.04
+            ],
+            [
+              0.52,
+              0.02
+            ],
+            [
+              0.64,
+              0.27
+            ],
+            [
+              0.51,
+              0.49
+            ],
+            [
+              0.14,
+              0.55
+            ]
+          ],
+          "direction": "Select a few genuine painted leaf shapes near the canopy edge. Pivot local clusters at their stems; detach only prepared leaf sprites. Do not bend the trunk."
+        },
+        {
+          "name": "rapids",
+          "polygon": [
+            [
+              0.26,
+              0.81
+            ],
+            [
+              0.43,
+              0.69
+            ],
+            [
+              0.64,
+              0.75
+            ],
+            [
+              0.69,
+              0.99
+            ],
+            [
+              0.42,
+              0.99
+            ]
+          ],
+          "direction": "Mask water between rock silhouettes; directed texture movement from distant center toward foreground, stronger at foam streaks. Keep rocks sharp."
+        },
+        {
+          "name": "calm-water",
+          "polygon": [
+            [
+              0.38,
+              0.67
+            ],
+            [
+              0.76,
+              0.62
+            ],
+            [
+              0.86,
+              0.75
+            ],
+            [
+              0.45,
+              0.78
+            ]
+          ],
+          "direction": "Slow, small local ripples; no uniform displacement across rapids and still water."
+        }
+      ],
+      "staticAndScope": "Keep people, rocks, shoreline, trees trunks and mountains fixed. Start with one falling leaf and a restrained water pass; no moving sky initially.",
+      "attributionStatus": "unverified",
+      "productionMaskStatus": "not created; manual review required"
+    },
+    {
+      "id": "02-autumn-reverie",
+      "displayName": "Autumn Reverie",
+      "originalUpload": "IMG_4978(1).jpeg",
+      "asset": "artworks/02-autumn-reverie/original.jpeg",
+      "dimensions": [
+        1200,
+        862
+      ],
+      "sha256": "32005724df92145c4ccd231facb2eb763c23d3512e0a885ca15723be29172a64",
+      "preferredAtmospheres": "Sepia / Forest",
+      "composition": "Large rust-red tree right of center, cottage at far right, reflective pond at the bottom.",
+      "cropStudy": "Anchor to right so tree and cottage can frame the manuscript. A second left water crop is optional from the same source; do not mirror or stitch invented architecture.",
+      "zones": [
+        {
+          "name": "red-canopy",
+          "polygon": [
+            [
+              0.47,
+              0.18
+            ],
+            [
+              0.65,
+              0.12
+            ],
+            [
+              0.78,
+              0.23
+            ],
+            [
+              0.85,
+              0.43
+            ],
+            [
+              0.76,
+              0.58
+            ],
+            [
+              0.45,
+              0.56
+            ],
+            [
+              0.41,
+              0.4
+            ]
+          ],
+          "direction": "Choose 3–6 distinct leaf textures at canopy edges; 1–2 in flight maximum. Small attached-cluster bends; coordinated breeze and detachment."
+        },
+        {
+          "name": "pond",
+          "polygon": [
+            [
+              0.22,
+              0.75
+            ],
+            [
+              0.51,
+              0.72
+            ],
+            [
+              0.79,
+              0.82
+            ],
+            [
+              0.86,
+              0.99
+            ],
+            [
+              0.14,
+              0.99
+            ]
+          ],
+          "direction": "Local, very slight reflection ripple; trace bank and reeds, exclude ducks and vegetation."
+        },
+        {
+          "name": "reeds",
+          "polygon": [
+            [
+              0.02,
+              0.76
+            ],
+            [
+              0.24,
+              0.75
+            ],
+            [
+              0.32,
+              0.93
+            ],
+            [
+              0.04,
+              0.99
+            ]
+          ],
+          "direction": "Optional tiny bending of selected reed tips with fixed bases; leave for second pass."
+        }
+      ],
+      "staticAndScope": "Cottage, fence, tree trunks, figures and ducks remain fixed. Prioritize this as the first complete environment.",
+      "attributionStatus": "unverified",
+      "productionMaskStatus": "not created; manual review required"
+    },
+    {
+      "id": "03-london-nocturne",
+      "displayName": "The London Nocturne",
+      "originalUpload": "IMG_4979(1).jpeg",
+      "asset": "artworks/03-london-nocturne/original.jpeg",
+      "dimensions": [
+        1199,
+        712
+      ],
+      "sha256": "f1eb5a4ee95768725e7e41a7e4ee0711e3e1d459f62b2f0ca6d584408a3e328d",
+      "preferredAtmospheres": "Midnight / Forest",
+      "composition": "Green moonlit Thames, Westminster and lamps on right, river on left.",
+      "cropStudy": "Keep Westminster on the right and water visible toward left/bottom. Preserve source perspective and the moon; adapt crop without stretching.",
+      "zones": [
+        {
+          "name": "river",
+          "polygon": [
+            [
+              0.0,
+              0.62
+            ],
+            [
+              0.57,
+              0.62
+            ],
+            [
+              0.75,
+              0.65
+            ],
+            [
+              0.67,
+              0.83
+            ],
+            [
+              0.64,
+              0.99
+            ],
+            [
+              0.0,
+              0.99
+            ]
+          ],
+          "direction": "Create water-only mask excluding boats, bridge piers and embankment. Horizontal micro-ripples in source texture."
+        },
+        {
+          "name": "lamp-reflections",
+          "polygon": [
+            [
+              0.54,
+              0.66
+            ],
+            [
+              0.68,
+              0.64
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              0.63,
+              0.88
+            ],
+            [
+              0.54,
+              0.83
+            ]
+          ],
+          "direction": "Displace existing warm reflected strokes with water; source lamp luminance is nearly steady. No added neon glow."
+        },
+        {
+          "name": "sky-clouds",
+          "polygon": [
+            [
+              0.02,
+              0.03
+            ],
+            [
+              0.72,
+              0.03
+            ],
+            [
+              0.67,
+              0.44
+            ],
+            [
+              0.03,
+              0.46
+            ]
+          ],
+          "direction": "Optional very slow local cloud shift only after water is accepted. Exclude moon and skyline."
+        }
+      ],
+      "staticAndScope": "Parliament, clock, bridge, boats, figures, dog, wall and lamps stay fixed. No invented stars or moving architecture.",
+      "attributionStatus": "unverified",
+      "productionMaskStatus": "not created; manual review required",
+      "attributionCandidate": "John Atkinson Grimshaw, Reflections on the Thames, Westminster (1880); compare against authoritative reproduction before claiming confirmed match."
+    },
+    {
+      "id": "04-forgotten-lane",
+      "displayName": "The Forgotten Lane",
+      "originalUpload": "IMG_4980(1).jpeg",
+      "asset": "artworks/04-forgotten-lane/original.jpeg",
+      "dimensions": [
+        1200,
+        1463
+      ],
+      "sha256": "976d69bfad7467f31d1f950993c75a2293376db3f71d0d741d1dde9f911d2340",
+      "preferredAtmospheres": "Midnight / Forest",
+      "composition": "Portrait-format wet lane, bare trees, stone wall and gated house, moon in upper left.",
+      "cropStudy": "Try right-anchored portrait panel in unused background; optionally left anchoring as a separate review. Keep entire portrait proportions; never enlarge to fill wide viewport by force.",
+      "zones": [
+        {
+          "name": "cloud-band",
+          "polygon": [
+            [
+              0.17,
+              0.24
+            ],
+            [
+              0.65,
+              0.19
+            ],
+            [
+              0.71,
+              0.42
+            ],
+            [
+              0.25,
+              0.46
+            ]
+          ],
+          "direction": "Soft local cloud shift behind branch silhouettes. No entire-sky translation."
+        },
+        {
+          "name": "wet-road",
+          "polygon": [
+            [
+              0.19,
+              0.76
+            ],
+            [
+              0.43,
+              0.74
+            ],
+            [
+              0.83,
+              0.85
+            ],
+            [
+              0.99,
+              0.99
+            ],
+            [
+              0.21,
+              0.99
+            ]
+          ],
+          "direction": "Only existing puddle highlights receive tiny luminance changes; road stones themselves never flow."
+        },
+        {
+          "name": "lit-windows",
+          "polygon": [
+            [
+              0.62,
+              0.57
+            ],
+            [
+              0.84,
+              0.56
+            ],
+            [
+              0.86,
+              0.74
+            ],
+            [
+              0.61,
+              0.71
+            ]
+          ],
+          "direction": "Tiny, hand-masked existing window highlights; exclude masonry and tree branches."
+        }
+      ],
+      "staticAndScope": "Tree trunks and branch network, stonework, figures and house stay fixed. Mist optional; avoid adding rain to a scene not visibly raining unless user approves.",
+      "attributionStatus": "unverified",
+      "productionMaskStatus": "not created; manual review required"
+    },
+    {
+      "id": "05-midnight-river",
+      "displayName": "The Midnight River",
+      "originalUpload": "IMG_4981(1).jpeg",
+      "asset": "artworks/05-midnight-river/original.jpeg",
+      "dimensions": [
+        1199,
+        867
+      ],
+      "sha256": "5f62736f4f309416d065e74b80af6b246fea9867bac8018ce4c5e4c55f7ecb85",
+      "preferredAtmospheres": "Midnight / Sepia",
+      "composition": "Dark village, clouds framing a moon and its reflection, river across lower third.",
+      "cropStudy": "Use wide art naturally; favor illuminated center-right water and sky without allowing their contrast to intrude into manuscript.",
+      "zones": [
+        {
+          "name": "cloud-rim",
+          "polygon": [
+            [
+              0.38,
+              0.18
+            ],
+            [
+              0.66,
+              0.19
+            ],
+            [
+              0.83,
+              0.42
+            ],
+            [
+              0.53,
+              0.52
+            ],
+            [
+              0.39,
+              0.42
+            ]
+          ],
+          "direction": "Separate one soft cloud edge, slow relative motion with fixed moon position and no visible seams."
+        },
+        {
+          "name": "river",
+          "polygon": [
+            [
+              0.25,
+              0.7
+            ],
+            [
+              0.64,
+              0.69
+            ],
+            [
+              0.88,
+              0.75
+            ],
+            [
+              0.99,
+              0.88
+            ],
+            [
+              0.95,
+              0.99
+            ],
+            [
+              0.55,
+              0.91
+            ],
+            [
+              0.41,
+              0.81
+            ]
+          ],
+          "direction": "Mask water between fence and bank, retain original moon-reflection highlights with tiny wave deformation."
+        }
+      ],
+      "staticAndScope": "Keep roofs, trees, fences, figures and boats stationary. Do not brighten the whole image; preserve deep night.",
+      "attributionStatus": "unverified",
+      "productionMaskStatus": "not created; manual review required"
+    },
+    {
+      "id": "06-eternal-night",
+      "displayName": "The Eternal Night",
+      "originalUpload": "IMG_4982(1).jpeg",
+      "asset": "artworks/06-eternal-night/original.jpeg",
+      "dimensions": [
+        1000,
+        750
+      ],
+      "sha256": "309fbb1138448cd918b9c633e9967fe75d57f8e7ef983f47e805ae6f00818b5b",
+      "preferredAtmospheres": "Midnight / Sepia",
+      "composition": "Ruined abbey at left, trees framing sky, central moonlit lake, distant ruins and sailboats.",
+      "cropStudy": "Landscape composition; preserve left ruins and right foliage. A center mask may hide some moonlight during writing; prioritize readability.",
+      "zones": [
+        {
+          "name": "lake",
+          "polygon": [
+            [
+              0.4,
+              0.56
+            ],
+            [
+              0.73,
+              0.54
+            ],
+            [
+              0.92,
+              0.65
+            ],
+            [
+              0.82,
+              0.74
+            ],
+            [
+              0.62,
+              0.79
+            ],
+            [
+              0.47,
+              0.73
+            ]
+          ],
+          "direction": "Trace lake edge carefully, exclude boats, rocky island and tree silhouettes. Slowly deform existing reflection strokes."
+        },
+        {
+          "name": "foreground-water",
+          "polygon": [
+            [
+              0.34,
+              0.83
+            ],
+            [
+              0.58,
+              0.81
+            ],
+            [
+              0.77,
+              0.87
+            ],
+            [
+              0.7,
+              0.96
+            ],
+            [
+              0.34,
+              0.95
+            ]
+          ],
+          "direction": "Separate foreground water from lake. Optional gentle flow; retain rocks and banks."
+        },
+        {
+          "name": "right-foliage",
+          "polygon": [
+            [
+              0.72,
+              0.1
+            ],
+            [
+              0.99,
+              0.01
+            ],
+            [
+              0.99,
+              0.42
+            ],
+            [
+              0.85,
+              0.44
+            ],
+            [
+              0.72,
+              0.32
+            ]
+          ],
+          "direction": "Small local motion at existing leaf clusters only, not the entire branch mass."
+        }
+      ],
+      "staticAndScope": "Ruins, boats, figures, tree trunks and moon remain fixed. No moving sailboats until a separately approved complex study.",
+      "attributionStatus": "unverified",
+      "productionMaskStatus": "not created; manual review required"
+    },
+    {
+      "id": "07-silent-winter",
+      "displayName": "The Silent Winter",
+      "originalUpload": "IMG_4983(1).jpeg",
+      "asset": "artworks/07-silent-winter/original.jpeg",
+      "dimensions": [
+        920,
+        921
+      ],
+      "sha256": "ca345ba2bee28abff5329ae0a6f0dc6d6e225c84791bd5b1edddc38fe54a81d9",
+      "preferredAtmospheres": "Forest / Midnight",
+      "composition": "Nearly square snowy path with bare trees, fence and small hare in foreground.",
+      "cropStudy": "Use side-anchored square composition or contained backdrop; preserve atmospheric depth of path without stretching.",
+      "zones": [
+        {
+          "name": "distant-air",
+          "polygon": [
+            [
+              0.25,
+              0.08
+            ],
+            [
+              0.75,
+              0.07
+            ],
+            [
+              0.82,
+              0.63
+            ],
+            [
+              0.18,
+              0.67
+            ]
+          ],
+          "direction": "Fine, low-opacity distant flakes; mask behind nearer trunks and fence."
+        },
+        {
+          "name": "near-air",
+          "polygon": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.99,
+              0.0
+            ],
+            [
+              0.99,
+              0.86
+            ],
+            [
+              0.0,
+              0.86
+            ]
+          ],
+          "direction": "Sparse mid/near flakes, varied sizes and speeds; never draw over protected writing region."
+        },
+        {
+          "name": "snow-branches",
+          "polygon": [
+            [
+              0.0,
+              0.31
+            ],
+            [
+              0.24,
+              0.3
+            ],
+            [
+              0.25,
+              0.66
+            ],
+            [
+              0.0,
+              0.69
+            ]
+          ],
+          "direction": "Optional brief release of tiny snow grains from one existing snow-laden branch; later review only."
+        }
+      ],
+      "staticAndScope": "Hare, tracks, fence, ground snow, and trunks remain stationary. First snow implementation; avoid artificial accumulation or footprints.",
+      "attributionStatus": "unverified",
+      "productionMaskStatus": "not created; manual review required"
+    },
+    {
+      "id": "08-whispering-forest",
+      "displayName": "The Whispering Forest",
+      "originalUpload": "IMG_4984(1).jpeg",
+      "asset": "artworks/08-whispering-forest/original.jpeg",
+      "dimensions": [
+        1027,
+        1200
+      ],
+      "sha256": "ce25ab49513a8e5a21c3af7150eed40b7e096433b73674f22a05f359b9d6bc35",
+      "preferredAtmospheres": "Forest / Sepia",
+      "composition": "Portrait woodland of large ancient bare trees, small figures and bluish distant atmosphere.",
+      "cropStudy": "Keep foreground tree structure as side frame. Contain portrait or anchor left; no forced landscape crop.",
+      "zones": [
+        {
+          "name": "distant-mist",
+          "polygon": [
+            [
+              0.24,
+              0.53
+            ],
+            [
+              0.68,
+              0.51
+            ],
+            [
+              0.85,
+              0.72
+            ],
+            [
+              0.28,
+              0.75
+            ]
+          ],
+          "direction": "Soft localized atmospheric haze behind foreground trees; use depth/occlusion mask, preserve painted figures."
+        },
+        {
+          "name": "snow-air",
+          "polygon": [
+            [
+              0.02,
+              0.09
+            ],
+            [
+              0.98,
+              0.09
+            ],
+            [
+              0.98,
+              0.85
+            ],
+            [
+              0.02,
+              0.85
+            ]
+          ],
+          "direction": "Optional extremely sparse snowfall, tuned separately from scene 07."
+        },
+        {
+          "name": "twig-tips",
+          "polygon": [
+            [
+              0.14,
+              0.01
+            ],
+            [
+              0.58,
+              0.02
+            ],
+            [
+              0.65,
+              0.29
+            ],
+            [
+              0.32,
+              0.39
+            ]
+          ],
+          "direction": "If asset separation is clean, micro-motion on a few finest tips only; otherwise static."
+        }
+      ],
+      "staticAndScope": "All large branches, people, fallen log and forest floor fixed. No whole-tree sway or invented falling leaves.",
+      "attributionStatus": "unverified",
+      "productionMaskStatus": "not created; manual review required"
+    },
+    {
+      "id": "09-winter-solitude",
+      "displayName": "Winter Solitude",
+      "originalUpload": "IMG_4985(1).jpeg",
+      "asset": "artworks/09-winter-solitude/original.jpeg",
+      "dimensions": [
+        896,
+        1328
+      ],
+      "sha256": "7c4d3c653f1799e6ef8351eaed8046ff847a0ed3e02af6e513571a8c29a0163f",
+      "preferredAtmospheres": "Midnight / Forest",
+      "composition": "Portrait moonlit pine forest with dark winding river and snowbanks.",
+      "cropStudy": "Contain or anchor portrait; protect contrast over central manuscript. Preserve moon, tree silhouette and river curve; do not stretch.",
+      "zones": [
+        {
+          "name": "river",
+          "polygon": [
+            [
+              0.61,
+              0.62
+            ],
+            [
+              0.93,
+              0.62
+            ],
+            [
+              0.87,
+              0.69
+            ],
+            [
+              0.65,
+              0.77
+            ],
+            [
+              0.36,
+              0.91
+            ],
+            [
+              0.05,
+              0.95
+            ],
+            [
+              0.0,
+              0.87
+            ],
+            [
+              0.26,
+              0.77
+            ],
+            [
+              0.56,
+              0.69
+            ]
+          ],
+          "direction": "Trace winding channel from rear-right toward foreground-left. Flow texture along curved vector field; ice/snow banks and crossing branch fixed."
+        },
+        {
+          "name": "moon-reflection",
+          "polygon": [
+            [
+              0.14,
+              0.77
+            ],
+            [
+              0.43,
+              0.76
+            ],
+            [
+              0.48,
+              0.88
+            ],
+            [
+              0.17,
+              0.92
+            ]
+          ],
+          "direction": "Only existing silver highlights shimmer gently, linked to water deformation."
+        },
+        {
+          "name": "snow-air",
+          "polygon": [
+            [
+              0.02,
+              0.02
+            ],
+            [
+              0.98,
+              0.02
+            ],
+            [
+              0.98,
+              0.84
+            ],
+            [
+              0.02,
+              0.84
+            ]
+          ],
+          "direction": "Very sparse pale blue/gray flakes with tree occlusion; keep moon stable and avoid white specks on manuscript."
+        }
+      ],
+      "staticAndScope": "Pines, snowbanks, moon and fallen branches stationary. Treat this as combined water + snow stress test after individual engines are approved.",
+      "attributionStatus": "unverified",
+      "productionMaskStatus": "not created; manual review required"
+    },
+    {
+      "id": "10-quiet-morning",
+      "displayName": "The Quiet Morning",
+      "originalUpload": "IMG_4986(1).jpeg",
+      "asset": "artworks/10-quiet-morning/original.jpeg",
+      "dimensions": [
+        1000,
+        1500
+      ],
+      "sha256": "4454db258310b7af835a90cdf18bd3c640012a376156123172119550c1be197c",
+      "preferredAtmospheres": "Parchment / Forest",
+      "composition": "Portrait evergreen at left, pale winter sky and curving snowy path.",
+      "cropStudy": "Anchor left to expose evergreen; do not wash out the manuscript. Use palette-aware protection over bright snow.",
+      "zones": [
+        {
+          "name": "snow-air",
+          "polygon": [
+            [
+              0.02,
+              0.0
+            ],
+            [
+              0.98,
+              0.0
+            ],
+            [
+              0.98,
+              0.9
+            ],
+            [
+              0.02,
+              0.9
+            ]
+          ],
+          "direction": "Sparse muted snowflakes, strongest against dark trees; lighter sky may need fewer visible flakes."
+        },
+        {
+          "name": "sky-light",
+          "polygon": [
+            [
+              0.36,
+              0.02
+            ],
+            [
+              0.95,
+              0.02
+            ],
+            [
+              0.91,
+              0.54
+            ],
+            [
+              0.52,
+              0.47
+            ]
+          ],
+          "direction": "Optional slowly varying soft sky luminance; keep tree boundaries fixed and avoid changing text contrast."
+        },
+        {
+          "name": "evergreen-tips",
+          "polygon": [
+            [
+              0.13,
+              0.14
+            ],
+            [
+              0.43,
+              0.22
+            ],
+            [
+              0.5,
+              0.54
+            ],
+            [
+              0.13,
+              0.62
+            ]
+          ],
+          "direction": "Optional tiny local tip movement with fixed branches, only if extracted layers remain convincing."
+        }
+      ],
+      "staticAndScope": "Tree trunk, path, ground and distant trees stationary. Do not add a visible sun or strong glow.",
+      "attributionStatus": "unverified",
+      "productionMaskStatus": "not created; manual review required"
+    },
+    {
+      "id": "11-maple-in-the-wind",
+      "displayName": "Maple in the Wind",
+      "originalUpload": "IMG_4987(1).jpeg",
+      "asset": "artworks/11-maple-in-the-wind/original.jpeg",
+      "dimensions": [
+        1000,
+        1500
+      ],
+      "sha256": "896385ad546f8a94f3d018586de0af038edd9a9f824ad8cbb704f0d6f2959f02",
+      "preferredAtmospheres": "Parchment / Sepia",
+      "composition": "Red maple on a pale textured field, distant mountains, eight visibly separated airborne leaves.",
+      "cropStudy": "Portrait, anchor left or right without stretching; preserve canopy, tree base and signature; fade into matching paper tone outside artwork. Use this as a priority leaf-motion laboratory before the more complex cottage scene.",
+      "zones": [
+        {
+          "name": "airborne-leaves",
+          "polygon": [
+            [
+              0.2,
+              0.12
+            ],
+            [
+              0.9,
+              0.12
+            ],
+            [
+              0.92,
+              0.86
+            ],
+            [
+              0.19,
+              0.86
+            ]
+          ],
+          "direction": "Isolate the eight separate leaves individually, reconstruct their tiny exposed paper patches from nearby texture; inspect exact contours manually. Animate only one or two at once, from their original positions or a prepared canopy-edge attachment; vary flutter, angular motion and lateral drift. No duplicate static leaf underneath."
+        },
+        {
+          "name": "canopy",
+          "polygon": [
+            [
+              0.05,
+              0.6
+            ],
+            [
+              0.42,
+              0.39
+            ],
+            [
+              0.78,
+              0.53
+            ],
+            [
+              0.8,
+              0.74
+            ],
+            [
+              0.51,
+              0.83
+            ],
+            [
+              0.07,
+              0.77
+            ]
+          ],
+          "direction": "Choose only fine outer leaf clusters; preserve trunk and major branches. Tie slight local movement to irregular breeze, with long rests."
+        },
+        {
+          "name": "distant-mountains",
+          "polygon": [
+            [
+              0.52,
+              0.4
+            ],
+            [
+              0.77,
+              0.27
+            ],
+            [
+              0.99,
+              0.26
+            ],
+            [
+              0.99,
+              0.49
+            ],
+            [
+              0.68,
+              0.47
+            ]
+          ],
+          "direction": "Optional barely visible haze modulation, not mountain translation; keep this static until leaf study is approved."
+        }
+      ],
+      "staticAndScope": "Trunk, roots, mountains, paper texture and red seal stay fixed. Do not claim historical authenticity from the style or seal; use as local reference only.",
+      "attributionStatus": "unverified",
+      "productionMaskStatus": "not created; manual review required"
+    },
+    {
+      "id": "12-maple-and-songbirds",
+      "displayName": "The Maple and Songbirds",
+      "originalUpload": "IMG_4988(1).jpeg",
+      "asset": "artworks/12-maple-and-songbirds/original.jpeg",
+      "dimensions": [
+        800,
+        1195
+      ],
+      "sha256": "207c77f830e8bd96566b0e1658468f298943772af176c5fe9916401fe2f85148",
+      "preferredAtmospheres": "Parchment / Sepia",
+      "composition": "Red maple branches on golden paper, two perched birds, abundant open space.",
+      "cropStudy": "Preserve portrait ratio and painted branch arrangement; side anchor with quiet center. Retain signature in original and respect it in crops.",
+      "zones": [
+        {
+          "name": "upper-foliage",
+          "polygon": [
+            [
+              0.25,
+              0.04
+            ],
+            [
+              0.61,
+              0.03
+            ],
+            [
+              0.72,
+              0.27
+            ],
+            [
+              0.8,
+              0.42
+            ],
+            [
+              0.43,
+              0.37
+            ],
+            [
+              0.28,
+              0.19
+            ]
+          ],
+          "direction": "Isolate actual red leaves at branch tips; small rotation around attachment points and rare detachments."
+        },
+        {
+          "name": "lower-foliage",
+          "polygon": [
+            [
+              0.45,
+              0.68
+            ],
+            [
+              0.79,
+              0.67
+            ],
+            [
+              0.91,
+              0.86
+            ],
+            [
+              0.62,
+              0.9
+            ],
+            [
+              0.45,
+              0.81
+            ]
+          ],
+          "direction": "Delayed subtle response to same breeze, never synchronized with upper branch."
+        },
+        {
+          "name": "birds",
+          "polygon": [
+            [
+              0.24,
+              0.55
+            ],
+            [
+              0.52,
+              0.55
+            ],
+            [
+              0.54,
+              0.67
+            ],
+            [
+              0.24,
+              0.68
+            ]
+          ],
+          "direction": "Keep both birds still initially. Optional later study of a tiny head turn or blink only if exact layered anatomy can be preserved; no whole-body sliding or fabricated flight."
+        }
+      ],
+      "staticAndScope": "Major branches, birds, signature and paper remain fixed for first pass. Do not infer artist from inscription.",
+      "attributionStatus": "unverified",
+      "productionMaskStatus": "not created; manual review required"
+    },
+    {
+      "id": "13-autumn-scroll",
+      "displayName": "The Autumn Scroll",
+      "originalUpload": "IMG_4989(1).jpeg",
+      "asset": "artworks/13-autumn-scroll/original.jpeg",
+      "dimensions": [
+        639,
+        1239
+      ],
+      "sha256": "7043b0f472c875ef1d618e39c7954d21857e874367ceec5c3bb0722fbc64ef8d",
+      "preferredAtmospheres": "Parchment / Forest",
+      "composition": "Mounted vertical scroll, arching maple branches and a pheasant near the ground.",
+      "cropStudy": "Preserve original scroll and borders in reference; review inner-painting crop separately without stripping signature from original. Side anchor, never squeeze editor.",
+      "zones": [
+        {
+          "name": "upper-branches",
+          "polygon": [
+            [
+              0.08,
+              0.04
+            ],
+            [
+              0.59,
+              0.07
+            ],
+            [
+              0.87,
+              0.26
+            ],
+            [
+              0.91,
+              0.5
+            ],
+            [
+              0.62,
+              0.45
+            ],
+            [
+              0.22,
+              0.28
+            ]
+          ],
+          "direction": "Select individually painted red and ochre leaves; slight stem-pivot and occasional downward fall into visible background only. Exclude mount borders."
+        },
+        {
+          "name": "right-canopy",
+          "polygon": [
+            [
+              0.69,
+              0.32
+            ],
+            [
+              0.92,
+              0.4
+            ],
+            [
+              0.91,
+              0.61
+            ],
+            [
+              0.72,
+              0.59
+            ]
+          ],
+          "direction": "One quiet local sway responding to shared wind; preserve branch shape."
+        },
+        {
+          "name": "pheasant",
+          "polygon": [
+            [
+              0.18,
+              0.69
+            ],
+            [
+              0.65,
+              0.69
+            ],
+            [
+              0.69,
+              0.83
+            ],
+            [
+              0.45,
+              0.94
+            ],
+            [
+              0.17,
+              0.89
+            ]
+          ],
+          "direction": "Keep pheasant static. Only consider a tiny feather or head motion in a separate approved study with accurate anatomy and occlusion."
+        }
+      ],
+      "staticAndScope": "Keep trunk, pheasant, scroll fabric, seals and signature stationary. Avoid decorative motion across text.",
+      "attributionStatus": "unverified",
+      "productionMaskStatus": "not created; manual review required"
+    },
+    {
+      "id": "14-valley-of-water",
+      "displayName": "The Valley of Water",
+      "originalUpload": "IMG_4990(1).jpeg",
+      "asset": "artworks/14-valley-of-water/original.jpeg",
+      "dimensions": [
+        1080,
+        868
+      ],
+      "sha256": "19e8e49575447b9854e7f278033f413fa91cd3216a565be719f13b9438e0f0fa",
+      "preferredAtmospheres": "Forest / Midnight",
+      "composition": "Steep mountain cliffs surrounding still blue-green water; narrow waterfalls and clouded sky.",
+      "cropStudy": "Wide landscape, retain cliff geometry; test side/bottom reveal for lake and waterfall with protective manuscript mask.",
+      "zones": [
+        {
+          "name": "lake",
+          "polygon": [
+            [
+              0.11,
+              0.7
+            ],
+            [
+              0.51,
+              0.67
+            ],
+            [
+              0.78,
+              0.67
+            ],
+            [
+              0.75,
+              0.76
+            ],
+            [
+              0.47,
+              0.8
+            ],
+            [
+              0.15,
+              0.77
+            ]
+          ],
+          "direction": "Trace actual lake and exclude foreground trees, stones, shoreline. Calm micro-ripples in original texture, small reflection modulation."
+        },
+        {
+          "name": "right-waterfall",
+          "polygon": [
+            [
+              0.773,
+              0.39
+            ],
+            [
+              0.789,
+              0.39
+            ],
+            [
+              0.784,
+              0.55
+            ],
+            [
+              0.771,
+              0.55
+            ]
+          ],
+          "direction": "Trace narrow existing waterfall precisely, flow down within fixed silhouette, no whitening or added plume. Study left waterfall separately if visible at chosen crop."
+        },
+        {
+          "name": "clouds",
+          "polygon": [
+            [
+              0.07,
+              0.01
+            ],
+            [
+              0.94,
+              0.01
+            ],
+            [
+              0.92,
+              0.2
+            ],
+            [
+              0.68,
+              0.3
+            ],
+            [
+              0.39,
+              0.16
+            ],
+            [
+              0.09,
+              0.19
+            ]
+          ],
+          "direction": "Use only soft local cloud regions, preserve skyline. Slow haze or light changes; never warp rock texture."
+        }
+      ],
+      "staticAndScope": "Cliffs, rocks, trees and shore stationary. Lake and falls have different speeds and masks. Do not invent additional waterfalls.",
+      "attributionStatus": "unverified",
+      "productionMaskStatus": "not created; manual review required"
+    },
+    {
+      "id": "15-alpine-sanctuary",
+      "displayName": "The Alpine Sanctuary",
+      "originalUpload": "IMG_4991(1).jpeg",
+      "asset": "artworks/15-alpine-sanctuary/original.jpeg",
+      "dimensions": [
+        1200,
+        936
+      ],
+      "sha256": "0bff7b16106e9e7d6023dcc6cf8ebf7f1355ac5dfeb9084e3195bc809ec52a89",
+      "preferredAtmospheres": "Forest / Parchment",
+      "composition": "Alpine village, dramatic central mountain peaks, layered hills and clouded golden sky.",
+      "cropStudy": "Wide composition; keep peak and village readable where possible without sacrificing manuscript geometry; alternate anchor studies.",
+      "zones": [
+        {
+          "name": "sky",
+          "polygon": [
+            [
+              0.03,
+              0.02
+            ],
+            [
+              0.97,
+              0.02
+            ],
+            [
+              0.98,
+              0.3
+            ],
+            [
+              0.78,
+              0.31
+            ],
+            [
+              0.59,
+              0.12
+            ],
+            [
+              0.38,
+              0.22
+            ],
+            [
+              0.17,
+              0.3
+            ],
+            [
+              0.02,
+              0.27
+            ]
+          ],
+          "direction": "Precisely exclude mountains; very slow cloud drift or local cloud opacity changes; preserve source brush texture."
+        },
+        {
+          "name": "mountain-light",
+          "polygon": [
+            [
+              0.4,
+              0.22
+            ],
+            [
+              0.58,
+              0.12
+            ],
+            [
+              0.7,
+              0.3
+            ],
+            [
+              0.6,
+              0.41
+            ],
+            [
+              0.36,
+              0.41
+            ]
+          ],
+          "direction": "Optional restrained lighting modulation over existing illuminated slopes, not geometry movement; preserve original light direction."
+        },
+        {
+          "name": "foreground-foliage",
+          "polygon": [
+            [
+              0.74,
+              0.56
+            ],
+            [
+              0.94,
+              0.43
+            ],
+            [
+              0.99,
+              0.67
+            ],
+            [
+              0.87,
+              0.85
+            ],
+            [
+              0.67,
+              0.88
+            ]
+          ],
+          "direction": "Subtle wind only at isolated outer foliage tips, no whole tree motion; keep paths, shrine and people clear."
+        }
+      ],
+      "staticAndScope": "Keep mountains, village, architecture, shrine and people fixed. No invented fog, birds or moving buildings in first pass.",
+      "attributionStatus": "unverified",
+      "productionMaskStatus": "not created; manual review required"
+    }
+  ]
+}

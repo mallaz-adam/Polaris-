@@ -1,0 +1,68 @@
+.north-star {
+  display: block;
+  flex: none;
+  inline-size: var(--symbol-size);
+  aspect-ratio: 1;
+  background-color: currentColor;
+  mask: var(--artwork) center / contain no-repeat;
+}
+
+.north-star[data-concept='engraving'] {
+  --artwork: url('./engraving.svg');
+}
+
+.north-star[data-concept='engraving'][data-scale='small'] {
+  --artwork: url('./engraving-small.svg');
+}
+
+.north-star[data-concept='silent-star'] {
+  --artwork: url('./silent-star.svg');
+}
+
+.north-star[data-concept='silent-star'][data-scale='small'] {
+  --artwork: url('./silent-star-small.svg');
+}
+
+.north-star[data-concept='astronomer'] {
+  --artwork: url('./astronomer.svg');
+}
+
+.north-star[data-concept='astronomer'][data-scale='small'] {
+  --artwork: url('./astronomer-small.svg');
+}
+
+.north-star[data-refinement='original'][data-scale='large'] {
+  --artwork: url('./engraving/original-ceremonial.svg');
+}
+
+.north-star[data-refinement='original'][data-scale='application'] {
+  --artwork: url('./engraving/original-application.svg');
+}
+
+.north-star[data-refinement='original'][data-scale='small'] {
+  --artwork: url('./engraving/original-toolbar.svg');
+}
+
+.north-star[data-refinement='celestial'][data-scale='large'] {
+  --artwork: url('./engraving/celestial-ceremonial.svg');
+}
+
+.north-star[data-refinement='celestial'][data-scale='application'] {
+  --artwork: url('./engraving/celestial-application.svg');
+}
+
+.north-star[data-refinement='celestial'][data-scale='small'] {
+  --artwork: url('./engraving/celestial-toolbar.svg');
+}
+
+.north-star[data-refinement='literary'][data-scale='large'] {
+  --artwork: url('./engraving/literary-ceremonial.svg');
+}
+
+.north-star[data-refinement='literary'][data-scale='application'] {
+  --artwork: url('./engraving/literary-application.svg');
+}
+
+.north-star[data-refinement='literary'][data-scale='small'] {
+  --artwork: url('./engraving/literary-toolbar.svg');
+}

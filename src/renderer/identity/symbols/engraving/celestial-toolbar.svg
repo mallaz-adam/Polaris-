@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" color="#c4aa7e">
+  <title>The Engraving · Celestial Refined · Toolbar</title>
+  <defs>
+    <path id="vertical-ray" d="M0 -152 14 -27 0 5 -14 -27Z"/>
+    <path id="vertical-facet" d="M0 -152V5L-14 -27Z"/>
+    <path id="vertical-shadow" d="M0 -152 14 -27 0 5Z"/>
+    <path id="horizontal-ray" d="M0 -128 15 -26 0 5 -15 -26Z"/>
+    <path id="horizontal-facet" d="M0 -128V5L-15 -26Z"/>
+    <path id="horizontal-shadow" d="M0 -128 15 -26 0 5Z"/>
+    <path id="diagonal-ray" d="M0 -73 9.5 -20 0 5 -9.5 -20Z"/>
+    <path id="diagonal-facet" d="M0 -73V5L-9.5 -20Z"/>
+    <path id="diagonal-shadow" d="M0 -73 9.5 -20 0 5Z"/>
+    <mask id="hub-opening" maskUnits="userSpaceOnUse" x="-160" y="-160" width="320" height="320">
+      <path d="M-160-160h320v320h-320z" fill="white"/>
+      <circle r="10.5" fill="black"/>
+    </mask>
+  </defs>
+  <g transform="translate(160 160)" fill="currentColor">
+    <g mask="url(#hub-opening)">
+      <g id="secondary-rays">
+        <g fill-opacity="0.43" stroke="currentColor" stroke-width="7.4" stroke-linejoin="round">
+          <use href="#diagonal-ray" transform="rotate(45)"/>
+          <use href="#diagonal-ray" transform="rotate(135)"/>
+          <use href="#diagonal-ray" transform="rotate(225)"/>
+          <use href="#diagonal-ray" transform="rotate(315)"/>
+        </g>
+        <use href="#diagonal-facet" transform="rotate(45)"/>
+        <use href="#diagonal-facet" transform="rotate(135)"/>
+        <use href="#diagonal-facet" transform="rotate(225)"/>
+        <use href="#diagonal-facet" transform="rotate(315)"/>
+      </g>
+      <g id="primary-star">
+        <g fill-opacity="0.43" stroke="currentColor" stroke-width="7.4" stroke-linejoin="round">
+          <use href="#vertical-ray"/>
+          <use href="#horizontal-ray" transform="rotate(90)"/>
+          <use href="#vertical-ray" transform="rotate(180)"/>
+          <use href="#horizontal-ray" transform="rotate(270)"/>
+        </g>
+        <use href="#vertical-facet"/>
+        <use href="#horizontal-facet" transform="rotate(90)"/>
+        <use href="#vertical-facet" transform="rotate(180)"/>
+        <use href="#horizontal-facet" transform="rotate(270)"/>
+      </g>
+    </g>
+  </g>
+</svg>

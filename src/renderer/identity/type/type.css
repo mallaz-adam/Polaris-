@@ -1,0 +1,83 @@
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('./cormorant-garamond/cormorant-garamond.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'EB Garamond';
+  src: url('./eb-garamond/eb-garamond.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Libre Baskerville';
+  src: url('./libre-baskerville/libre-baskerville.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Literata';
+  src: url('./literata/literata.ttf') format('truetype');
+  font-weight: 200 900;
+}
+
+@font-face {
+  font-family: 'Crimson Pro';
+  src: url('./crimson-pro/crimson-pro.ttf') format('truetype');
+  font-weight: 200 900;
+}
+
+@font-face {
+  font-family: 'Courier Prime';
+  src: url('./courier-prime/courier-prime.ttf') format('truetype');
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: 'Noto Naskh Arabic';
+  src: url('./noto-naskh-arabic/noto-naskh-arabic.ttf') format('truetype');
+  font-weight: 400 700;
+  size-adjust: 108%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+.wordmark {
+  display: inline-block;
+  padding-inline-start: var(--tracking);
+  font-family: var(--wordmark-face);
+  font-weight: var(--wordmark-weight);
+  letter-spacing: var(--tracking);
+  line-height: 1.12;
+  white-space: nowrap;
+}
+
+.wordmark[data-treatment='classical'] {
+  --wordmark-face: 'EB Garamond', Georgia, serif;
+  --wordmark-weight: 500;
+  --tracking: .235em;
+}
+
+.wordmark[data-treatment='celestial'] {
+  --wordmark-face: 'Cormorant Garamond', Georgia, serif;
+  --wordmark-weight: 400;
+  --tracking: .325em;
+}
+
+.wordmark[data-treatment='celestial'][data-refined='true'] {
+  --wordmark-weight: 470;
+  --tracking: .265em;
+  translate: -.025em 0;
+}
+
+.wordmark[data-treatment='literary'] {
+  --wordmark-face: 'Libre Baskerville', Georgia, serif;
+  --wordmark-weight: 600;
+  --tracking: .125em;
+}

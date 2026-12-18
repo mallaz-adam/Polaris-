@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <title>The Engraving</title>
+  <defs>
+    <path id="star" d="M160 9 174 133 216 103 189 147 305 160 189 173 216 217 174 187 160 308 146 187 104 217 131 173 15 160 131 147 104 103 146 133Z"/>
+    <path id="facets" d="M160 9V160L174 133ZM305 160H160L189 173ZM160 308V160L146 187ZM15 160H160L131 147ZM216 103 160 160 189 147ZM216 217 160 160 174 187ZM104 217 160 160 131 173ZM104 103 160 160 146 133Z"/>
+    <pattern id="hatch" width="5.2" height="5.2" patternUnits="userSpaceOnUse" patternTransform="rotate(36)">
+      <path d="M1 0v5.2" stroke="#c4aa7e" stroke-width=".85"/>
+    </pattern>
+    <pattern id="cross" width="7.1" height="7.1" patternUnits="userSpaceOnUse" patternTransform="rotate(-31)">
+      <path d="M1 0v7.1" stroke="#c4aa7e" stroke-width=".55" opacity=".7"/>
+    </pattern>
+    <mask id="dial">
+      <path fill="white" d="M0 0h320v320H0z"/>
+      <use href="#star" fill="black" stroke="black" stroke-width="4"/>
+    </mask>
+    <mask id="hub">
+      <path fill="white" d="M0 0h320v320H0z"/>
+      <circle cx="160" cy="160" r="8" fill="black"/>
+    </mask>
+  </defs>
+  <g mask="url(#dial)" fill="none" stroke="#c4aa7e">
+    <circle cx="160" cy="160" r="116" stroke-width="1.25" opacity=".88"/>
+    <circle cx="160" cy="160" r="106" stroke-width=".8" opacity=".62"/>
+    <circle cx="160" cy="160" r="124" stroke-width="2.1" stroke-dasharray="1 5.493" opacity=".66"/>
+    <path d="m73 73 5 5m169-5-5 5m5 169-5-5m-169 5 5-5" stroke-width="1.55"/>
+    <path d="M110 37l1.8 4.2L116 43l-4.2 1.8L110 49l-1.8-4.2L104 43l4.2-1.8ZM210 271l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8Z" fill="#c4aa7e" stroke="none"/>
+  </g>
+  <g mask="url(#hub)">
+    <path d="M160 9 146 133 160 160ZM305 160 189 147 160 160ZM160 308 174 187 160 160ZM15 160 131 173 160 160ZM216 103 174 133 160 160ZM216 217 189 173 160 160ZM104 217 146 187 160 160ZM104 103 131 147 160 160Z" fill="#c4aa7e"/>
+    <use href="#facets" fill="url(#hatch)"/>
+    <use href="#facets" fill="url(#cross)"/>
+    <use href="#star" fill="none" stroke="#c4aa7e" stroke-width="1.35" stroke-linejoin="round"/>
+  </g>
+  <circle cx="160" cy="160" r="8.6" fill="none" stroke="#c4aa7e" stroke-width="1.4"/>
+</svg>

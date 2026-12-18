@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import electron from 'electron';
+
+const run = promisify(execFile);
+
+test('the built Electron window supports the writing instrument and review tools', context => desktop(context));
+test('Amber Ember follows the native writing surface', context => desktop(context, '--ember-check'));
+
+async function desktop(context, ...args) {
+  const profile = await mkdtemp(join(tmpdir(), 'polaris-smoke-'));
+  const fixture = fileURLToPath(new URL('./desktop-fixture.cjs', import.meta.url));
+
+  try {
+    const { stdout } = await run(electron, [fixture, profile, '--writing-review', ...args], {
+      env: { ...process.env, POLARIS_DEV: '0' },
+      timeout: 85_000,
+    });
+    assert.match(stdout, /Polaris desktop smoke check passed/);
+    for (const line of stdout.split(/\r?\n/).filter((line) => line.startsWith('Writing '))) {
+      context.diagnostic(line);
+    }
+  } finally {
+    await rm(profile, { recursive: true, force: true, maxRetries: 5 });
+  }
+}

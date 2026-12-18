@@ -1,0 +1,443 @@
+.writing-room {
+  --room-column: 756px;
+  --room-gutter: clamp(25px, 7vw, 80px);
+  --room-offset: clamp(79px, 17vh, 206px);
+  --room-title-face: var(--display-font);
+  --room-title-size: clamp(43px, 6vw, 76px);
+  --room-title-weight: 500;
+  --room-title-align: center;
+  --room-title-gap: clamp(28px, 4.3vh, 46px);
+  --room-prose-size: clamp(22px, 2.7vw, 28px);
+  --room-leading: 1.52;
+  --room-prose-ink: var(--prose);
+  --room-tool-ink: var(--icons);
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  /* The sticky toolbar needs a containing block as tall as the entire draft. */
+  block-size: max-content;
+  min-block-size: 100%;
+  color: var(--primary-ink);
+  background: var(--midnight);
+}
+
+.writing-room[data-study='modern'] {
+  --room-column: 714px;
+  --room-offset: clamp(54px, 11.2vh, 142px);
+  --room-title-face: 'EB Garamond', Georgia, serif;
+  --room-title-size: clamp(36px, 4.45vw, 57px);
+  --room-title-align: start;
+  --room-title-gap: clamp(18px, 3vh, 31px);
+  --room-prose-size: clamp(21px, 2.5vw, 26px);
+  --room-leading: 1.48;
+  --room-prose-ink: color-mix(in srgb, var(--prose), var(--title));
+}
+
+.writing-room[data-study='literary'] {
+  --room-title-scale: .83;
+}
+
+.writing-room[data-study='silent'] {
+  --room-column: 660px;
+  --room-offset: clamp(93px, 22vh, 245px);
+  --room-title-size: clamp(37px, 4.8vw, 61px);
+  --room-title-weight: 470;
+  --room-title-align: start;
+  --room-title-gap: clamp(23px, 3.9vh, 40px);
+  --room-prose-size: clamp(22px, 2.55vw, 27px);
+  --room-leading: 1.63;
+  --room-prose-ink: color-mix(in srgb, var(--prose) 94%, var(--page));
+  --room-tool-ink: var(--secondary-ink);
+}
+
+.writing-room[data-grain='true']::before,
+.writing-room[data-grain='true'] .room-toolbar::before {
+  position: absolute;
+  inset: 0;
+  background: url('./midnight-grain.png') repeat;
+  opacity: .15;
+  pointer-events: none;
+  content: '';
+}
+
+.writing-room[data-grain='true'] .room-toolbar::before {
+  z-index: -1;
+}
+
+.room-toolbar {
+  --chrome-duration: var(--motion-toolbar);
+  --chrome-ease: var(--motion-ease);
+  --chrome-opacity: 1;
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px clamp(14px, 2.8vw, 50px);
+  background-color: var(--midnight);
+}
+
+.writing-room:where([data-writing]:not([data-preview]), [data-preview='writing']) .room-toolbar {
+  --chrome-opacity: var(--motion-writing-opacity);
+  --chrome-duration: var(--motion-recede);
+}
+
+.writing-room:where([data-solitude]) .room-toolbar {
+  --chrome-opacity: 0;
+  --chrome-duration: var(--motion-solitude);
+}
+
+.writing-room .room-toolbar:is(:hover, :focus-within, [data-panel-open='true']) {
+  --chrome-opacity: 1;
+  --chrome-duration: var(--motion-toolbar);
+}
+
+.room-chrome {
+  opacity: var(--chrome-opacity);
+}
+
+.room-tools {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.room-word-count {
+  min-inline-size: 8ch;
+  margin-inline-end: clamp(6px, 1.2vw, 16px);
+  color: var(--secondary-ink);
+  text-align: end;
+  font-size: 11px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: opacity var(--chrome-duration) var(--chrome-ease);
+}
+
+.room-toolbar .north-star {
+  --symbol-size: 25px;
+}
+
+.room-icon {
+  display: grid;
+  inline-size: 42px;
+  block-size: 42px;
+  flex: none;
+  place-items: center;
+}
+
+.room-icon.room-star {
+  color: var(--antique-gold);
+}
+
+.room-icon {
+  position: relative;
+  padding: 0;
+  border-radius: 4px;
+  color: var(--room-tool-ink);
+  transition: opacity var(--chrome-duration) var(--chrome-ease),
+    color var(--motion-hover) var(--motion-ease), background-color var(--motion-hover) var(--motion-ease);
+}
+
+.room-icon svg {
+  inline-size: 21px;
+  block-size: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.room-icon:hover,
+.room-icon:focus-visible,
+.room-icon[aria-expanded='true'] {
+  color: var(--antique-gold);
+  background-color: var(--hover);
+}
+
+.room-icon > :is(svg, .north-star) {
+  transition: scale var(--motion-release) var(--motion-ease),
+    translate var(--motion-release) var(--motion-ease);
+}
+
+.room-icon:active > :is(svg, .north-star) {
+  scale: var(--motion-press-scale);
+  translate: 0 var(--motion-press-distance);
+  transition-duration: var(--motion-press);
+}
+
+.room-icon:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.room-tooltip {
+  --tooltip-x: -50%;
+  position: absolute;
+  inset-block-start: calc(100% + 5px);
+  inset-inline-start: 50%;
+  z-index: 1;
+  padding: 4px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  color: var(--primary-ink);
+  background: var(--tooltip);
+  font: 11px/1.35 var(--ui-font);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(var(--tooltip-x), -3px);
+  transition: opacity var(--motion-tooltip) var(--motion-ease), transform var(--motion-tooltip) var(--motion-ease);
+}
+
+.room-star .room-tooltip {
+  --tooltip-x: 0%;
+  inset-inline-start: 0;
+}
+
+.room-icon:is(:hover, :focus-visible):not([aria-expanded='true']) .room-tooltip {
+  opacity: 1;
+  transform: translate(var(--tooltip-x), 0);
+  transition-delay: var(--motion-tooltip-delay);
+}
+
+.room-tooltip kbd {
+  margin-inline-start: 4px;
+  color: var(--secondary-ink);
+  font: inherit;
+}
+
+.control-panel {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc(100% + 7px);
+  inset-inline-end: 0;
+  display: grid;
+  gap: 5px;
+  inline-size: min(224px, calc(100vw - 38px));
+  padding: 11px 13px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--primary-ink);
+  font-size: 12px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(calc(-1 * var(--motion-panel-distance)));
+  transition: opacity var(--motion-panel-close) var(--motion-exit),
+    transform var(--motion-panel-close) var(--motion-exit), visibility 0s linear var(--motion-panel-close);
+}
+
+.control-panel[data-open='true'] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition-property: opacity, transform;
+  transition-duration: var(--motion-panel-open);
+  transition-timing-function: var(--motion-ease);
+  transition-delay: 0s;
+}
+
+.room-tool-note strong {
+  font-weight: 550;
+}
+
+.room-tool-note span {
+  color: var(--secondary-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-chrome,
+  .control-panel:is([data-open], [data-anchor]),
+  .room-icon > :is(svg, .north-star),
+  .room-icon .room-tooltip {
+    /* Switching the preference also cancels any transition already running. */
+    transition-property: none;
+  }
+}
+
+.room-spelling-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 4px;
+}
+
+.room-spelling-toggle input {
+  margin: 0;
+  accent-color: var(--antique-gold);
+}
+
+.room-spelling-toggle input:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.room-manuscript {
+  position: relative;
+  inline-size: min(calc(100% - 2 * var(--room-gutter)), var(--room-column));
+  margin: var(--room-offset) auto 0;
+  padding-block-end: clamp(71px, 14vh, 165px);
+}
+
+.manuscript-field {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  outline: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+  caret-color: var(--primary-ink);
+}
+
+.manuscript-field[data-empty]::before {
+  position: absolute;
+  inset: 0;
+  content: attr(data-placeholder);
+  color: var(--secondary-ink);
+  pointer-events: none;
+}
+
+.manuscript-field :is(div, p) {
+  unicode-bidi: plaintext;
+}
+
+.manuscript-field::selection,
+.manuscript-field ::selection {
+  color: var(--selection-ink);
+  background: var(--selection);
+}
+
+.room-manuscript .room-title {
+  min-block-size: calc(var(--room-title-size) * 1.1);
+  margin-block-end: var(--room-title-gap);
+  color: var(--title);
+  font: var(--room-title-weight) calc(var(--room-title-size) * var(--room-title-scale, 1))/1.04 var(--room-title-face);
+  letter-spacing: -.037em;
+  text-align: var(--room-title-align);
+  text-wrap: balance;
+}
+
+.room-prose {
+  min-block-size: 2lh;
+  color: var(--room-prose-ink);
+  font: 400 calc(var(--room-prose-size) * var(--text-scale, 1))/var(--room-leading) var(--room-body-face, 'EB Garamond', 'Times New Roman', 'Segoe UI', serif);
+  text-align: start;
+}
+
+.room-ember {
+  display: block;
+  margin-block-start: 13px;
+}
+
+.room-manuscript:focus-within .room-ember {
+  visibility: hidden;
+}
+
+.caret-diagnostic {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+  color: var(--primary-ink);
+}
+
+.caret-guide {
+  position: absolute;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.caret-guide-line {
+  stroke: var(--secondary-ink);
+  stroke-opacity: .53;
+  stroke-dasharray: 2 4;
+}
+
+.caret-guide-tick {
+  stroke: var(--antique-gold);
+  stroke-width: 2;
+}
+
+.caret-readout {
+  position: absolute;
+  inset-inline-end: 16px;
+  inset-block-end: 16px;
+  display: grid;
+  min-inline-size: 168px;
+  gap: 3px;
+  padding: 9px 11px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--panel);
+  font: 11px/1.4 Consolas, monospace;
+}
+
+.caret-readout strong {
+  color: var(--antique-gold);
+  font-weight: 600;
+}
+
+.writing-review {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  block-size: 100dvh;
+  background: var(--midnight);
+}
+
+.writing-review-header {
+  position: relative;
+  z-index: 2;
+  padding: 17px clamp(16px, 4vw, 52px) 13px;
+  border-block-end: 1px solid var(--rule);
+  background: var(--panel);
+}
+
+.writing-review-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 13px;
+  margin-block-start: 11px;
+}
+
+.writing-review-tools .segmented {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+}
+
+.writing-review-tools .replay-button {
+  margin-inline-start: auto;
+}
+
+.writing-review-stage {
+  overflow: auto;
+}
+
+.writing-review[data-expanded='true'] {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+@media (max-width: 600px) {
+  .room-toolbar {
+    padding-block: 9px;
+  }
+
+  .writing-room {
+    --room-gutter: clamp(22px, 6vw, 35px);
+  }
+
+  .writing-room[data-study='silent'] {
+    --room-offset: clamp(80px, 18vh, 143px);
+  }
+}
+
+

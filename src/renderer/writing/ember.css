@@ -1,0 +1,86 @@
+.live-ember {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.live-ember, .room-manuscript .room-ember {
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: linear-gradient(to bottom,
+    color-mix(in srgb, var(--amber) calc(var(--cube-alpha, 65%) - 9%), transparent),
+    color-mix(in srgb, var(--amber) calc(var(--cube-alpha, 65%) + 6%), transparent));
+  box-shadow: 0 -1px 2px color-mix(in srgb, var(--amber) var(--light-alpha, 28%), transparent);
+}
+
+.ember-light, .room-ember::before {
+  position: absolute;
+  pointer-events: none;
+  content: '';
+  bottom: 0;
+  left: -6px;
+  width: 17px;
+  height: var(--extent, 20px);
+  mask-image: linear-gradient(black 74%, transparent 97%);
+  background: radial-gradient(ellipse 50% 80% at 50% 80%,
+    color-mix(in srgb, var(--amber) var(--light-alpha, 28%), transparent), transparent 100%);
+}
+
+/* The fan opens above the contact shadow. Both angular edges fade to zero. */
+.live-ember:not([data-shape="Classic"]) .ember-light {
+  --spread: 34deg;
+  width: calc(var(--extent) * 2);
+  left: calc(50% - var(--extent));
+  bottom: 2px;
+  transform-origin: center bottom;
+  background: conic-gradient(from 180deg at 50% 105%,
+    transparent calc(180deg - var(--spread)),
+    var(--amber-reflection, var(--amber)) 180deg, transparent calc(180deg + var(--spread)));
+  mask-image: radial-gradient(ellipse 54% 98% at 50% 100%, black, #0008 45%, transparent);
+  opacity: var(--light-alpha);
+}
+.live-ember[data-shape="Fan"] .ember-light { --spread: 52deg; }
+.writing-room[data-atmosphere="parchment"] .live-ember:not([data-shape="Classic"]) .ember-light {
+  /* A pale gold reflection stays distinct from the ochre core on paper. */
+  --amber-reflection: #e8b860;
+}
+
+.room-ember { position: relative; }
+.manuscript-field[data-ember]:focus { caret-color: transparent; }
+@media (forced-colors: active) {
+  .live-ember { display: none; }
+  .manuscript-field[data-ember]:focus { caret-color: auto; }
+}
+
+.cursor-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-top: 1px solid var(--rule);
+  padding-top: 9px;
+}
+.cursor-options .segmented button { padding-inline: 6px; }
+.cursor-options label, .ember-studio label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  text-transform: capitalize;
+}
+.cursor-options input, .ember-studio input {
+  width: 86px;
+  accent-color: var(--antique-gold);
+}
+.cursor-options label { width: 100%; justify-content: space-between; }
+.cursor-options input { flex: 1; }
+.cursor-options :focus-visible { outline: 1px solid var(--focus); }
+.ember-studio { padding-block: 4px; }
+.ember-studio label { min-width: 172px; }
+.ember-studio input { width: 72px; }
+.writing-review-tools .review-link[aria-pressed=true] { color: var(--antique-gold); }

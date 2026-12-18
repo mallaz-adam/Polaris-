@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" color="#c4aa7e">
+  <title>The Engraving · Celestial Refined · Application</title>
+  <defs>
+    <path id="vertical-ray" d="M0 -152 12 -27 0 5 -12 -27Z"/>
+    <path id="vertical-facet" d="M0 -152V5L-12 -27Z"/>
+    <path id="vertical-shadow" d="M0 -152 12 -27 0 5Z"/>
+    <path id="horizontal-ray" d="M0 -128 13 -26 0 5 -13 -26Z"/>
+    <path id="horizontal-facet" d="M0 -128V5L-13 -26Z"/>
+    <path id="horizontal-shadow" d="M0 -128 13 -26 0 5Z"/>
+    <path id="diagonal-ray" d="M0 -73 8 -20 0 5 -8 -20Z"/>
+    <path id="diagonal-facet" d="M0 -73V5L-8 -20Z"/>
+    <path id="diagonal-shadow" d="M0 -73 8 -20 0 5Z"/>
+    <mask id="ring-clearance" maskUnits="userSpaceOnUse" x="-160" y="-160" width="320" height="320">
+      <path d="M-160-160h320v320h-320z" fill="white"/>
+      <g fill="black" stroke="black" stroke-width="8" stroke-linejoin="round">
+        <use href="#vertical-ray"/>
+        <use href="#horizontal-ray" transform="rotate(90)"/>
+        <use href="#vertical-ray" transform="rotate(180)"/>
+        <use href="#horizontal-ray" transform="rotate(270)"/>
+        <use href="#diagonal-ray" transform="rotate(45)"/>
+        <use href="#diagonal-ray" transform="rotate(135)"/>
+        <use href="#diagonal-ray" transform="rotate(225)"/>
+        <use href="#diagonal-ray" transform="rotate(315)"/>
+      </g>
+    </mask>
+    <mask id="hub-opening" maskUnits="userSpaceOnUse" x="-160" y="-160" width="320" height="320">
+      <path d="M-160-160h320v320h-320z" fill="white"/>
+      <circle r="9" fill="black"/>
+    </mask>
+  </defs>
+  <g transform="translate(160 160)" fill="currentColor">
+    <g id="celestial-rings" mask="url(#ring-clearance)" fill="none" stroke="currentColor">
+      <ellipse rx="108" ry="118" stroke-width="4.2" opacity="0.76"/>
+    </g>
+    <g mask="url(#hub-opening)">
+      <g id="secondary-rays">
+        <g fill-opacity="0.2" stroke="currentColor" stroke-width="4.1" stroke-linejoin="round">
+          <use href="#diagonal-ray" transform="rotate(45)"/>
+          <use href="#diagonal-ray" transform="rotate(135)"/>
+          <use href="#diagonal-ray" transform="rotate(225)"/>
+          <use href="#diagonal-ray" transform="rotate(315)"/>
+        </g>
+        <use href="#diagonal-facet" transform="rotate(45)"/>
+        <use href="#diagonal-facet" transform="rotate(135)"/>
+        <use href="#diagonal-facet" transform="rotate(225)"/>
+        <use href="#diagonal-facet" transform="rotate(315)"/>
+      </g>
+      <g id="primary-star">
+        <g fill-opacity="0.2" stroke="currentColor" stroke-width="4.1" stroke-linejoin="round">
+          <use href="#vertical-ray"/>
+          <use href="#horizontal-ray" transform="rotate(90)"/>
+          <use href="#vertical-ray" transform="rotate(180)"/>
+          <use href="#horizontal-ray" transform="rotate(270)"/>
+        </g>
+        <use href="#vertical-facet"/>
+        <use href="#horizontal-facet" transform="rotate(90)"/>
+        <use href="#vertical-facet" transform="rotate(180)"/>
+        <use href="#horizontal-facet" transform="rotate(270)"/>
+      </g>
+    </g>
+    <g id="decorative-marks" fill="none" stroke="currentColor">
+      <circle r="9.8" stroke-width="3.5"/>
+    </g>
+  </g>
+</svg>

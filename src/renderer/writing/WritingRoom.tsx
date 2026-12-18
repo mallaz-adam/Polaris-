@@ -1,0 +1,238 @@
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from 'react';
+import type { RoomStudy } from './manuscripts';
+import { atmospheres, typographyPresets, type Atmosphere, type ManuscriptDraft, type Typography } from './draft';
+import { useTypography } from './typography';
+import { ManuscriptEditor } from './ManuscriptEditor';
+import { ControlPanel } from './ControlPanel';
+import { AppearanceTabs } from './AppearanceTabs';
+import { useWritingChrome, type InteractionState } from './useWritingChrome';
+import './interaction.css';
+import './writing-room.css';
+import './typography.css';
+import './atmospheres.css';
+import { CursorControls } from './EmberSettings';
+import { WritingSoundControls } from './sound/WritingSound';
+
+const tools = [
+  { id: 'appearance', name: 'Appearance', note: 'Writing display preferences.' },
+  { id: 'archive', name: 'Archive', note: 'The archive is unavailable in this phase.' },
+  { id: 'save', name: 'Save', note: 'Saving is unavailable. Edits are temporary.' },
+] as const;
+
+type RoomTool = typeof tools[number]['id'];
+
+function ToolIcon({ tool }: { tool: RoomTool }) {
+  const paths = {
+    appearance: <>
+      <path d="M12 4.6a7.4 7.4 0 0 1 0 14.8Z" fill="currentColor" fillOpacity=".24" stroke="none" />
+      <circle cx="12" cy="12" r="7.4" />
+      <path d="M12 4.6v14.8" />
+    </>,
+    archive: <><path d="M5.5 9.4v8.1a1.3 1.3 0 0 0 1.3 1.3h10.4a1.3 1.3 0 0 0 1.3-1.3V9.4" /><rect x="4.5" y="5.2" width="15" height="4.2" rx="1" /><path d="M10 13.2h4" /></>,
+    save: <><path d="M5 6.4A1.4 1.4 0 0 1 6.4 5h9.9l2.7 2.7v9.9a1.4 1.4 0 0 1-1.4 1.4H6.4A1.4 1.4 0 0 1 5 17.6Z" /><path d="M8.9 5v4.5h6.2V5m.85 14v-5.3h-7.9V19" /></>,
+  };
+
+  return <svg viewBox="0 0 24 24" aria-hidden="true">{paths[tool]}</svg>;
+}
+
+function keepEditorFocus(event: MouseEvent) {
+  if (event.button === 0 && document.activeElement?.matches('.manuscript-field')) event.preventDefault();
+}
+
+type TypographyControls = {
+  typography: Typography;
+  changeTypography: (value: Typography) => void;
+  allowStudy: boolean;
+};
+
+function TypographyOptions({ typography, changeTypography, allowStudy }: TypographyControls) {
+  const { preset, textSize } = typography;
+  const options = allowStudy
+    ? [...typographyPresets, { id: 'study', name: 'Layout study', family: 'Original' } as const]
+    : typographyPresets;
+  const resize = (size: number) => changeTypography({ preset, textSize: size });
+  return (
+    <div className="type-options" onMouseDown={keepEditorFocus}>
+      <div role="group" aria-label="Typography">
+        {options.map(({ id, name, family }) => (
+          <button key={id} type="button" className="type-choice" data-preset={id}
+            aria-pressed={preset === id} aria-label={name}
+            onClick={() => changeTypography({ preset: id, textSize })}>
+            <span>{name}</span><small>{family}</small>
+          </button>
+        ))}
+      </div>
+      <div className="text-size" role="group" aria-label="Text size">
+        <span>Text size</span>
+        <button type="button" aria-label="Decrease text size" disabled={textSize <= 80} onClick={() => resize(textSize - 5)}>−</button>
+        <button type="button" aria-label="Reset text size" onClick={() => resize(100)}>{textSize}%</button>
+        <button type="button" aria-label="Increase text size" disabled={textSize >= 150} onClick={() => resize(textSize + 5)}>+</button>
+      </div>
+    </div>
+  );
+}
+
+function RoomToolbar({ onReview, count, solitude, toggleSolitude, restoreEditorFocus, spellCheck, onSpellCheckChange,
+  atmosphere, onAtmosphere, ...typeControls }: TypographyControls & {
+  atmosphere: Atmosphere;
+  onAtmosphere: (value: Atmosphere) => void;
+  onReview?: () => void;
+  count: RefObject<HTMLOutputElement | null>;
+  solitude: boolean;
+  toggleSolitude: () => void;
+  restoreEditorFocus: () => boolean;
+  spellCheck: boolean;
+  onSpellCheckChange: (enabled: boolean) => void;
+}) {
+  const [panel, setPanel] = useState<{ tool: RoomTool; open: boolean }>();
+  const toolsRef = useRef<HTMLDivElement>(null);
+  const focusAppearance = useRef(false);
+  const active = panel?.open ? panel.tool : undefined;
+  const current = tools.find((tool) => tool.id === panel?.tool);
+
+  useLayoutEffect(() => {
+    if (active === 'appearance' && focusAppearance.current) {
+      toolsRef.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
+    }
+    focusAppearance.current = false;
+  }, [active]);
+
+  useEffect(() => {
+    if (solitude) setPanel((value) => value?.open ? { ...value, open: false } : value);
+  }, [solitude]);
+
+  useEffect(() => {
+    function dismissOutside(event: PointerEvent) {
+      if (active && event.target instanceof Node && !toolsRef.current?.contains(event.target)) {
+        setPanel({ tool: active, open: false });
+      }
+    }
+
+    function dismissOnEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+      if (active) {
+        event.preventDefault();
+        setPanel({ tool: active, open: false });
+        if (!restoreEditorFocus()) {
+          toolsRef.current?.querySelector<HTMLButtonElement>(`[data-tool="${active}"]`)?.focus();
+        }
+      } else if (solitude) {
+        event.preventDefault();
+        toggleSolitude();
+      }
+    }
+
+    document.addEventListener('pointerdown', dismissOutside);
+    document.addEventListener('keydown', dismissOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', dismissOutside);
+      document.removeEventListener('keydown', dismissOnEscape);
+    };
+  }, [active, solitude, restoreEditorFocus, toggleSolitude]);
+
+  const star = <span className="north-star" data-concept="engraving" data-refinement="original" data-scale="small" aria-hidden="true" />;
+  const starLabel = onReview ? 'Open writing room review' : solitude ? 'Leave Solitude' : 'Enter Solitude';
+
+  return (
+    <header className="room-toolbar" data-panel-open={Boolean(active)}>
+      <button
+        type="button" className={onReview ? 'room-icon room-star room-review-trigger room-chrome' : 'room-icon room-star room-chrome'}
+        aria-label={starLabel} aria-pressed={onReview ? undefined : solitude}
+        aria-keyshortcuts={onReview ? undefined : solitude ? 'F11 Escape' : 'F11'}
+        onMouseDown={keepEditorFocus} onClick={onReview ?? toggleSolitude}
+      >
+        {star}
+        <span className="room-tooltip" aria-hidden="true">
+          {onReview ? 'Writing room review' : <>{starLabel} <kbd>{solitude ? 'Esc' : 'F11'}</kbd></>}
+        </span>
+      </button>
+      <div
+        className="room-tools" ref={toolsRef} role="group" aria-label="Writing room controls"
+        onBlur={(event) => {
+          if (active && !event.currentTarget.contains(event.relatedTarget)) setPanel({ tool: active, open: false });
+        }}
+      >
+        <output className="room-word-count room-chrome" aria-live="off" ref={count} />
+        {tools.map((tool) => (
+          <button
+            type="button" className="room-icon room-chrome" key={tool.id} data-tool={tool.id}
+            aria-label={tool.name} aria-description={tool.note}
+            aria-expanded={active === tool.id}
+            aria-controls="room-tool-note" onMouseDown={keepEditorFocus}
+            onClick={(event) => {
+              focusAppearance.current = tool.id === 'appearance' && active !== tool.id
+                && event.detail === 0 && event.currentTarget === document.activeElement;
+              setPanel({ tool: tool.id, open: active !== tool.id });
+              if (active === tool.id) restoreEditorFocus();
+            }}
+          >
+            <ToolIcon tool={tool.id} />
+            <span className="room-tooltip" aria-hidden="true">{tool.name}</span>
+          </button>
+        ))}
+        <ControlPanel id="room-tool-note" open={Boolean(active)} anchor={panel?.tool}>
+          {current && <>
+            {current.id === 'appearance' ? <AppearanceTabs keepEditorFocus={keepEditorFocus} panels={{
+              typography: <>
+                <TypographyOptions {...typeControls} />
+                <label className="room-spelling-toggle">
+                  <input type="checkbox" checked={spellCheck} onChange={(event) => onSpellCheckChange(event.currentTarget.checked)} />
+                  <span>Show spelling marks</span>
+                </label>
+              </>,
+              atmosphere: <div className="atmospheres" role="group" aria-label="Atmosphere" onMouseDown={keepEditorFocus}>
+                {atmospheres.map((id) => (
+                  <button type="button" key={id} aria-pressed={atmosphere === id} onClick={() => onAtmosphere(id)}>
+                    <span data-swatch={id} aria-hidden="true">Aa</span>
+                    {id[0]!.toUpperCase() + id.slice(1)}
+                  </button>
+                ))}
+              </div>,
+              instrument: <CursorControls />,
+              sound: <WritingSoundControls />,
+            }} /> : <><strong>{current.name}</strong><span role="status">{current.note}</span></>}
+          </>}
+        </ControlPanel>
+      </div>
+    </header>
+  );
+}
+
+export function WritingRoom({
+  draft, study, grain = false, diagnostic = false, showEmber = false, onReview, preview, clearPreview,
+  spellCheck, onSpellCheckChange,
+}: {
+  draft: ManuscriptDraft;
+  study?: RoomStudy;
+  grain?: boolean;
+  diagnostic?: boolean;
+  showEmber?: boolean;
+  onReview?: () => void;
+  preview?: InteractionState;
+  clearPreview?: () => void;
+  spellCheck: boolean;
+  onSpellCheckChange: (enabled: boolean) => void;
+}) {
+  const { room, count, solitude, toggleSolitude, restoreEditorFocus } = useWritingChrome(draft, preview, clearPreview);
+  const { typography, changeTypography } = useTypography(room, draft);
+  const [atmosphere, setAtmosphere] = useState(draft.atmosphere);
+
+  return (
+    <section
+      className="writing-room" ref={room} data-study={study ?? 'literary'} data-grain={grain || undefined}
+      data-atmosphere={atmosphere}
+      data-typography={typography.preset} style={{ '--text-scale': typography.textSize / 100 } as CSSProperties}
+      data-solitude={solitude || undefined} data-preview={preview} aria-label="Writing room"
+    >
+      <RoomToolbar onReview={onReview} count={count} solitude={solitude}
+        atmosphere={atmosphere} onAtmosphere={(value) => {
+          draft.atmosphere = value;
+          setAtmosphere(value);
+        }}
+        typography={typography} changeTypography={changeTypography} allowStudy={study !== undefined}
+        toggleSolitude={toggleSolitude} restoreEditorFocus={restoreEditorFocus}
+        spellCheck={spellCheck} onSpellCheckChange={onSpellCheckChange} />
+      <ManuscriptEditor draft={draft} diagnostic={diagnostic} showEmber={showEmber} spellCheck={spellCheck} />
+    </section>
+  );
+}

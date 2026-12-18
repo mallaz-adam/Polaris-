@@ -1,0 +1,143 @@
+/* A steady line grid for both pasted newlines and native paragraph breaks.
+   Keep the author's blank lines, kerning and script shaping intact. */
+.writing-room:not([data-typography='study']) {
+  --room-offset: clamp(66px, 14vh, 170px);
+  --room-title-gap: clamp(23px, 3.6vh, 38px);
+  --room-title-weight: 500;
+  --room-title-scale: 1;
+  --room-leading: 1.85;
+  --room-fallback: 'Noto Naskh Arabic', 'Times New Roman', serif;
+}
+
+.writing-room[data-typography='manuscript'] {
+  --room-title-face: 'Cormorant Garamond', var(--room-fallback);
+  --room-body-face: 'EB Garamond', var(--room-fallback);
+  --room-title-size: clamp(43px, 6vw, 66px);
+  --room-title-scale: .83;
+  --room-tracking: -.022em;
+  --room-prose-size: 22px;
+  --room-column: 632px;
+}
+
+.writing-room[data-typography='philosopher'] {
+  --room-title-face: 'Literata', var(--room-fallback);
+  --room-body-face: var(--room-title-face);
+  --room-title-size: clamp(31px, 4.2vw, 45px);
+  --room-tracking: -.018em;
+  --room-prose-size: 21px;
+  --room-column: 690px;
+}
+
+.writing-room[data-typography='novelist'] {
+  --room-title-face: 'Crimson Pro', var(--room-fallback);
+  --room-body-face: var(--room-title-face);
+  --room-title-size: clamp(36px, 5vw, 52px);
+  --room-tracking: -.012em;
+  --room-prose-size: 23px;
+  --room-column: 628px;
+  --room-leading: 1.76;
+}
+
+.writing-room[data-typography='letter'] {
+  --room-title-face: 'Courier Prime', 'Noto Naskh Arabic', monospace;
+  --room-body-face: var(--room-title-face);
+  --room-title-size: clamp(25px, 3.3vw, 34px);
+  --room-title-weight: 400;
+  --room-tracking: normal;
+  --room-prose-size: 18px;
+  --room-leading: 1.95;
+  --room-column: 672px;
+}
+
+.writing-room:not([data-typography='study']) .manuscript-field {
+  font-kerning: normal;
+  font-optical-sizing: auto;
+  font-synthesis: none;
+}
+
+.writing-room:not([data-typography='study']) .room-title {
+  line-height: 1.23;
+  letter-spacing: var(--room-tracking);
+}
+
+.writing-room[data-typography='manuscript'] .room-title {
+  line-height: 1.1;
+}
+
+.writing-room:not([data-typography='study']) .room-title:dir(rtl) {
+  line-height: 1.55;
+  letter-spacing: normal;
+}
+
+.type-options button {
+  border-radius: 3px;
+  transition: background-color var(--motion-hover) var(--motion-ease), color var(--motion-hover) var(--motion-ease);
+}
+
+.type-options button:enabled:hover {
+  background-color: var(--hover);
+}
+
+.type-options button:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.type-choice {
+  display: flex;
+  inline-size: 100%;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 7px;
+}
+
+.type-choice span {
+  color: var(--primary-ink);
+  font: 19px/1.4 'EB Garamond', serif;
+}
+
+.type-choice[data-preset='philosopher'] span { font: 16px/1.65 'Literata', serif; }
+.type-choice[data-preset='novelist'] span { font: 19px/1.4 'Crimson Pro', serif; }
+.type-choice[data-preset='letter'] span { font: 16px/1.65 'Courier Prime', monospace; }
+
+.type-choice small {
+  margin-inline-start: auto;
+  color: var(--secondary-ink);
+  font-size: 11px;
+}
+
+.type-choice[aria-pressed='true'] {
+  background-color: var(--selected-surface);
+}
+
+.type-choice[aria-pressed='true'] span {
+  color: var(--antique-gold);
+}
+
+.type-choice::before {
+  content: '';
+  align-self: center;
+  inline-size: 4px;
+  block-size: 4px;
+  border-radius: 50%;
+}
+
+.type-choice[aria-pressed='true']::before {
+  background: var(--antique-gold);
+}
+
+.text-size {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-block-start: 10px;
+  padding-block-start: 9px;
+  border-block-start: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-size span { margin-inline-end: auto; }
+.text-size button { min-inline-size: 30px; block-size: 30px; }
+.text-size button:is(:first-of-type, :last-of-type) { font-size: 17px; }
+.text-size button:disabled { opacity: .4; cursor: default; }
+

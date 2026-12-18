@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <title>The Astronomer</title>
+  <defs>
+    <mask id="orbits">
+      <path fill="white" d="M0 0h320v320H0z"/>
+      <path d="M160 73 175 142 208 158 177 173 159 241 145 176 112 160 143 145Z" fill="black" stroke="black" stroke-width="8"/>
+      <circle cx="241" cy="79" r="12" fill="black"/>
+      <circle cx="95" cy="238" r="8" fill="black"/>
+    </mask>
+    <mask id="center">
+      <path fill="white" d="M0 0h320v320H0z"/>
+      <circle cx="160" cy="160" r="6.5" fill="black"/>
+    </mask>
+  </defs>
+  <g mask="url(#orbits)" fill="none" stroke="#c4aa7e">
+    <circle cx="160" cy="160" r="109" stroke-width="1.6" opacity=".88"/>
+    <ellipse cx="160" cy="160" rx="54" ry="109" transform="rotate(30 160 160)" stroke-width="1" opacity=".6"/>
+    <path d="M33 201c-10-26 41-70 111-99s132-32 141-7" stroke-width="1.05" stroke-dasharray="2 4" opacity=".65"/>
+    <path d="M285 95c10 25-41 70-111 99S42 226 33 201" stroke-width="1.8"/>
+    <path d="M160 38v20m0 204v20M38 160h20m204 0h20" stroke-width="1.15" opacity=".7"/>
+    <path d="M160 62v17m0 162v17M61 160h26m146 0h26" stroke-width=".8" stroke-dasharray="1.4 3.5" opacity=".58"/>
+    <path d="M106 59l3.6 6.7m101 188.6 3.6 6.7M59 214l6.7-3.6m188.6-101 6.7-3.6" stroke-width=".95" opacity=".7"/>
+  </g>
+  <g mask="url(#center)">
+    <path d="M160 81c3 39 9 62 16 68l24 11-24 11c-8 7-14 32-16 68-4-38-9-61-16-68l-24-11 24-11c7-6 13-29 16-68Z" fill="#c4aa7e"/>
+    <path d="M160 81v79h-40l24-11c7-6 13-29 16-68Zm0 158v-79h40l-24 11c-8 7-14 32-16 68Z" fill="#33291a" opacity=".32"/>
+  </g>
+  <g fill="#c4aa7e">
+    <circle cx="241" cy="79" r="3.5"/>
+    <circle cx="95" cy="238" r="2.7"/>
+    <circle cx="33" cy="201" r="2.4"/>
+  </g>
+  <circle cx="241" cy="79" r="8.3" fill="none" stroke="#c4aa7e" stroke-width="1.2"/>
+</svg>

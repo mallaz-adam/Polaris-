@@ -1,0 +1,48 @@
+POLARIS
+Project handover through Phase 07.3
+December 18, 2026
+
+OPEN POLARIS
+
+Double-click Open Polaris.cmd. A terminal opens and starts Polaris in
+review mode. Keep the terminal open while you write. There is nothing
+to type. Keep this folder inside the Polaris project so the launcher
+can reach the local build.
+
+Once Polaris opens, use Appearance to explore Typography, Atmosphere,
+Instrument and Sound. F11 toggles Solitude. The North Star opens the
+review tools, including the Amber Ember and Amber Resonance studios.
+
+WHAT WE BUILT
+
+- Phases 01–03 established the offline Windows app, the engraved
+  North Star and wordmark studies, and the cinematic entrance.
+- Phases 04.1–04.3 built the native Writing Room with manuscript
+  controls, selection, undo/redo, and Presence, Writing and Solitude.
+- Phases 05–06 added Manuscript, Philosopher, Novelist and Letter
+  typography, plus Midnight, Parchment, Forest and Sepia atmospheres.
+- Phases 07–07.1 built the Amber Ember cursor and tested its accuracy
+  and fallbacks. Signature, Adaptive and Literary Return are the
+  preferred review settings.
+- Phase 07.2 added three original writing sound candidates.
+  Writing Sound starts off. Listen in the Amber Resonance Studio.
+- Phase 07.3 refined Appearance and toolbar motion. Ink and paper now
+  switch together to keep text readable during atmosphere changes.
+
+CURRENT CHECKPOINT
+
+Strict TypeScript, the production build and both Windows Electron
+regression suites passed. Phase 07.3 is ready for artistic review.
+Phase 07.4 awaits approval. Drafts are temporary in the current app,
+so keep a separate copy of any writing you want to retain.
+
+Full Progress.md contains the complete phase history and evidence.
+Review Files contains the latest before/after clips and three sound
+previews. The source app lives in the parent project folder.
+
+LIVING CANVAS
+
+Living Canvas contains all 15 supplied original artworks. Open
+Living Canvas\artworks and choose a scene folder to see its JPEG
+and motion notes. The scene manifest, motion brief and artwork
+source notes are alongside the artwork folders.
