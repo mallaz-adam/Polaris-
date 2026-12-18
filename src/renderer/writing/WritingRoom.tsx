@@ -210,13 +210,14 @@ function RoomToolbar({ library, onReview, count, solitude, toggleSolitude, resto
 }
 
 export function WritingRoom({
-  draft, library, study, grain = false, diagnostic = false, showEmber = false, onReview, preview, clearPreview,
+  draft, library, study, grain = false, refined = false, diagnostic = false, showEmber = false, onReview, preview, clearPreview,
   spellCheck, onSpellCheckChange,
 }: {
   draft: ManuscriptDraft;
   library?: ManuscriptLibrary;
   study?: RoomStudy;
   grain?: boolean;
+  refined?: boolean; // Phase 07.4 comparison, review only
   diagnostic?: boolean;
   showEmber?: boolean;
   onReview?: () => void;
@@ -231,7 +232,7 @@ export function WritingRoom({
 
   return (
     <section
-      className="writing-room" ref={room} data-study={study ?? 'literary'} data-grain={grain || undefined}
+      className="writing-room" ref={room} data-study={study ?? 'literary'} data-grain={grain || undefined} data-literary={refined ? 'refined' : undefined}
       data-atmosphere={atmosphere}
       data-typography={typography.preset} style={{ '--text-scale': typography.textSize / 100 } as CSSProperties}
       data-solitude={solitude || undefined} data-preview={preview} aria-label="Writing room"

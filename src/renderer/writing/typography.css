@@ -38,6 +38,15 @@
   --room-leading: 1.76;
 }
 
+/* Phase 07.4 candidates. Only the Writing Room Review applies these. */
+.writing-room[data-literary='refined'][data-typography='philosopher'] {
+  --room-title-gap: clamp(36px, 6vh, 56px);
+}
+
+.writing-room[data-literary='refined'][data-typography='novelist'] {
+  --room-leading: 1.62;
+}
+
 .writing-room[data-typography='letter'] {
   --room-title-face: 'Courier Prime', 'Noto Naskh Arabic', monospace;
   --room-body-face: var(--room-title-face);

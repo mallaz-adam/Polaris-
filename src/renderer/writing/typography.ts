@@ -5,7 +5,7 @@ import { findWritingScrollport, readWritingViewport } from './writingViewport';
 
 // Measure a live DOM boundary before reflow. Never write to the editable tree or
 // move the selection, even when the preferences have keyboard focus.
-function anchorReadingLine(room: HTMLElement, draft: ManuscriptDraft) {
+export function anchorReadingLine(room: HTMLElement, draft: ManuscriptDraft) {
   const port = findWritingScrollport(room);
   const toolbar = room.querySelector('.room-toolbar');
   if (!port || !toolbar) return;

@@ -408,3 +408,37 @@ December 18, 2026. Review pending.
 - The saving run launched the built app three times on one profile. It covered closing straight after typing, killing the process during continuous typing, creating, switching, deleting and exporting manuscripts, and a simulated write failure with the closing warning and automatic recovery. The save dialog, warning dialog and Recycle Bin call were replaced by stand-ins.
 - The long-document sample measured 7 ms median and 14 ms p95 from input to the next animation frame.
 - Not tested: Windows shutting down with Polaris open, the real Recycle Bin and dialogs, screen readers, and an archive with hundreds of manuscripts.
+
+## Phase 07.4 · The Literary Room
+
+December 18, 2026. Artistic review pending. Built after Phase 08, on the same renderer. The production values are unchanged.
+
+### Judgment and values
+
+Judged in Electron on flat Midnight at 1106 × 715 CSS px and 150% display scale, using one reflective and one dialogue passage for both profiles.
+
+| Profile | Clearest problem | Variable | Original | Refined |
+| --- | --- | --- | --- | --- |
+| Philosopher | The title sat closer to the opening sentence (25.8 px) than paragraphs sit to each other (one 38.85 px blank line). | Title-to-body spacing | `clamp(23px, 3.6vh, 38px)`, 25.8 px here | `clamp(36px, 6vh, 56px)`, 42.9 px here |
+| Novelist | Crimson Pro's small lowercase left lines about 4 x-heights apart. The long paragraph loosened and short dialogue lines drifted apart. | Line height | 1.76 (40.48 px) | 1.62 (37.26 px, about 3.7 x-heights) |
+
+- Philosopher keeps 21 px, 1.85 and 690 px, averaging about 69 characters per full line. Novelist keeps 23 px, 628 px and its title spacing, averaging about 67. Line breaks are the same before and after.
+- Dialogue paragraphs separated by a blank line are distinct in both profiles, so paragraph spacing was not changed. The tighter Novelist line also brings those paragraphs closer, from 80.96 to 74.52 px between baselines.
+
+### Review
+
+- Run `npm run review`, click the North Star and open **Reading comparison**. Choose Reflection or Dialogue, pick Philosopher or Novelist in Appearance, then switch Original / Refined. The line being read stays in place. The choice applies only to these two passages and is not stored.
+- Matched images: `Polaris - Start Here/Review Files/03 - Philosopher Original and Refined.png` and `04 - Novelist Original and Refined.png`.
+
+### Verification
+
+- Strict TypeScript and the production build passed, then all 12 tests, including both existing Electron suites. Long-document input measured 7 ms median and 14 ms p95 to the next animation frame.
+- A new Electron check places the caret mid-paragraph, changes profile with pointer input, dismisses Appearance and keeps typing. Editor focus, caret offset, undo and a backward selection were preserved. The caret line moved less than 2 px. The Ember stayed within 1 px of its expected position on Midnight, Parchment and at 480 px wide.
+- French accents and vocalized Arabic were inspected in the refined profiles on narrow Parchment without clipping. Measured ink height was at most 30.3 px in Novelist's 37.26 px line.
+- The first version of the review controls wrapped the header onto another row at 960 px and hid the Ember in the existing cursor suite. The controls moved to their own row, shown only while comparing. No existing assertion was changed.
+
+### Limits
+
+- Italics could not be reviewed. The manuscript is plain text and only upright faces are bundled.
+- Paragraphs separated by a single Enter have no extra space in any profile. Plain text gives them no separate paragraph box to space.
+- X-height figures are rounded to whole pixels. Judgments come from still images at one display scale, not from a long reading session.

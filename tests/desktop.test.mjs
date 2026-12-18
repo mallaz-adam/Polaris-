@@ -12,6 +12,7 @@ const run = promisify(execFile);
 
 test('the built Electron window supports the writing instrument and review tools', context => desktop(context));
 test('Amber Ember follows the native writing surface', context => desktop(context, '--ember-check'));
+test('the Literary Room comparison keeps the writing position', context => desktop(context, '--literary-check'));
 
 async function desktop(context, ...args) {
   const profile = await mkdtemp(join(tmpdir(), 'polaris-smoke-'));

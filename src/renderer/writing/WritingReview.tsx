@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { manuscriptSamples, roomStudies, type RoomStudy, type SampleId } from './manuscripts';
 import { createDraft } from './draft';
+import { anchorReadingLine } from './typography';
 import { WritingRoom } from './WritingRoom';
 import { EmberStudio, StudyContext, initialStudy } from './EmberSettings';
 import type { InteractionState } from './useWritingChrome';
 import { SoundReviewScope, WritingSoundControls } from './sound/WritingSound';
 
+const readingPassages: readonly SampleId[] = ['reflection', 'dialogue'];
 const interactionStates = ['presence', 'writing', 'solitude'] as const;
 
 export function createReviewDrafts() {
@@ -25,6 +27,9 @@ export function WritingReview({ drafts, onClose, onMotion, onIdentity, spellChec
   const [study, setStudy] = useState<RoomStudy>('literary');
   const [sample, setSample] = useState<SampleId>('short');
   const [grain, setGrain] = useState(false);
+  const [refined, setRefined] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const restoreLine = useRef<(() => void) | undefined>(undefined);
   const [expanded, setExpanded] = useState(false);
   const [diagnostic, setDiagnostic] = useState(false);
   const [studio, setStudio] = useState(false);
@@ -33,6 +38,7 @@ export function WritingReview({ drafts, onClose, onMotion, onIdentity, spellChec
   const [preview, setPreview] = useState<InteractionState>();
   const replayTimers = useRef<number[]>([]);
   const draft = drafts.get(sample)!;
+  const comparing = readingPassages.includes(sample);
 
   const selectPreview = useCallback((state?: InteractionState) => {
     replayTimers.current.forEach((timer) => window.clearTimeout(timer));
@@ -41,6 +47,19 @@ export function WritingReview({ drafts, onClose, onMotion, onIdentity, spellChec
   }, []);
 
   useEffect(() => () => replayTimers.current.forEach((timer) => window.clearTimeout(timer)), []);
+
+  useLayoutEffect(() => {
+    restoreLine.current?.();
+    restoreLine.current = undefined;
+  }, [refined]);
+
+  // Same passage, same reading position: hold the line in view across the reflow.
+  function compare(next: boolean) {
+    const room = stage.current?.querySelector<HTMLElement>('.writing-room');
+    if (next === refined || !room) return;
+    restoreLine.current = anchorReadingLine(room, draft);
+    setRefined(next);
+  }
 
   function replayStates() {
     selectPreview('presence');
@@ -70,7 +89,7 @@ export function WritingReview({ drafts, onClose, onMotion, onIdentity, spellChec
             ))}
           </div>
           <div className="segmented" role="group" aria-label="Sample manuscript">
-            {manuscriptSamples.map((option) => (
+            {manuscriptSamples.filter(({ id }) => !readingPassages.includes(id)).map((option) => (
               <button type="button" key={option.id} aria-pressed={sample === option.id} onClick={() => setSample(option.id)}>{option.name}</button>
             ))}
           </div>
@@ -96,15 +115,28 @@ export function WritingReview({ drafts, onClose, onMotion, onIdentity, spellChec
           <button className="review-link" type="button" aria-pressed={studio} onMouseDown={e => e.preventDefault()} onClick={() => setStudio(!studio)}>Amber Ember studio</button>
           <button className="review-link sound-studio-link" type="button" aria-pressed={soundStudio}
             onClick={() => setSoundStudio(!soundStudio)}>Amber Resonance Studio</button>
+          <button className="review-link" type="button" aria-pressed={comparing}
+            onClick={() => setSample(comparing ? 'short' : 'reflection')}>Reading comparison</button>
         </div>
+        {comparing && <div className="writing-review-tools">
+          <div className="segmented" role="group" aria-label="Reading passage">
+            {manuscriptSamples.filter(({ id }) => readingPassages.includes(id)).map((option) => (
+              <button type="button" key={option.id} aria-pressed={sample === option.id} onClick={() => setSample(option.id)}>{option.name}</button>
+            ))}
+          </div>
+          <div className="segmented" role="group" aria-label="Philosopher and Novelist refinement" onMouseDown={e => e.preventDefault()}>
+            <button type="button" aria-pressed={!refined} onClick={() => compare(false)}>Original</button>
+            <button type="button" aria-pressed={refined} onClick={() => compare(true)}>Refined</button>
+          </div>
+        </div>}
         {studio && <EmberStudio value={settings} change={setSettings} />}
         {soundStudio && <section className="sound-studio" aria-label="Amber Resonance Studio">
           <WritingSoundControls studio />
         </section>}
       </header>}
-      <div className="writing-review-stage" data-writing-scrollport key={sample}>
+      <div className="writing-review-stage" data-writing-scrollport key={sample} ref={stage}>
         <StudyContext.Provider value={studio ? settings : null}>
-          <WritingRoom draft={draft} study={study} grain={grain} diagnostic={diagnostic} showEmber={!studio && sample !== 'blank'}
+          <WritingRoom draft={draft} study={study} grain={grain} refined={comparing && refined} diagnostic={diagnostic} showEmber={!studio && sample !== 'blank'}
             preview={preview} clearPreview={selectPreview} spellCheck={spellCheck} onSpellCheckChange={onSpellCheckChange}
             onReview={expanded ? () => setExpanded(false) : undefined} />
         </StudyContext.Provider>

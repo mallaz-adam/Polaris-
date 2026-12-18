@@ -151,7 +151,7 @@ export function LiveEmber({ root, composing }: Props) {
     resize.observe(article);
     resize.observe(port);
     const changes = new MutationObserver(interrupt);
-    changes.observe(article.parentElement!, { attributes: true, attributeFilter: ['data-typography', 'data-study', 'style'] });
+    changes.observe(article.parentElement!, { attributes: true, attributeFilter: ['data-typography', 'data-literary', 'data-study', 'style'] });
     position();
     return () => {
       abort.abort();

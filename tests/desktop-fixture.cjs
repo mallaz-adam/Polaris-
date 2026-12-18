@@ -71,6 +71,9 @@ async function verifyWindow(window) {
     })()
   `), null, 'A desktop fixture must start with fresh profile storage');
 
+  if (process.argv.includes('--literary-check')) {
+    return require('./literary-room.cjs').verifyLiteraryRoom(window);
+  }
   if (process.argv.includes('--ember-check')) {
     await require('./ember.cjs').verifyEmber(window);
     return require('./writing-sound.cjs').verifyWritingSound(window);
