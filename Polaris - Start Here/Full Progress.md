@@ -442,3 +442,39 @@ Judged in Electron on flat Midnight at 1106 × 715 CSS px and 150% display scale
 - Italics could not be reviewed. The manuscript is plain text and only upright faces are bundled.
 - Paragraphs separated by a single Enter have no extra space in any profile. Plain text gives them no separate paragraph box to space.
 - X-height figures are rounded to whole pixels. Judgments come from still images at one display scale, not from a long reading session.
+
+## Phase 07.5a · The Living Canvas, Autumn Reverie
+
+Built on December 18, 2026 as a review study. It awaits artistic review. The normal writing room has no artwork.
+
+### Rendering
+
+- Two Canvas 2D layers sit behind the manuscript. A still layer holds paper grain, mountains, maple and seal, and is redrawn only when the window, column or atmosphere changes. A second layer covers only the left margin and holds the loose leaves. WebGL was not needed.
+- `scripts/prepare-autumn-maple.py` lifts paint from a copy of the supplied painting into transparent layers, with a separate dusk recoloring. The original file is only read. The layers total about 1.2 MB and come entirely from the painting, including all nine leaves the artist painted in the air.
+- Leaf motion runs in fixed 1/120 s steps from frame timestamps. One slow shared wind, tilt-dependent air resistance, damped rotation and soft margins shape each fall. With nothing moving, only a 400 ms timer remains in Living and nothing in Still.
+
+### Artistic decisions
+
+- The maple stands lower left and the mountains enter from the right. Mist with an irregular edge closes both before the manuscript, with at least 22 px left clear. The landscape is placed from the window, so changing typography moves only the mist.
+- Loose leaves hang from painted leaf tips, so nothing is missing from the tree when one leaves. Most fall in front. Two start near the far edge of the canopy and pass behind the trunk.
+- Writing quiets the tree. The wait for a leaf resumes about four seconds after the last word and is never owed at once. The measured first leaf came 10.4 s after writing stopped.
+- Midnight keeps burgundy, copper and charcoal, without global darkening. Forest and Sepia have no scene yet.
+
+### Review
+
+- Run `npm run review`, click the North Star and open **Living canvas**. Choose Off, Still or Living. Pause motion and Release a leaf are for review only, and nothing is stored.
+- `Polaris - Start Here/Review Files/`: `05 - Autumn Reverie Parchment.png`, `06 - Autumn Reverie Midnight.png` and `07 - Autumn Reverie.mp4`. The clip is the real window at normal speed, without sound. The random wait before a first leaf was counted as already served, and the leaf was drawn from those in front. The thinking pause was not shortened.
+
+### Verification
+
+- Strict TypeScript, the production build and all 13 tests passed. In 800 simulated falls the descent took 11 to 22 s, median 16 s, with a median drift of 24 px and 55 to 61 px at the 90th percentile.
+- The new Electron check found no painted pixels under the manuscript on Parchment at 1600, 1106, 900 and 560 px, on Midnight and in all four typography profiles. Text layout, editor focus, undo and Ember alignment were unchanged.
+- Hiding the window, Pause and Solitude each held the same leaf and continued it without a jump. Scrolling, rapid mode switching, reduced motion and forced colors also passed.
+- With 94,600 units, input to the next frame measured 6 to 7 ms median with the artwork off and 1 to 8 ms with a leaf falling, across four runs. The 95th percentile was 13 to 15 ms in both cases. The low medians come from where a key lands between frames, not from faster typing. Drawing one frame took 0.3 ms median and 0.6 ms p95 at 60 Hz.
+- Two test fixtures could start before the page had mounted. They now wait for the manuscript. No assertion was relaxed.
+
+### Limits
+
+- The painting's rights are unverified. Its derived layers are bundled in every build, so clear or remove them before distributing Polaris.
+- If another window covers Polaris without hiding it, Windows can slow its frames and a falling leaf slows with them.
+- Windows narrower than roughly 900 px show no tree. Higher refresh rates, battery use and long writing sessions were not measured.

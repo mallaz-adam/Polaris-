@@ -157,6 +157,7 @@ async function checkLongDocument(contents) {
   assert.equal(report.text, large);
   assert.equal(report.count, 40);
   console.log(`Writing latency sample: ${large.length} UTF-16 units, ${report.count} edits, median ${report.median} ms and p95 ${report.p95} ms from input event to requestAnimationFrame.`);
+  return report;
 }
 
 async function checkDiagnostic(contents, window, capture) {
@@ -312,4 +313,4 @@ async function verifyInstrument(window, capture) {
   assert.ok(scroll[0] > 0 && Math.abs(scroll[0] - scroll[1]) < 2);
 }
 
-module.exports = { verifyInstrument, runInRoom, key, replace, bodyText };
+module.exports = { verifyInstrument, runInRoom, key, replace, bodyText, checkLongDocument };

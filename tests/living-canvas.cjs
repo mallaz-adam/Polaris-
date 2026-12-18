@@ -1,0 +1,245 @@
+const assert = require('node:assert/strict');
+const { runInRoom, key, bodyText, checkLongDocument } = require('./writing-instrument.cjs');
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function verifyLivingCanvas(window) {
+  const contents = window.webContents;
+  const run = (source) => runInRoom(contents, `
+    const host = document.querySelector('.living-canvas');
+    const scene = host?.scene;
+    const port = body?.closest('[data-writing-scrollport]');
+    const room = body?.closest('.writing-room');
+    const named = (name) => [...document.querySelectorAll('button')].find((button) => button.textContent === name);
+    const until = async (check, limit = 8000) => {
+      const deadline = performance.now() + limit;
+      while (!check()) {
+        if (performance.now() > deadline) throw new Error('Timed out: ' + check + JSON.stringify(scene?.inspect()));
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      }
+    };
+    const settled = async () => { await Promise.all(host.getAnimations().map((a) => a.finished.catch(() => {}))); await frame(); };
+    const falling = () => scene.inspect().leaves.some((leaf) => leaf.phase === 'falling');
+    const layout = () => [title, body].map((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      const css = getComputedStyle(element);
+      return [x, y, width, height, css.fontSize, css.lineHeight, css.color];
+    });
+    ${source}
+  `);
+  const choose = (name) => run(`named('${name}').click(); await frame();`);
+  const appearance = (section, control) => run(`
+    document.querySelector('[data-tool="appearance"]').click(); await frame();
+    document.querySelector('[data-section="${section}"]').click(); await frame();
+    document.querySelector('${control}').click(); await frame();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })); await frame();
+  `);
+  const viewport = async (width, height) => {
+    await contents.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    await run(`await until(() => port.clientHeight && scene.inspect().width === port.offsetWidth && scene.inspect().height === port.clientHeight); await frame();`);
+  };
+  const media = (name, value) => contents.debugger.sendCommand('Emulation.setEmulatedMedia', { features: value ? [{ name, value }] : [] });
+  // Every painted pixel must stop before the manuscript and its breathing space.
+  const protectedSpace = (label) => run(`
+    await settled();
+    const [still, moving] = host.querySelectorAll('canvas');
+    const page = room.querySelector('.room-manuscript').getBoundingClientRect();
+    const origin = host.getBoundingClientRect();
+    const ratio = still.width / origin.width;
+    const from = Math.ceil((page.left - origin.left - 20) * ratio);
+    const to = Math.floor((page.right - origin.left + 20) * ratio);
+    const pixels = still.getContext('2d').getImageData(Math.max(0, from), 0, Math.min(still.width, to) - Math.max(0, from), still.height).data;
+    let painted = 0;
+    for (let i = 3; i < pixels.length; i += 4) painted += pixels[i] > 1;
+    if (painted) throw new Error('${label}: ' + painted + ' painted pixels beneath the manuscript');
+    if (moving.getBoundingClientRect().right > page.left - 20 && moving.width) throw new Error('${label}: leaves can reach the manuscript');
+    const all = still.getContext('2d').getImageData(0, 0, still.width, still.height).data;
+    let total = 0;
+    for (let i = 3; i < all.length; i += 4) total += all[i] > 100;
+    return total;
+  `);
+
+  await run(`
+    await until(() => { document.querySelector('.entrance-skip')?.click(); return document.querySelector('.room-prose') && !document.querySelector('.entrance-overlay'); });
+    await document.fonts.ready;
+  `);
+  // The normal writing room has no artwork.
+  assert.equal(await run('return host;'), null);
+  await run(`document.querySelector('.room-review-trigger').click(); await frame();`);
+  await choose('Living canvas');
+  await appearance('atmosphere', '.atmospheres button:nth-child(2)');
+  await contents.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width: 1106, height: 900, deviceScaleFactor: 1, mobile: false });
+  await run('await frame();');
+
+  // Showing the scene moves nothing the writer reads or edits.
+  const before = await run(`body.focus(); move(body, 40); window.canvasBody = body; return layout();`);
+  const point = await run(`const r = named('Living').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };`);
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await contents.debugger.sendCommand('Input.dispatchMouseEvent', { type, ...point, button: 'left', clickCount: 1 });
+  }
+  await run('await until(() => scene.inspect().shown); await settled();');
+  assert.deepEqual(await run('return layout();'), before);
+  assert.deepEqual(await run(`return [document.activeElement === body, offset(body), host.ariaHidden, getComputedStyle(host).pointerEvents,
+    host.querySelectorAll('[tabindex], button, a').length, host.contains(document.elementFromPoint(30, port.getBoundingClientRect().bottom - 60))];`),
+  [true, 40, 'true', 'none', 0, false]);
+  assert.ok(await protectedSpace('1106') > 20_000);
+
+  // Atmospheres: Midnight has its own paint, Forest none yet.
+  await appearance('atmosphere', '.atmospheres button:nth-child(1)');
+  await run(`await until(() => scene.inspect().shown && scene.inspect().tone === 'midnight');`);
+  await protectedSpace('midnight');
+  await appearance('atmosphere', '.atmospheres button:nth-child(3)');
+  await run(`await settled(); if (getComputedStyle(host).opacity !== '0' || scene.inspect().running) throw new Error('A scene remained in ' + room.dataset.atmosphere);`);
+  await appearance('atmosphere', '.atmospheres button:nth-child(2)');
+  await run(`await until(() => scene.inspect().shown);`);
+
+  // Typography moves the mist, never the landscape.
+  const anchor = await run('return [scene.layout.originX, scene.layout.originY, scene.layout.unit];');
+  for (const id of await run(`return [...document.querySelectorAll('[data-preset]')].map((b) => b.dataset.preset);`)) {
+    await appearance('typography', `[data-preset="${id}"]`);
+    await run('await frame();');
+    assert.deepEqual(await run('return [scene.layout.originX, scene.layout.originY, scene.layout.unit];'), anchor, id);
+    await protectedSpace(id);
+  }
+  await appearance('typography', '[data-preset="manuscript"]');
+
+  // Sizes: a wide desk, a small window and a narrow one with no room for paint.
+  for (const [width, height] of [[1600, 1000], [900, 800], [560, 800]]) {
+    await viewport(width, height);
+    const painted = await protectedSpace(String(width));
+    if (width === 560) assert.equal(painted, 0);
+  }
+  await viewport(1106, 900);
+
+  // The landscape belongs to the window while the manuscript scrolls.
+  await run(`document.querySelectorAll('[aria-label="Sample manuscript"] button')[1].click(); await frame();`);
+  await run(`
+    await until(() => scene.inspect().shown);
+    const at = host.getBoundingClientRect().y;
+    const composed = scene.inspect().composed;
+    for (let i = 0; i < 12; i++) { port.scrollTop += 160; await frame(); }
+    if (!port.scrollTop || host.getBoundingClientRect().y !== at || scene.inspect().composed !== composed) throw new Error('Scrolling disturbed the scene');
+  `);
+  await run(`document.querySelectorAll('[aria-label="Sample manuscript"] button')[0].click(); await frame();`);
+
+  // Sustained writing quiets the tree. A leaf returns only after thinking, and never at once.
+  await run(`body.focus(); move(body, text(body).length); await frame();`);
+  const original = await bodyText(contents);
+  let typed = '';
+  for (let start = Date.now(); Date.now() - start < 4200;) {
+    const letter = 'and then the wind '[typed.length % 18];
+    await key(contents, letter === ' ' ? 'a' : letter, 0, letter);
+    typed += letter;
+    await delay(70);
+    if (typed.length === 40) await run('Object.assign(scene, { calm: 1000, nextRelease: 1, sinceRelease: 100 });');
+  }
+  const quiet = await run('return scene.inspect();');
+  assert.ok(quiet.activity < .5 && quiet.leaves.length === 0, JSON.stringify(quiet));
+  assert.equal(await bodyText(contents), original + typed);
+  const ember = await run(`
+    const marker = room.querySelector('.live-ember');
+    await Promise.all(marker.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {})));
+    await frame();
+    const { focusNode, focusOffset } = getSelection();
+    const range = new Range(); range.setStart(focusNode, focusOffset); range.collapse(true);
+    const box = marker.getBoundingClientRect(), at = range.getBoundingClientRect();
+    return [marker.hidden, Math.abs(box.x + box.width / 2 - at.x)];
+  `);
+  assert.ok(ember[0] === false && ember[1] < 1, JSON.stringify(ember));
+  const stopped = Date.now();
+  await run('await until(() => scene.inspect().leaves.length > 0, 20000);');
+  const waited = (Date.now() - stopped) / 1000;
+  assert.ok(waited > 4 && waited < 16, `First leaf ${waited}s after writing`);
+  await key(contents, 'z', 2);
+  await key(contents, 'y', 2);
+  assert.equal(await bodyText(contents), original + typed);
+  await run('await until(falling);');
+
+  // Hidden: nothing advances, and nothing catches up.
+  // Emulated focus would keep reporting a visible page.
+  const emulateFocus = (enabled) => contents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled });
+  await emulateFocus(false);
+  contents.backgroundThrottling = true;
+  window.hide();
+  await run('await until(() => document.hidden); await new Promise((r) => setTimeout(r, 60));');
+  const hidden = await run('return scene.inspect();');
+  await delay(2500);
+  const later = await run('return scene.inspect();');
+  assert.equal(hidden.running || later.running || later.scheduled, false);
+  assert.deepEqual([later.time, later.leaves[0].y, later.calm], [hidden.time, hidden.leaves[0].y, hidden.calm]);
+  window.show();
+  contents.backgroundThrottling = false;
+  await emulateFocus(true);
+  const back = await run('await until(() => !document.hidden && scene.inspect().running); return scene.inspect();');
+  assert.ok(back.leaves.length === 1 && back.leaves[0].y - hidden.leaves[0].y < 8, JSON.stringify(back.leaves));
+
+  // Pause and Solitude hold the same leaf, then continue it.
+  for (const [off, on] of [['Pause motion', 'Pause motion'], ['Solitude', 'Live']]) {
+    await choose(off);
+    await run('await settled();');
+    const held = await run('return scene.inspect();');
+    await delay(400);
+    assert.equal(await run('return scene.inspect().time;'), held.time, off);
+    assert.equal(held.running, false);
+    if (off === 'Solitude') assert.equal(await run('return getComputedStyle(host).opacity;'), '0');
+    await choose(on);
+    const resumed = await run('await until(() => scene.inspect().running); return scene.inspect();');
+    assert.ok(Math.abs(resumed.leaves[0].y - held.leaves[0].y) < 8, `${off} restarted the leaf`);
+  }
+
+  // Cost of one frame while a leaf falls.
+  const cost = await run(`
+    await until(falling);
+    const tick = scene.tick;
+    const work = [], gaps = [];
+    let last;
+    scene.tick = () => { const a = performance.now(); if (last) gaps.push(a - last); last = a; tick(); work.push(performance.now() - a); };
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    scene.tick = tick;
+    const pick = (list, q) => list.sort((a, b) => a - b)[Math.floor(list.length * q)];
+    return { frames: work.length, median: pick(work, .5), p95: pick(work, .95), gap: pick(gaps, .5), slow: pick(gaps, .95) };
+  `);
+  assert.ok(cost.frames > 60 && cost.p95 < 5, JSON.stringify(cost));
+  console.log(`Writing canvas: first leaf ${waited.toFixed(1)} s after writing stopped, frame work median ${cost.median.toFixed(2)} ms and p95 ${cost.p95.toFixed(2)} ms, frame interval median ${cost.gap.toFixed(1)} ms and p95 ${cost.slow.toFixed(1)} ms.`);
+
+  // Rapid changes finish in the last state asked for, with one scene and no pile of leaves.
+  await run(`
+    for (let i = 0; i < 45; i++) { named(['Off', 'Still', 'Living'][i % 3]).click(); if (i % 4 === 0) await frame(); }
+    await settled();
+    const state = scene.inspect();
+    if (!state.shown || state.mode !== 'living' || state.leaves.filter((l) => l.phase !== 'fading').length > 2 || host.children.length !== 2 ||
+      getComputedStyle(host).opacity !== '1') throw new Error(JSON.stringify(state));
+    named('Still').click();
+    await until(() => scene.inspect().leaves.length === 0);
+    await until(() => !scene.inspect().running && !scene.inspect().scheduled, 12000);
+  `);
+
+  // Reduced motion keeps the painting and none of its movement.
+  await choose('Living');
+  await media('prefers-reduced-motion', 'reduce');
+  await run(`
+    await frame();
+    named('Release a leaf').click();
+    await frame();
+    const state = scene.inspect();
+    if (!state.shown || state.running || state.scheduled || host.getAnimations().length) throw new Error(JSON.stringify(state));
+  `);
+  await media();
+  await media('forced-colors', 'active');
+  await run(`await frame(); await settled(); if (getComputedStyle(host).opacity !== '0') throw new Error('Visible in forced colors');`);
+  await media();
+
+  // The same long manuscript, without and with a leaf in the air.
+  await choose('Off');
+  await run('await settled();');
+  const without = await checkLongDocument(contents);
+  await choose('Living');
+  await run(`scene.sinceRelease = 99; await until(() => scene.inspect().shown); scene.leaves = []; scene.release(); await until(falling);`);
+  const during = await checkLongDocument(contents);
+  assert.ok(await run('return falling();'), 'The comparison needs a falling leaf');
+  console.log(`Writing canvas cost at 94,600 units: median ${without.median} to ${during.median} ms, p95 ${without.p95} to ${during.p95} ms.`);
+  assert.ok(during.p95 <= without.p95 + 8, JSON.stringify([without, during]));
+  await contents.debugger.sendCommand('Emulation.clearDeviceMetricsOverride');
+}
+
+module.exports = { verifyLivingCanvas };

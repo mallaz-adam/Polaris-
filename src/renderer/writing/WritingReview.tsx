@@ -4,6 +4,7 @@ import { createDraft } from './draft';
 import { anchorReadingLine } from './typography';
 import { WritingRoom } from './WritingRoom';
 import { EmberStudio, StudyContext, initialStudy } from './EmberSettings';
+import { CanvasControls, initialCanvas, LivingCanvas } from './canvas/LivingCanvas';
 import type { InteractionState } from './useWritingChrome';
 import { SoundReviewScope, WritingSoundControls } from './sound/WritingSound';
 
@@ -35,6 +36,8 @@ export function WritingReview({ drafts, onClose, onMotion, onIdentity, spellChec
   const [studio, setStudio] = useState(false);
   const [soundStudio, setSoundStudio] = useState(false);
   const [settings, setSettings] = useState(initialStudy);
+  const [canvasOpen, setCanvasOpen] = useState(false);
+  const [canvas, setCanvas] = useState(initialCanvas);
   const [preview, setPreview] = useState<InteractionState>();
   const replayTimers = useRef<number[]>([]);
   const draft = drafts.get(sample)!;
@@ -78,6 +81,8 @@ export function WritingReview({ drafts, onClose, onMotion, onIdentity, spellChec
           <h1>Writing room review</h1>
           <nav aria-label="Review views">
             <button className="review-link" type="button" onClick={onMotion}>Motion review</button>
+            <button className="review-link" type="button" aria-pressed={canvasOpen}
+              onMouseDown={e => e.preventDefault()} onClick={() => setCanvasOpen(!canvasOpen)}>Living canvas</button>
             <button className="review-link" type="button" onClick={onIdentity}>Identity studio</button>
             <button className="review-link" type="button" onClick={onClose}>Writing room</button>
           </nav>
@@ -118,6 +123,7 @@ export function WritingReview({ drafts, onClose, onMotion, onIdentity, spellChec
           <button className="review-link" type="button" aria-pressed={comparing}
             onClick={() => setSample(comparing ? 'short' : 'reflection')}>Reading comparison</button>
         </div>
+        {canvasOpen && <CanvasControls settings={canvas} change={setCanvas} />}
         {comparing && <div className="writing-review-tools">
           <div className="segmented" role="group" aria-label="Reading passage">
             {manuscriptSamples.filter(({ id }) => readingPassages.includes(id)).map((option) => (
@@ -134,12 +140,15 @@ export function WritingReview({ drafts, onClose, onMotion, onIdentity, spellChec
           <WritingSoundControls studio />
         </section>}
       </header>}
+      <div className="writing-review-frame">
+      <LivingCanvas settings={canvas} sample={sample} />
       <div className="writing-review-stage" data-writing-scrollport key={sample} ref={stage}>
         <StudyContext.Provider value={studio ? settings : null}>
           <WritingRoom draft={draft} study={study} grain={grain} refined={comparing && refined} diagnostic={diagnostic} showEmber={!studio && sample !== 'blank'}
             preview={preview} clearPreview={selectPreview} spellCheck={spellCheck} onSpellCheckChange={onSpellCheckChange}
             onReview={expanded ? () => setExpanded(false) : undefined} />
         </StudyContext.Provider>
+      </div>
       </div>
     </main></SoundReviewScope>
   );

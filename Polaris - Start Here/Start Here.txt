@@ -59,3 +59,7 @@ Living Canvas contains all 15 supplied original artworks. Open
 Living Canvas\artworks and choose a scene folder to see its JPEG
 and motion notes. The scene manifest, motion brief and artwork
 source notes are alongside the artwork folders.
+
+The first scene, Autumn Reverie, is ready for review. Click the North
+Star, open Living canvas and choose Still or Living. It works in
+Parchment and Midnight. See files 05 to 07 in Review Files.

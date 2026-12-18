@@ -74,6 +74,9 @@ async function verifyWindow(window) {
   if (process.argv.includes('--literary-check')) {
     return require('./literary-room.cjs').verifyLiteraryRoom(window);
   }
+  if (process.argv.includes('--canvas-check')) {
+    return require('./living-canvas.cjs').verifyLivingCanvas(window);
+  }
   if (process.argv.includes('--ember-check')) {
     await require('./ember.cjs').verifyEmber(window);
     return require('./writing-sound.cjs').verifyWritingSound(window);

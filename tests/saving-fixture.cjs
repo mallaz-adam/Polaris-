@@ -54,7 +54,7 @@ app.once('browser-window-created', (_event, window) => {
   async function run() {
     contents.debugger.attach('1.3');
     await contents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
-    await until(() => page(`document.querySelector('.entrance-skip')?.click(); return !document.querySelector('.entrance-overlay')`), 'entrance');
+    await until(() => page(`document.querySelector('.entrance-skip')?.click(); return !document.querySelector('.entrance-overlay') && Boolean(document.querySelector('.room-prose'))`), 'entrance');
     await phases[phase]();
     console.log(`Saving ${phase} passed`);
   }
