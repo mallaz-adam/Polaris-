@@ -33,7 +33,7 @@ function actionFor(event: InputEvent): SoundAction | undefined {
 }
 
 export class WritingAudio {
-  private preferences: Record<SoundScope, SoundSettings> = { writing: defaultSound, studio: defaultSound };
+  private preferences: Record<SoundScope, SoundSettings>;
   private readonly subscribers = new Set<() => void>();
   private context?: AudioContext;
   private master?: GainNode;
@@ -44,6 +44,10 @@ export class WritingAudio {
   private lastEdit = -Infinity;
   private revision = 0;
   private auditionTimer?: ReturnType<typeof setTimeout>;
+
+  constructor(writing: SoundSettings = defaultSound) {
+    this.preferences = { writing, studio: defaultSound };
+  }
 
   settings(scope: SoundScope) { return this.preferences[scope]; }
 

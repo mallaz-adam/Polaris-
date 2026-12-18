@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { EntranceExperience, type OpeningRun } from './entrance/EntranceExperience';
 import { timings, useReducedMotion } from './entrance/playback';
 import { IdentityStudio } from './studio/IdentityStudio';
 import { WritingRoom } from './writing/WritingRoom';
 import { createReviewDrafts, WritingReview } from './writing/WritingReview';
-import { createDraft } from './writing/draft';
+import type { ManuscriptLibrary } from './library/ManuscriptLibrary';
 
 const reviewEnabled = window.location.hash === '#writing-review';
 
@@ -56,12 +56,27 @@ function MotionReview({ onClose, onIdentity }: { onClose: () => void; onIdentity
   );
 }
 
-export function App() {
+export function App({ library }: { library: ManuscriptLibrary }) {
   const [view, setView] = useState<'writing' | 'review' | 'motion' | 'identity'>('writing');
   const [launch, setLaunch] = useState<OpeningRun | undefined>({ duration: timings[1].duration });
-  const [draft] = useState(() => createDraft('untitled'));
+  const draft = useSyncExternalStore(library.subscribe, library.draft);
   const [reviewDrafts] = useState(createReviewDrafts);
-  const [spellCheck, setSpellCheck] = useState(false);
+  const [spellCheck, changeSpellCheck] = useState(library.preferences.spellCheck);
+
+  function setSpellCheck(enabled: boolean) {
+    changeSpellCheck(enabled);
+    library.remember({ spellCheck: enabled });
+  }
+
+  useEffect(() => {
+    function saveOnShortcut(event: KeyboardEvent) {
+      if (event.code !== 'KeyS' || !event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return;
+      event.preventDefault();
+      if (!event.repeat && !event.isComposing) void library.save();
+    }
+    document.addEventListener('keydown', saveOnShortcut);
+    return () => document.removeEventListener('keydown', saveOnShortcut);
+  }, [library]);
 
   if (view === 'identity') {
     return <IdentityStudio onBack={() => setView('motion')} />;
@@ -84,7 +99,7 @@ export function App() {
   return (
     <main className="writing-preview">
       <EntranceExperience run={launch}>
-        <WritingRoom draft={draft} spellCheck={spellCheck} onSpellCheckChange={setSpellCheck}
+        <WritingRoom key={draft.id} draft={draft} library={library} spellCheck={spellCheck} onSpellCheckChange={setSpellCheck}
           onReview={reviewEnabled ? openReview : undefined} />
       </EntranceExperience>
     </main>

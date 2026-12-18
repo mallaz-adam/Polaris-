@@ -10,13 +10,15 @@ import './interaction.css';
 import './writing-room.css';
 import './typography.css';
 import './atmospheres.css';
+import { ArchivePanel, SavePanel, useSaveState } from '../library/LibraryPanels';
+import type { ManuscriptLibrary } from '../library/ManuscriptLibrary';
 import { CursorControls } from './EmberSettings';
 import { WritingSoundControls } from './sound/WritingSound';
 
 const tools = [
   { id: 'appearance', name: 'Appearance', note: 'Writing display preferences.' },
-  { id: 'archive', name: 'Archive', note: 'The archive is unavailable in this phase.' },
-  { id: 'save', name: 'Save', note: 'Saving is unavailable. Edits are temporary.' },
+  { id: 'archive', name: 'Archive', note: 'Your manuscripts.' },
+  { id: 'save', name: 'Save', note: 'Automatic saving and export.' },
 ] as const;
 
 type RoomTool = typeof tools[number]['id'];
@@ -72,8 +74,14 @@ function TypographyOptions({ typography, changeTypography, allowStudy }: Typogra
   );
 }
 
-function RoomToolbar({ onReview, count, solitude, toggleSolitude, restoreEditorFocus, spellCheck, onSpellCheckChange,
+function SaveAlert({ library }: { library: ManuscriptLibrary }) {
+  const failed = useSaveState(library).kind === 'failed';
+  return failed ? <span className="save-alert" role="alert" aria-label="Your latest words are not saved" /> : null;
+}
+
+function RoomToolbar({ library, onReview, count, solitude, toggleSolitude, restoreEditorFocus, spellCheck, onSpellCheckChange,
   atmosphere, onAtmosphere, ...typeControls }: TypographyControls & {
+  library?: ManuscriptLibrary;
   atmosphere: Atmosphere;
   onAtmosphere: (value: Atmosphere) => void;
   onReview?: () => void;
@@ -167,6 +175,7 @@ function RoomToolbar({ onReview, count, solitude, toggleSolitude, restoreEditorF
             }}
           >
             <ToolIcon tool={tool.id} />
+            {tool.id === 'save' && library && <SaveAlert library={library} />}
             <span className="room-tooltip" aria-hidden="true">{tool.name}</span>
           </button>
         ))}
@@ -190,7 +199,9 @@ function RoomToolbar({ onReview, count, solitude, toggleSolitude, restoreEditorF
               </div>,
               instrument: <CursorControls />,
               sound: <WritingSoundControls />,
-            }} /> : <><strong>{current.name}</strong><span role="status">{current.note}</span></>}
+            }} /> : !library ? <><strong>{current.name}</strong><span role="status">Review samples are temporary.</span></>
+              : current.id === 'archive' ? <ArchivePanel library={library} open={active === 'archive'} keepEditorFocus={keepEditorFocus} />
+                : <SavePanel library={library} open={active === 'save'} keepEditorFocus={keepEditorFocus} />}
           </>}
         </ControlPanel>
       </div>
@@ -199,10 +210,11 @@ function RoomToolbar({ onReview, count, solitude, toggleSolitude, restoreEditorF
 }
 
 export function WritingRoom({
-  draft, study, grain = false, diagnostic = false, showEmber = false, onReview, preview, clearPreview,
+  draft, library, study, grain = false, diagnostic = false, showEmber = false, onReview, preview, clearPreview,
   spellCheck, onSpellCheckChange,
 }: {
   draft: ManuscriptDraft;
+  library?: ManuscriptLibrary;
   study?: RoomStudy;
   grain?: boolean;
   diagnostic?: boolean;
@@ -224,15 +236,21 @@ export function WritingRoom({
       data-typography={typography.preset} style={{ '--text-scale': typography.textSize / 100 } as CSSProperties}
       data-solitude={solitude || undefined} data-preview={preview} aria-label="Writing room"
     >
-      <RoomToolbar onReview={onReview} count={count} solitude={solitude}
+      <RoomToolbar library={library} onReview={onReview} count={count} solitude={solitude}
         atmosphere={atmosphere} onAtmosphere={(value) => {
           draft.atmosphere = value;
           setAtmosphere(value);
+          library?.remember({ atmosphere: value });
+          library?.touch(false);
         }}
-        typography={typography} changeTypography={changeTypography} allowStudy={study !== undefined}
+        typography={typography} changeTypography={(value) => {
+          changeTypography(value);
+          library?.remember({ typography: value });
+          library?.touch(false);
+        }} allowStudy={study !== undefined}
         toggleSolitude={toggleSolitude} restoreEditorFocus={restoreEditorFocus}
         spellCheck={spellCheck} onSpellCheckChange={onSpellCheckChange} />
-      <ManuscriptEditor draft={draft} diagnostic={diagnostic} showEmber={showEmber} spellCheck={spellCheck} />
+      <ManuscriptEditor draft={draft} library={library} diagnostic={diagnostic} showEmber={showEmber} spellCheck={spellCheck} />
     </section>
   );
 }

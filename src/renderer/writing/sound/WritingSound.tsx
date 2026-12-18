@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
-import { defaultSound, personalities, soundActions, WritingAudio, type SoundAction, type SoundScope } from './writingAudio';
+import { createContext, useContext, useEffect, useEffectEvent, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
+import { defaultSound, personalities, soundActions, WritingAudio, type SoundAction, type SoundScope, type SoundSettings } from './writingAudio';
 import './writing-sound.css';
 
 const AudioController = createContext<WritingAudio | null>(null);
@@ -14,8 +14,23 @@ function useAudioController() {
   return controller;
 }
 
-export function WritingSoundProvider({ children }: { children: ReactNode }) {
-  const [controller] = useState(() => new WritingAudio());
+export function WritingSoundProvider({ children, initial, onChange }: {
+  children: ReactNode;
+  initial: SoundSettings;
+  onChange: (settings: SoundSettings) => void;
+}) {
+  const [controller] = useState(() => new WritingAudio(initial));
+  const report = useEffectEvent(onChange);
+  useEffect(() => {
+    // Decode the remembered voice now, so the first word is not silent.
+    const restored = controller.settings('writing');
+    if (restored.enabled) controller.set('writing', restored);
+    let last = restored;
+    return controller.subscribe(() => {
+      const settings = controller.settings('writing');
+      if (settings !== last) report(last = settings);
+    });
+  }, [controller]);
   useEffect(() => {
     const stopWhenHidden = () => { if (document.hidden) controller.stop(); };
     window.addEventListener('blur', controller.stop);

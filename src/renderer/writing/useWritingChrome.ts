@@ -4,12 +4,6 @@ import { readNativeText, restoreNativeSelection } from './nativeText';
 
 export type InteractionState = 'presence' | 'writing' | 'solitude';
 
-declare global {
-  interface Window {
-    polarisDesktop?: { onToggleSolitude(callback: () => void): () => void };
-  }
-}
-
 const idleDelay = 1450;
 const countInterval = 550;
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });

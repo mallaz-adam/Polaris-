@@ -31,11 +31,16 @@ export type ManuscriptDraft = {
   selections: Partial<Record<ManuscriptField, TextSelection>>;
   scrollTop: number;
   modified: boolean;
+  createdAt: number;
+  updatedAt: number; // Last change to the words
+  stored: boolean; // A file exists for this manuscript
 };
 
 export function createDraft(id: string, title = '', body = '', preset: Typography['preset'] = 'manuscript'): ManuscriptDraft {
+  const now = Date.now();
   return {
     id, title, body, typography: { preset, textSize: 100 }, atmosphere: 'midnight',
     field: null, selections: {}, scrollTop: 0, modified: false,
+    createdAt: now, updatedAt: now, stored: false,
   };
 }

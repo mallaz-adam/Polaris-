@@ -382,3 +382,29 @@ December 18, 2026. Artistic review pending.
 - The general suite sampled 276 frames across all 12 directed atmosphere changes. Minimum contrast was 8.25:1 for prose, 8.25:1 for titles and 5.67:1 for inactive tab labels. It also passed rapid tab changes, open and dismissal, keyboard focus and selection restoration, reduced motion, narrow windows, all 16 typography/atmosphere combinations, and long-document undo/redo. Its 94,600-unit run measured 8 ms median and 13 ms p95. The Ember suite retained 54 checked positions, with 0.667 CSS px maximum difference against 13 painted Chromium caret samples. Forced colors, bidi fallback, IME, and both sound states passed.
 - The checks exposed an active transition that needed to be canceled when reduced motion was enabled. A native window also kept reporting 1106 CSS px after losing focus during a resize test. The fixture now restores native focus before the resize, verifies the original 480 CSS-pixel ceiling, and targets Appearance by name in its tab checks. One earlier combined run lost its renderer target at the existing watchdog limit. The final separate runs completed successfully without another timeout.
 - The video was captured before the tab labels received their final accessible casing. The displayed labels already used that casing, and the visual motion and audio match the review take.
+
+## Phase 08 · Saving and the Archive
+
+December 18, 2026. Review pending.
+
+### Behavior
+
+- Polaris saves 800 ms after the last change, and at least every 3 seconds during continuous writing. Closing the window writes the final words first. Ctrl+S and **Save now** save at once. A page that has never held words creates no file.
+- The last manuscript reopens with its title, text, typography, atmosphere, selection and scroll position. Spelling marks, cursor and writing sound settings are remembered too. New manuscripts use the latest typography and atmosphere.
+- **Archive** lists manuscripts by last change, opens them, starts a new one and moves one to the Recycle Bin after a confirmation. **Save** shows the save status and exports plain text.
+- A failed save puts an amber dot on Save, retries every 5 seconds and warns before closing. Switching manuscripts waits until the current one is stored.
+- Review samples stay temporary. The Ember studio choices are not remembered, and the production cursor defaults are unchanged.
+
+### Storage
+
+- One JSON file per manuscript in `Manuscripts`, with `polaris-preferences.json` beside it, under Electron's user data folder (`%APPDATA%\Polaris`). Plain files were chosen over SQLite because they need no dependency and stay readable without Polaris.
+- Each save writes and flushes a temporary file, then replaces the previous version. Overlapping saves are ordered so the newest wins, and deletion cancels a save in flight. Files that cannot be read are left untouched and reported in the Archive.
+- One Polaris window can run at a time, so two windows cannot overwrite the same manuscript.
+- Files are not encrypted, and there is no version history or automatic backup.
+
+### Verification
+
+- `npm test` passed 11 of 11: five storage checks, the saving run with its three phases, and both earlier desktop suites. The one changed assertion expected Archive and Save to say "unavailable".
+- The saving run launched the built app three times on one profile. It covered closing straight after typing, killing the process during continuous typing, creating, switching, deleting and exporting manuscripts, and a simulated write failure with the closing warning and automatic recovery. The save dialog, warning dialog and Recycle Bin call were replaced by stand-ins.
+- The long-document sample measured 7 ms median and 14 ms p95 from input to the next animation frame.
+- Not tested: Windows shutting down with Polaris open, the real Recycle Bin and dialogs, screen readers, and an archive with hundreds of manuscripts.

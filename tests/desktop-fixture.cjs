@@ -237,7 +237,8 @@ async function verifyWritingRoom(window) {
     ['Appearance', 'true'], ['Archive', 'true'], ['Save', 'true'],
   ]);
   assert.match(controls.states[0][2], /Typography.*Atmosphere/);
-  assert.ok(controls.states.slice(1).every(([, , note]) => note.includes('unavailable')));
+  assert.match(controls.states[1][2], /Archive.*New manuscript/);
+  assert.match(controls.states[2][2], /Save.*Export as text/);
   assert.equal(controls.dismissed, true);
 
   await contents.executeJavaScript("document.querySelector('.room-review-trigger').click()");

@@ -1,7 +1,7 @@
 import { createContext, useContext, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { defaultCursor as defaults, type CursorSettings } from '../library/preferences';
 import './ember.css';
 
-const defaults = { native: false, light: 28 };
 const CursorContext = createContext({ value: defaults, change: (_next: typeof defaults) => {} });
 
 function retainInsertion(event: MouseEvent) {
@@ -19,8 +19,16 @@ export const initialStudy: Options & Record<'opacity' | 'light' | 'offset' | 'ti
 };
 export const StudyContext = createContext<typeof initialStudy | null>(null);
 
-export function CursorPreferences({ children }: { children: ReactNode }) {
-  const [value, change] = useState(defaults);
+export function CursorPreferences({ children, initial, onChange }: {
+  children: ReactNode;
+  initial: CursorSettings;
+  onChange: (value: CursorSettings) => void;
+}) {
+  const [value, setValue] = useState(initial);
+  const change = (next: CursorSettings) => {
+    setValue(next);
+    onChange(next);
+  };
   return <CursorContext.Provider value={{ value, change }}>{children}</CursorContext.Provider>;
 }
 

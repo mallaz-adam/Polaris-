@@ -13,7 +13,7 @@
     "build:desktop": "tsc -p tsconfig.desktop.json",
     "typecheck": "tsc -p tsconfig.desktop.json --noEmit && tsc -p tsconfig.renderer.json && tsc -p tsconfig.tools.json",
     "build": "npm run typecheck && npm run build:desktop && vite build",
-    "test": "npm run build && node --test tests/desktop.test.mjs"
+    "test": "npm run build && node --test --test-concurrency=1 tests/library.test.mjs tests/saving.test.mjs tests/desktop.test.mjs"
   },
   "dependencies": {
     "react": "19.3.1",

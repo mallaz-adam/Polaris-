@@ -4,10 +4,12 @@ import { readNativeSelection, readNativeText, restoreNativeSelection, seedNative
 import { findWritingScrollport } from './writingViewport';
 import { CaretDiagnostic } from './CaretDiagnostic';
 import { LiveEmber } from './LiveEmber';
+import type { ManuscriptLibrary } from '../library/ManuscriptLibrary';
 import { useNativeWritingSound } from './sound/WritingSound';
 
-export function ManuscriptEditor({ draft, showEmber, diagnostic, spellCheck }: {
+export function ManuscriptEditor({ draft, library, showEmber, diagnostic, spellCheck }: {
   draft: ManuscriptDraft;
+  library?: ManuscriptLibrary;
   showEmber: boolean;
   diagnostic: boolean;
   spellCheck: boolean;
@@ -40,6 +42,7 @@ export function ManuscriptEditor({ draft, showEmber, diagnostic, spellCheck }: {
       if (pending && pending !== field) flushText();
       pending = field;
       draft.modified = true;
+      library?.touch();
       window.clearTimeout(snapshotTimer);
       if (!composing.current) snapshotTimer = window.setTimeout(flushText, 170);
     }
@@ -77,12 +80,25 @@ export function ManuscriptEditor({ draft, showEmber, diagnostic, spellCheck }: {
 
     function finishComposition() {
       composing.current = false;
-      if (pending) snapshotTimer = window.setTimeout(flushText, 170);
+      if (pending) {
+        snapshotTimer = window.setTimeout(flushText, 170);
+        library?.touch();
+      }
     }
 
     function recordScroll() {
       if (scrollport) draft.scrollTop = scrollport.scrollTop;
     }
+
+    const disconnect = library?.connect((closing) => {
+      // Unfinished input-method text is stored only if this is the last chance.
+      if (composing.current && !closing) return;
+      if (closing) {
+        recordSelection();
+        recordScroll();
+      }
+      flushText();
+    });
 
     seedNativeText(fields.title, draft.title);
     seedNativeText(fields.body, draft.body);
@@ -109,6 +125,7 @@ export function ManuscriptEditor({ draft, showEmber, diagnostic, spellCheck }: {
       recordSelection();
       flushText();
       recordScroll();
+      disconnect?.();
       scrollport?.removeEventListener('scroll', recordScroll);
       document.removeEventListener('selectionchange', rememberBoundary);
       composing.current = false;
@@ -120,7 +137,7 @@ export function ManuscriptEditor({ draft, showEmber, diagnostic, spellCheck }: {
         field.removeEventListener('compositionend', finishComposition);
       }
     };
-  }, [draft]);
+  }, [draft, library]);
 
   function enterBody(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'Enter' || event.nativeEvent.isComposing || composing.current || event.keyCode === 229 || !body.current) return;

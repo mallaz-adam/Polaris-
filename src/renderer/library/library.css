@@ -1,0 +1,60 @@
+.control-panel[data-anchor='archive'] { inline-size: min(320px, calc(100vw - 40px)); }
+
+.archive, .save-panel { display: grid; gap: 7px; min-inline-size: 0; outline: none; }
+.archive p, .save-panel p { margin: 0; color: var(--secondary-ink); line-height: 1.45; }
+:is(.archive, .save-panel) :is([role='alert'], [data-save-state='failed']) { color: var(--primary-ink); }
+
+.library-heading, .library-actions, .archive-confirm { display: flex; align-items: center; gap: 12px; }
+.library-heading { justify-content: space-between; }
+.library-actions { margin-inline-start: -8px; }
+
+.archive ul {
+  max-block-size: max(88px, min(252px, calc(100dvh - 190px)));
+  margin: 0 -6px;
+  padding: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  list-style: none;
+}
+
+.archive li { display: flex; min-block-size: 51px; border-radius: 3px; }
+.archive li:is(:hover, :focus-within) { background: var(--hover); }
+.archive li[data-current] { background: var(--selected-surface); }
+
+.archive-open {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+  gap: 1px;
+  padding: 5px 7px;
+  text-align: start;
+}
+
+.archive-open span {
+  overflow: hidden;
+  color: var(--primary-ink);
+  font: 17px/1.35 'EB Garamond', 'Noto Naskh Arabic', serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.archive-open small { color: var(--secondary-ink); font-size: 11px; }
+.archive-delete { flex: none; inline-size: 34px; font-size: 17px; }
+.archive-delete:hover span { color: var(--primary-ink); }
+.archive-confirm { flex: 1; padding-inline: 7px; }
+.archive-confirm span { margin-inline-end: auto; }
+
+:is(.archive-open, .archive-delete):focus-visible { outline: 1px solid var(--focus); outline-offset: -1px; }
+
+/* A failed save stays visible even while the toolbar recedes. */
+.save-alert {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 7px;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+.writing-room .room-toolbar .room-icon:has(.save-alert) { opacity: 1; }

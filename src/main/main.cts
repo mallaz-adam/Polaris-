@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { app, BrowserWindow, Menu, protocol, session } from 'electron';
 import { devUrl } from './dev-endpoint.mjs';
+import { confirmUnsavedClose, registerLibrary } from './library-ipc.cjs';
 import { registerRendererProtocol, rendererUrl } from './renderer-protocol.cjs';
 
 const isDevelopment = !app.isPackaged && process.env.POLARIS_DEV === '1';
@@ -9,6 +10,15 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'polaris', privileges: { standard: true, secure: true, corsEnabled: true } },
 ]);
 app.enableSandbox();
+
+// Two windows on one library could overwrite each other's words.
+const isOnlyInstance = app.requestSingleInstanceLock();
+if (!isOnlyInstance) app.quit();
+app.on('second-instance', () => {
+  const [window] = BrowserWindow.getAllWindows();
+  if (window?.isMinimized()) window.restore();
+  window?.focus();
+});
 
 async function openWindow(): Promise<void> {
   const window = new BrowserWindow({
@@ -37,6 +47,7 @@ async function openWindow(): Promise<void> {
     event.preventDefault();
     if (input.type === 'keyDown' && !input.isAutoRepeat) window.webContents.send('polaris:toggle-solitude');
   });
+  confirmUnsavedClose(window);
   window.once('ready-to-show', () => window.show());
 
   const url = new URL(isDevelopment ? devUrl : rendererUrl);
@@ -49,6 +60,7 @@ async function openWindow(): Promise<void> {
 app.on('window-all-closed', () => app.quit());
 
 void app.whenReady().then(async () => {
+  if (!isOnlyInstance) return;
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, respond) => {
     respond(false);
@@ -59,6 +71,7 @@ void app.whenReady().then(async () => {
     registerRendererProtocol(join(__dirname, '../renderer'));
   }
 
+  registerLibrary();
   await openWindow();
 }).catch((error: unknown) => {
   console.error('Polaris could not start.', error);
