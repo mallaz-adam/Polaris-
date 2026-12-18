@@ -42,7 +42,7 @@ async function verifyLivingCanvas(window) {
   // Every painted pixel must stop before the manuscript and its breathing space.
   const protectedSpace = (label) => run(`
     await settled();
-    const [still, moving] = host.querySelectorAll('canvas');
+    const [still, far, near, moving] = host.querySelectorAll('canvas');
     const page = room.querySelector('.room-manuscript').getBoundingClientRect();
     const origin = host.getBoundingClientRect();
     const ratio = still.width / origin.width;
@@ -50,9 +50,15 @@ async function verifyLivingCanvas(window) {
     const to = Math.floor((page.right - origin.left + 20) * ratio);
     const pixels = still.getContext('2d').getImageData(Math.max(0, from), 0, Math.min(still.width, to) - Math.max(0, from), still.height).data;
     let painted = 0;
-    for (let i = 3; i < pixels.length; i += 4) painted += pixels[i] > 1;
-    if (painted) throw new Error('${label}: ' + painted + ' painted pixels beneath the manuscript');
+    let where = '';
+    const across = Math.min(still.width, to) - Math.max(0, from);
+    for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 1) {
+      painted++;
+      if (painted <= 4) where += ' ' + [(i >> 2) % across, Math.floor((i >> 2) / across), pixels[i]];
+    }
+    if (painted) throw new Error('${label}: ' + painted + ' painted pixels beneath the manuscript (x from its edge, y, alpha):' + where);
     if (moving.getBoundingClientRect().right > page.left - 20 && moving.width) throw new Error('${label}: leaves can reach the manuscript');
+    if ([far, near].some((ridge) => ridge.width && ridge.getBoundingClientRect().left < page.right + 20)) throw new Error('${label}: mist can reach the manuscript');
     const all = still.getContext('2d').getImageData(0, 0, still.width, still.height).data;
     let total = 0;
     for (let i = 3; i < all.length; i += 4) total += all[i] > 100;
@@ -131,7 +137,7 @@ async function verifyLivingCanvas(window) {
     await key(contents, letter === ' ' ? 'a' : letter, 0, letter);
     typed += letter;
     await delay(70);
-    if (typed.length === 40) await run('Object.assign(scene, { calm: 1000, nextRelease: 1, sinceRelease: 100 });');
+    if (typed.length === 40) await run('Object.assign(scene, { leaves: [], released: false, sinceRelease: 1000 });');
   }
   const quiet = await run('return scene.inspect();');
   assert.ok(quiet.activity < .5 && quiet.leaves.length === 0, JSON.stringify(quiet));
@@ -147,9 +153,9 @@ async function verifyLivingCanvas(window) {
   `);
   assert.ok(ember[0] === false && ember[1] < 1, JSON.stringify(ember));
   const stopped = Date.now();
-  await run('await until(() => scene.inspect().leaves.length > 0, 20000);');
+  await run('await until(() => scene.inspect().leaves.length > 0, 40000);');
   const waited = (Date.now() - stopped) / 1000;
-  assert.ok(waited > 4 && waited < 16, `First leaf ${waited}s after writing`);
+  assert.ok(waited > 5 && waited < 35, `First leaf ${waited}s after writing`);
   await key(contents, 'z', 2);
   await key(contents, 'y', 2);
   assert.equal(await bodyText(contents), original + typed);
@@ -166,7 +172,7 @@ async function verifyLivingCanvas(window) {
   await delay(2500);
   const later = await run('return scene.inspect();');
   assert.equal(hidden.running || later.running || later.scheduled, false);
-  assert.deepEqual([later.time, later.leaves[0].y, later.calm], [hidden.time, hidden.leaves[0].y, hidden.calm]);
+  assert.deepEqual([later.time, later.leaves[0].y, later.quiet, later.air], [hidden.time, hidden.leaves[0].y, hidden.quiet, hidden.air]);
   window.show();
   contents.backgroundThrottling = false;
   await emulateFocus(true);
@@ -207,7 +213,7 @@ async function verifyLivingCanvas(window) {
     for (let i = 0; i < 45; i++) { named(['Off', 'Still', 'Living'][i % 3]).click(); if (i % 4 === 0) await frame(); }
     await settled();
     const state = scene.inspect();
-    if (!state.shown || state.mode !== 'living' || state.leaves.filter((l) => l.phase !== 'fading').length > 2 || host.children.length !== 2 ||
+    if (!state.shown || state.mode !== 'living' || state.leaves.filter((l) => l.phase !== 'fading').length > 2 || host.children.length !== 4 ||
       getComputedStyle(host).opacity !== '1') throw new Error(JSON.stringify(state));
     named('Still').click();
     await until(() => scene.inspect().leaves.length === 0);

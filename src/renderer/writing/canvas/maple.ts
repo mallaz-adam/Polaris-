@@ -8,13 +8,8 @@ export const cell = 52;
 /** Where each airborne leaf's stem ends, measured from the middle of its cell. */
 const stems = [[2, -12], [-15, 8], [8, -17], [-2, -12], [-16, -18], [-17, 2], [-4, -12], [-13, -17], [-2, -12]] as const;
 
-/** Painted leaf tips with open paper below them. `behind` falls on the far side of the tree. */
-export const twigs: readonly { x: number; y: number; behind?: boolean }[] = [
-  { x: 242, y: 1118 }, { x: 279, y: 1078 }, { x: 305, y: 1149 }, { x: 237, y: 833 }, { x: 203, y: 1142 },
-  { x: 172, y: 1173 }, { x: 144, y: 1082 }, { x: 481, y: 1161 }, { x: 507, y: 1205 }, { x: 548, y: 1179 },
-  { x: 581, y: 1217 }, { x: 610, y: 1101 }, { x: 670, y: 1117 }, { x: 760, y: 1130 }, { x: 733, y: 999 },
-  { x: 440, y: 1126, behind: true }, { x: 522, y: 1154, behind: true },
-];
+/** The airborne leaves by color, so one can stand in for foliage of either kind. */
+export const specimens = { red: [1, 7, 4], orange: [0, 2, 3, 5, 6, 8] } as const;
 
 const slope = [[40, 1308], [270, 1325], [380, 1362], [470, 1386], [560, 1412], [660, 1440], [780, 1478], [1000, 1560]] as const;
 
@@ -63,6 +58,8 @@ export type Leaf = {
   landing: number;
   depth: number;
   seed: number;
+  near: number; // Distance from the eye: above 1 is nearer, larger and quicker
+  shade: number; // This leaf's own tone, from 0 in light to .25 in shadow
   opacity: number;
 };
 
@@ -122,8 +119,10 @@ export function advance(leaf: Leaf, dt: number, time: number, breeze: number, bo
     leaf.tilt += leaf.roll * dt;
     const face = Math.abs(Math.cos(leaf.tilt));
     // Broad to the air it nearly hovers. Edge-on it slips down and sideways.
-    const sink = leaf.speed * (.62 + .95 * (1 - face));
-    let slide = wind * leaf.speed * .62 + Math.sin(leaf.tilt * 2) * leaf.speed * .5;
+    // It gathers speed over its first two seconds, and the air never holds it quite evenly.
+    const gather = .3 + .7 * ease(leaf.age / 2.2);
+    const sink = leaf.speed * gather * (.66 + .85 * (1 - face)) * (1 + drift(time * .37, leaf.seed + 2) * .22);
+    let slide = gather * (wind * 11 + Math.sin(leaf.tilt * 2) * 8 + drift(time * .29, leaf.seed + 7) * 7);
     const room = 30;
     slide += Math.max(0, bounds.left + room - leaf.x) * .55 - Math.max(0, leaf.x - (bounds.right - room)) * .55;
     leaf.vx += (slide - leaf.vx) * Math.min(1, dt * 1.25);
@@ -134,7 +133,7 @@ export function advance(leaf: Leaf, dt: number, time: number, breeze: number, bo
     leaf.angle += leaf.spin * dt;
     leaf.landing = bounds.ground(leaf.x) + leaf.depth;
     const progress = (leaf.y - leaf.startY) / Math.max(1, leaf.landing - leaf.startY);
-    leaf.scale = mix(attachedSize, leaf.behind ? .7 : .94, ease(progress));
+    leaf.scale = mix(attachedSize, attachedSize * leaf.near, ease(progress * 1.6));
     if (leaf.y >= leaf.landing) {
       leaf.phase = 'resting';
       leaf.age = 0;

@@ -3,6 +3,7 @@
 Run from the project root: python scripts/prepare-autumn-maple.py
 Needs Pillow and numpy. The original file is only read.
 """
+from heapq import heappop, heappush
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -16,6 +17,12 @@ MOUNTAINS = (430, 385, 1000, 700)
 SEAL = (872, 1318, 950, 1432)
 PAPER = (14, 30, 334, 590)  # Bare paper, with nothing painted on it
 CELL = 52
+# How far the foliage holds back from the manuscript at each height. Branches near 720, 1000 and 1195 reach out.
+INSET = [(580, 30), (650, 62), (715, 8), (790, 70), (870, 96), (935, 34), (1000, 0), (1050, 44), (1105, 84), (1150, 26), (1200, 0), (1290, 20)]
+# Places judged by eye, where a twig looks stranded until its foliage is there: x, y, radius and the room to wait for.
+HOLD = [(414, 262, 34, 560)]
+# The ridge of the nearer mountain, in pixels of the mountain crop.
+RIDGE = [(0, 315), (235, 268), (265, 250), (305, 217), (340, 185), (385, 160), (425, 150), (460, 135), (485, 117), (515, 120), (535, 140), (570, 145)]
 
 
 def smooth(value, low, high):
@@ -92,6 +99,96 @@ def dusk(paint):
     return leaf * warm + bark * (1 - warm)
 
 
+def divide(paint, alpha, wood):
+    """Divide the painted tree into single leaves and lengths of branch, along the artist's dark outlines."""
+    height, width = alpha.shape
+    light = blur(paint @ [.3, .59, .11], 1)
+    down, across = np.gradient(light)
+    cost = np.hypot(down, across) * 6 + (light.max() - light) * .6
+    center = blur(light * alpha, 3)
+    label = np.zeros((height, width), dtype=np.int32)
+    heap, count = [], 0
+    for top in range(0, height, 15):
+        for left in range(0, width, 15):
+            for kind in (False, True):
+                cell = np.where((wood[top:top + 15, left:left + 15] == kind) & (alpha[top:top + 15, left:left + 15] > .5), center[top:top + 15, left:left + 15], -1)
+                if cell.max() < 0 or (cell >= 0).sum() < 12:
+                    continue
+                y, x = np.unravel_index(cell.argmax(), cell.shape)
+                count += 1
+                label[top + y, left + x] = count
+                heappush(heap, (0., top + int(y), left + int(x)))
+    for crossing in (False, True):
+        # A second pass lets small marks of the other kind join whatever they touch.
+        if crossing:
+            heap = [(0., int(y), int(x)) for y, x in np.argwhere(label > 0)]
+        while heap:
+            spent, y, x = heappop(heap)
+            for v, u in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if 0 <= v < height and 0 <= u < width and not label[v, u] and alpha[v, u] > .004 and (crossing or wood[v, u] == wood[y, x]):
+                    label[v, u] = label[y, x]
+                    heappush(heap, (max(spent, cost[v, u]), v, u))
+    return label, count
+
+
+def reach_map(paint, alpha):
+    """For every mark, the margin it needs before it may appear.
+
+    A leaf is kept or left out whole, and only if the branch that carries it is kept too. The edge of
+    the tree is therefore always a silhouette the artist painted, at any window width.
+    """
+    height, width = alpha.shape
+    y, x = np.mgrid[0:height, 0:width]
+    wood = (paint[..., 0] - paint[..., 2] < .24) & (alpha > .3)
+    label, count = divide(paint, alpha, wood)
+    marks = label > 0
+    flat = label[marks]
+    size = np.maximum(np.bincount(flat, minlength=count + 1), 1)
+    solid = marks & (alpha > .12)
+    extent = np.zeros(count + 1)
+    np.maximum.at(extent, label[solid], x[solid])
+    cx = np.bincount(flat, x[marks], count + 1) / size
+    cy = np.bincount(flat, y[marks], count + 1) / size
+    share = np.bincount(flat, wood[marks], count + 1) / size
+    inset = np.interp(cy + TREE[1], *zip(*INSET)) + np.random.default_rng(7).uniform(0, 30, count + 1)
+    need = extent + inset * (1 - .72 * (share > .5))
+    for hx, hy, radius, wait in HOLD:
+        need = np.where((np.hypot(cx - hx, cy - hy) < radius) & (np.arange(count + 1) > 0), np.maximum(need, wait), need)
+    # Walk outward from the trunk. A mark needs at least as much room as everything that connects it.
+    links = [set() for _ in range(count + 1)]
+    for a, b in ((label[:-1], label[1:]), (label[:, :-1], label[:, 1:]), (label[:-3], label[3:]), (label[:, :-3], label[:, 3:])):
+        joined = (a != b) & (a > 0) & (b > 0)
+        for i, j in np.unique(np.stack([a[joined], b[joined]], 1), axis=0):
+            links[i].add(int(j))
+            links[j].add(int(i))
+    reach = np.full(count + 1, np.inf)
+    heap = [(0., int(i)) for i in np.unique(label[560:640, 225:330]) if i]
+    while heap:
+        value, i = heappop(heap)
+        if value >= reach[i]:
+            continue
+        reach[i] = value
+        for j in links[i]:
+            if max(value, need[j]) < reach[j]:
+                heappush(heap, (max(value, need[j]), j))
+    found = np.flatnonzero(np.isfinite(reach))
+    for i in np.flatnonzero(~np.isfinite(reach))[1:]:
+        near = found[np.hypot(cx[found] - cx[i], cy[found] - cy[i]).argmin()]
+        # A loose length of twig waits until the foliage around it is certain to be there.
+        reach[i] = max(need[i], reach[near] + (90 if share[i] > .5 else 0))
+    reach[0] = 1020
+    room = reach[label]
+    soft = np.full((height, width), 8.)  # A leaf is whole or absent, never half erased
+    # Grass and earth thin out like a dry brush: pale strokes first, dark blades last.
+    tone = blur(alpha * (1 - paint @ [.3, .59, .11]), 1)
+    rough = blur(np.random.default_rng(3).uniform(-1, 1, (height, width)), 14)
+    ground = smooth(y + TREE[1], 1262, 1318) * smooth(np.abs(x - 285), 20, 95)
+    sway = rough / np.abs(rough).max() * 46
+    room = room * (1 - ground) + (x + 24 + sway - tone * 60) * ground
+    soft = soft * (1 - ground) + 150 * ground
+    return np.clip(room, 0, 1020), soft
+
+
 def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     pixels = np.asarray(Image.open(SOURCE).convert('RGB'), dtype=np.float64) / 255
@@ -115,6 +212,9 @@ def main():
     left, top, right, bottom = TREE
     crop = np.s_[top:bottom, left:right]
     save('tree-parchment.webp', paint[crop], alpha[crop])
+    room, soft = reach_map(paint[crop], alpha[crop])
+    guide = np.dstack([room / 4, soft / 2, np.zeros_like(room)])
+    Image.fromarray(np.uint8(guide + .5), 'RGB').save(OUTPUT / 'tree-reach.webp', lossless=True, method=6)
     ground = smooth(y, 1285, 1330)[crop]
     # Edge pixels are invisible on paper but glow on a dark page, so dusk keeps fewer of them and shades the rest.
     rim = .35 + .65 * smooth(blur(alpha[crop], 1), .45, .92)[..., None]
@@ -130,9 +230,23 @@ def main():
     strength *= 1 - red[crop] * (x[crop] < 720) * (y[crop] > 560)
     strength = np.minimum(strength, blur(strength, 9) * 2.2)  # Lone specks of dust have nothing around them
     solid = np.maximum(strength[..., None], .2)
-    save('mountains-parchment.webp', np.clip((pixels[crop] - (1 - strength[..., None]) * paper[crop]) / solid, 0, 1), strength * .86)
+    # Two distances, divided along the nearer ridge, so mist can lie between them.
+    rows, columns = strength.shape
+    tone = blur((pixels[crop] @ [.3, .59, .11]), 2)
+    fall = np.abs(np.gradient(tone, axis=0))
+    line = np.interp(np.arange(columns), *zip(*RIDGE))
+    for column in range(250, columns):
+        low = int(line[column]) - 13
+        line[column] = low + fall[low:low + 27, column].argmax()
+    padded = np.pad(line, 4, mode='edge')
+    line = np.median(np.stack([padded[i:i + columns] for i in range(9)]), 0)
+    near = smooth(np.mgrid[0:rows, 0:columns][0] - line[None, :], -2.5, 1.5)
+    ink = np.clip((pixels[crop] - (1 - strength[..., None]) * paper[crop]) / solid, 0, 1)
     shade = (pixels[crop] @ [.3, .59, .11])[..., None]
-    save('mountains-midnight.webp', np.array([.315, .345, .365]) * (.72 + .42 * shade), strength * .62)
+    night = np.array([.315, .345, .365]) * (.72 + .42 * shade)
+    for name, part in (('far', 1 - near), ('near', near)):
+        save(f'{name}-parchment.webp', ink, strength * part * .86)
+        save(f'{name}-midnight.webp', night, strength * part * .62)
 
     # Leaves share one sheet, each centered in its own cell.
     leaf_paint, leaf_alpha = lift(pixels, paper, .13, .34)

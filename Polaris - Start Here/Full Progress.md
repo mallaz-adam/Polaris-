@@ -478,3 +478,34 @@ Built on December 18, 2026 as a review study. It awaits artistic review. The nor
 - The painting's rights are unverified. Its derived layers are bundled in every build, so clear or remove them before distributing Polaris.
 - If another window covers Polaris without hiding it, Windows can slow its frames and a falling leaf slows with them.
 - Windows narrower than roughly 900 px show no tree. Higher refresh rates, battery use and long writing sessions were not measured.
+
+## Phase 07.5b · Autumn Reverie, artistic and motion refinement
+
+Built on December 18, 2026. It stays in review mode and awaits final artistic approval.
+
+### Why leaves went unnoticed
+
+- Most hung from the lowest branches and fell only about 140 px, red against red or across the trunk, and faded over the open paper where they would have shown best. The earliest automatic leaf came about 10 s into a pause and often much later.
+
+### Changes
+
+- **Tree edge.** `silhouette.ts` prunes the tree leaf by leaf to the margin it has, using a guide prepared from the painting (`tree-reach.webp`). A leaf is whole or absent, and is kept only with the branch that carries it. Selected branches reach farther. Where foliage had to stop, the painting's own loose leaves finish the outline. Only the ground thins gradually.
+- **Leaves.** Release points are found on the pruned tree, and the longest falls over bare paper are favored. Leaves gather speed gently, drift unevenly, turn edge-on and differ slightly in size, tone and nearness. They keep their full strength until the last few pixels before the manuscript. At their widest they measure about 12 to 25 px at 1106 px and 16 to 31 px at 1600 px. That is above the 9 to 18 px guide, kept so a loose leaf matches the painted ones beside it.
+- **Response.** No leaf lets go while the writer types. From 5 s of quiet the chance rises: the first leaf of a pause comes at a median of about 10 s (10th to 90th percentile 7 to 15 s, modelled from the release rule). Later leaves keep a 14 s cooldown and then average one every 26 s. A falling leaf is never reset by typing.
+- **Mist.** The mountains are split into two still distances. Faint mist thins each one, wandering over roughly a minute and a half and redrawn four times a second.
+- **Paper.** Fiber behind the text was compared with the flat page and rejected, since it read as creases between the lines. It stays in the side margins.
+
+### Verification
+
+- Types, build and all 13 tests passed on the final code. Two earlier full runs each had one failure, in a different suite, when the test window lost focus or was slowed by outside activity. Each passed when repeated without a code change.
+- The protected-space check found a faint rim of painted leaf 2 px inside the manuscript's breathing space. It is now cut at the limit, and the check also covers the mist layers.
+- Simulated falls took 10 to 21 s, with medians of 13 to 15 s. Frames held 16.7 ms median and 17.2 ms p95 at 60 Hz, with 0.2 ms of drawing.
+- Compared with 07.5a in alternating runs: a falling leaf costs the same (about 50 to 57% of one processor core in the graphics process, for both versions). Rest rises from about 3% to 4% because of the mist, and memory by about 40 MB. Typing in 94,600 units was as quick with the artwork as without.
+
+### Review
+
+- `Autumn Reverie Review/4 - Refined Recording.mp4` (42 s, normal speed, no sound) and `5 - Refined Midnight.png`. In the clip the leaf released by itself 7 s after the last word. The cooldown was counted as served and only leaves in front were allowed.
+
+### Limits
+
+- The 07.5a limits still apply, including artwork rights, narrow windows, high refresh rates and battery use. If Windows slows a covered or minimized window, a falling leaf slows with it and then continues without a jump.
