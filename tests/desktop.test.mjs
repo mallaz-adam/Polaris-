@@ -17,6 +17,7 @@ test('the Living Canvas stays outside the manuscript and quiet while writing', c
 test('the Valley of Water moves only its water', context => desktop(context, '--valley-check'));
 test('Silent Winter lets only snow move, and only in the margins', context => desktop(context, '--winter-check'));
 test('Eternal Night keeps its landscape still', context => desktop(context, '--night-check'));
+test('The Forgotten City moves only mist, lamplight and water', context => desktop(context, '--city-check'));
 
 async function desktop(context, ...args) {
   const profile = await mkdtemp(join(tmpdir(), 'polaris-smoke-'));

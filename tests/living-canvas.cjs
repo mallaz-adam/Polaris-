@@ -78,7 +78,7 @@ async function verifyLivingCanvas(window, other) {
   await run('await frame();');
 
   if (other) {
-    await { valley: verifyValley, winter: verifyWinter, night: verifyNight }[other]({ window, contents, run, choose, appearance, media });
+    await { valley: verifyValley, winter: verifyWinter, night: verifyNight, city: verifyCity }[other]({ window, contents, run, choose, appearance, media });
     await contents.debugger.sendCommand('Emulation.clearDeviceMetricsOverride');
     return;
   }
@@ -488,9 +488,19 @@ async function verifyWinter({ window, contents, run: inRoom, choose, appearance,
 }
 
 /** The fourth painting is completely still. Cloud, stars and light on the water move on a layer above it. */
-async function verifyNight({ window, contents, run: inRoom, choose, appearance, media }) {
+const nightPlace = {
+  id: 'night', title: 'Eternal Night', least: 7,
+  marks: { moon: [588, 336, 18], abbey: [216, 230, 9], window: [145, 300, 9], horizon: [600, 393, 4], boat: [656, 428, 10], island: [570, 470, 4], castle: [815, 385, 9], bank: [560, 590, 8], path: [200, 520, 20], foreground: [200, 700, 25] },
+};
+const verifyCity = (tools) => verifyNight(tools, {
+  id: 'city', title: 'The Forgotten City', least: 6,
+  marks: { moon: [405, 210, 14], bridge: [425, 438, 3], spire: [930, 180, 8], roof: [872, 260, 6], palace: [850, 390, 8], woman: [862, 560, 16], wall: [890, 520, 8], dog: [950, 610, 14], lamppost: [894, 450, 3], barge: [355, 490, 4] },
+});
+
+/** The same promises hold for every painting that is drawn once and stays still. */
+async function verifyNight({ window, contents, run: inRoom, choose, appearance, media }, { id, title, least, marks } = nightPlace) {
   const run = (source) => inRoom(`
-    const lake = document.querySelector('[data-scene="night"]');
+    const lake = document.querySelector('[data-scene="${id}"]');
     const night = lake.scene;
     const ready = (tone) => until(() => night.inspect().shown && night.inspect().tone === tone);
     const read = (key) => night.sides.map((side) => side[key].getContext('2d').getImageData(0, 0, side[key].width, side[key].height).data);
@@ -500,7 +510,7 @@ async function verifyNight({ window, contents, run: inRoom, choose, appearance, 
   const without = await checkLongDocument(contents);
   await choose('Living');
   const written = await run('await until(() => scene.inspect().shown); return layout();');
-  await choose('Eternal Night');
+  await choose(title);
   assert.deepEqual(await run(`await ready('parchment'); return layout();`), written);
   await appearance('atmosphere', '.atmospheres button:nth-child(1)');
   await run(`await ready('midnight'); await until(() => [...host.children].every((canvas) => !canvas.width));`);
@@ -532,7 +542,7 @@ async function verifyNight({ window, contents, run: inRoom, choose, appearance, 
 
   // The painting itself is never redrawn, and nothing that moves ever touches a landmark.
   const moved = await run(`
-    const marks = { moon: [588, 336, 18], abbey: [216, 230, 9], window: [145, 300, 9], horizon: [600, 393, 4], boat: [656, 428, 10], island: [570, 470, 4], castle: [815, 385, 9], bank: [560, 590, 8], path: [200, 520, 20], foreground: [200, 700, 25] };
+    const marks = ${JSON.stringify(marks)};
     const { unit, originY, ratio } = night.layout;
     read('canvas'); await new Promise((resolve) => setTimeout(resolve, 200)); // The first reading settles how translucent paint is rounded
     const first = read('canvas'), air = read('air'), touched = [], seen = new Set();
@@ -553,7 +563,7 @@ async function verifyNight({ window, contents, run: inRoom, choose, appearance, 
     return { painting: changes(first, read('canvas')), air: changes(air, read('air')), touched: [...new Set(touched)], seen: [...seen] };
   `);
   assert.deepEqual([moved.painting, moved.touched], [[0, 0], []], JSON.stringify(moved));
-  assert.ok(moved.air[0] > 20 && moved.air[1] > 200 && moved.seen.length >= 7, JSON.stringify(moved));
+  assert.ok(moved.air[0] > 20 && moved.air[1] > 200 && moved.seen.length >= least, JSON.stringify(moved));
 
   // Beside a writer the night quiets but never stops.
   await run('body.focus(); move(body, text(body).length); await frame();');
@@ -609,7 +619,7 @@ async function verifyNight({ window, contents, run: inRoom, choose, appearance, 
     work.sort((a, b) => a - b);
     return { drawings: work.length, median: work[work.length >> 1], p95: work[Math.floor(work.length * .95)] };
   `);
-  console.log(`Writing beside the night: pixels moved ${JSON.stringify(moved)}, ${cost.drawings / 2} drawings a second, median ${cost.median.toFixed(1)} ms and p95 ${cost.p95.toFixed(1)} ms; at 94,600 units median ${without.median} to ${during.median} ms and p95 ${without.p95} to ${during.p95} ms.`);
+  console.log(`Writing beside ${title}: pixels moved ${JSON.stringify(moved)}, ${cost.drawings / 2} drawings a second, median ${cost.median.toFixed(1)} ms and p95 ${cost.p95.toFixed(1)} ms; at 94,600 units median ${without.median} to ${during.median} ms and p95 ${without.p95} to ${during.p95} ms.`);
   assert.ok(cost.p95 < 8 && during.p95 <= without.p95 + 8, JSON.stringify([cost, without, during]));
   await choose('Autumn Reverie');
   await run(`await until(() => scene.inspect().shown); await until(() => [...lake.children].every((canvas) => !canvas.width));`);

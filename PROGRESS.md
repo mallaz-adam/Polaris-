@@ -655,3 +655,37 @@ The environment still seemed to move after the first correction. That check had 
 - **In use.** While typing, adding lines, scrolling, moving the pointer and opening Appearance, the painting's position and size did not change. Changing typography or window size does lay it out again.
 - The Eternal Night suite passed. The other suites were not rerun, because only this scene changed. It now uses about 27% of one processor core.
 - Whether this resolves the impression of movement is for the user to judge. The review folder holds the new still and recording.
+
+## Phase 07.5f: The Forgotten City (December 19, 2026)
+
+The fifth Living Canvas study. Review-only, and awaiting artistic approval.
+
+### Scene
+
+- **Painting.** `03-london-nocturne`, the moonlit Thames at Westminster. No original carries the title "The Forgotten City"; this was the strongest architectural painting of the collection. It shows a historic city with people in it, not a ruined one.
+- **Composition.** The moon, bridge and river stand in the left margin, the clock tower, lamps and embankment in the right. Its strong green is quieted toward bronze in Midnight. Parchment is a pale ink wash.
+- **Still.** The painting is drawn once for each size and never redrawn. Towers, bridge, boats, people and moon do not move.
+- **Living.** Light wakes on a narrow path below the moon and in the painted lamp reflections. The lamps and the lit clock vary slightly, each on its own. Very faint mist drifts in the low sky, behind the buildings.
+
+### Structure
+
+- Eternal Night's class became the shared `StillScene.ts`. `NightScene.ts` and `CityScene.ts` now hold only their own settings. Eternal Night's painting was identical before and after, compared by fingerprint in the default window.
+- Layers come from `scripts/prepare-forgotten-city.py`. The mist reuses Eternal Night's cloud ribbon.
+
+### Verification
+
+- The new test and Eternal Night's test passed: no painting pixel changed, nothing moving touched the landmarks, and the manuscript, typing, Pause, Solitude, hidden window and reduced motion held.
+- In the default window, 1.4% of the painted area changed by more than 3 levels in about 2 s at rest, and 0.5% while writing.
+- In the recording, the still areas checked on the embankment side changed by about 0.005 levels of 255 on average.
+- At 94,600 units, typing measured 6 ms median without the scene and 5 ms with it, p95 12 and 13 ms. One drawing took 3 ms median, about 15 times a second.
+- Autumn Reverie's test also passed, before the last refinements to this scene. Valley of Water, Silent Winter and the other suites were not rerun; their scene code was not changed.
+
+### Review
+
+- `Polaris - Start Here/The Forgotten City Review/`: `1 - Midnight.png` and `2 - Recording.mp4` (normal speed, no sound).
+
+### Limits
+
+- The source is 1199 x 712 px, so it looks soft in large windows. Below about 900 px there is no scene.
+- In the default window the figures nearest the page are partly dissolved.
+- The painting's rights are unverified. Its derived layers are bundled in every build, so clear or remove them before distributing Polaris.

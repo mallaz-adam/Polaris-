@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { CityScene } from './CityScene';
 import { MapleScene } from './MapleScene';
 import { NightScene } from './NightScene';
 import type { SceneMode } from './PaintedScene';
@@ -11,6 +12,7 @@ const scenes = {
   valley: { title: 'Valley of Water', Scene: ValleyScene },
   winter: { title: 'Silent Winter', Scene: WinterScene },
   night: { title: 'Eternal Night', Scene: NightScene },
+  city: { title: 'The Forgotten City', Scene: CityScene },
 } as const;
 type SceneName = keyof typeof scenes;
 const names = Object.keys(scenes) as SceneName[];
