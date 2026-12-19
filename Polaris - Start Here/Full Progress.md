@@ -642,3 +642,16 @@ The composition is accepted. The first movement was not: it made the whole envir
 - The Eternal Night suite now requires the painting to stay pixel-identical and the moving layer to leave its landmarks untouched. It passed. The other suites were not rerun, because only this scene changed.
 - Typing is unaffected (6 ms median with and without). Visible, the scene still uses about 31% of one processor core (14% page, 17% graphics).
 - `1 - Midnight.png` and `2 - Recording.mp4` (27 s) in the review folder show the corrected version. Its movement awaits approval.
+
+### Second motion correction (December 19, 2026)
+
+The environment still seemed to move after the first correction. That check had compared the app's own frames at rest, not the recording and not the app while writing.
+
+- **The recording was faulty.** Its compression made the whole picture pulse slightly from time to time, abbey, rocks and trees included. Recorded again at higher quality, the average change in those still areas fell from 0.05-0.16 to 0.005 levels of 255.
+- **The scene was also too busy.** Glints covered the whole lake and dimmed while writing, and cloud crossed the sky too quickly.
+  - Light now touches only the narrow path of the moon's reflection, is fainter and slower, and no longer dims while writing. The rest of the lake and the dark pool are still.
+  - Clouds are softer, fainter and a third of their former speed.
+- **Measured in the default window.** The painted area changing by more than 3 levels in about 2 s fell from 4.3% to 0.8% at rest, and from 2.1% to 0.3% while writing.
+- **In use.** While typing, adding lines, scrolling, moving the pointer and opening Appearance, the painting's position and size did not change. Changing typography or window size does lay it out again.
+- The Eternal Night suite passed. The other suites were not rerun, because only this scene changed. It now uses about 27% of one processor core.
+- Whether this resolves the impression of movement is for the user to judge. The review folder holds the new still and recording.

@@ -13,10 +13,10 @@ type Side = {
 const painting = { width: 1000, height: 750 };
 const moon = { x: 588, y: 336 };
 const pace = .064; // Nothing here is quick enough to need more than about 15 drawings a second
-/** Two ribbons of thin cloud in one wind, the farther one slower. Their joins never meet in the same place. */
-const ribbons = [{ y: 62, size: 1, speed: 1.5, light: .6 }, { y: 34, size: 1.37, speed: .95, light: .5 }] as const;
-/** Glints are short level strokes. The lake and the moon's reflection in the dark pool below it. */
-const waters = [{ top: 402, bottom: 604, horizon: 388 }, { top: 660, bottom: 706, horizon: 596 }] as const;
+/** Two ribbons of thin cloud in one wind, slow enough to be noticed only after looking away. Their joins never meet in the same place. */
+const ribbons = [{ y: 62, size: 1, speed: .5, light: .42 }, { y: 34, size: 1.37, speed: .32, light: .34 }] as const;
+/** The lake's painted rows, and the horizon its glints shorten toward. */
+const water = { top: 402, bottom: 604, horizon: 388 };
 const stroke = { high: 2, fine: 3 };
 
 /** A few quiet stars in the open sky, always in the same places. The moon's own light hides those near it. */
@@ -147,10 +147,10 @@ export class NightScene extends PaintedScene<Layers> {
     const lift = tone === 'midnight' ? [30, 34, 40] : [8, 8, 7];
     const lake = (originY + 396 * unit) * ratio;
     for (let i = 0, n = 0; i < marks.length; i += 4, n++) {
-      const water = n / width > lake;
+      const wet = n / width > lake;
       const paint = data[i + 3]!;
-      const inside = marks[i + (water ? 2 : 1)]! / 255;
-      for (let of = 0; of < 3; of++) marks[i + of] = water ? data[i + of]! * 1.38 + 5 : sky[i + of]! * 1.12 + lift[of]!;
+      const inside = marks[i + (wet ? 2 : 1)]! / 255;
+      for (let of = 0; of < 3; of++) marks[i + of] = wet ? data[i + of]! * 1.3 + 4 : sky[i + of]! * 1.12 + lift[of]!;
       marks[i + 3] = paint * inside;
     }
     side.lit = copied(guided);
@@ -189,8 +189,9 @@ export class NightScene extends PaintedScene<Layers> {
         pen.globalAlpha = light;
         for (let x = from; x < painting.width; x += wide) if (x + wide > start) pen.drawImage(clouds, x, y, wide, clouds.height * size);
       }
-      pen.globalAlpha = .55 + .45 * this.activity;
-      for (const water of waters) this.drawGlints(pen, side, water);
+      // The lake keeps the same light while writing: a change over its whole surface would draw the eye.
+      pen.globalAlpha = 1;
+      this.drawGlints(pen, side);
 
       pen.setTransform(1, 0, 0, 1, 0, 0);
       pen.globalAlpha = 1;
@@ -208,7 +209,8 @@ export class NightScene extends PaintedScene<Layers> {
   }
 
   /** Each short stroke of light wakes and fades where it lies. Nothing travels, so the lake itself stays still. */
-  private drawGlints(pen: CanvasRenderingContext2D, { start, span }: Side, { top, bottom, horizon }: typeof waters[number]) {
+  private drawGlints(pen: CanvasRenderingContext2D, { start, span }: Side) {
+    const { top, bottom, horizon } = water;
     const { glints } = this;
     const width = glints.width = Math.ceil(span / this.layout.unit / stroke.fine) + 2;
     const height = glints.height = Math.ceil((bottom - top) / stroke.high);
@@ -226,16 +228,16 @@ export class NightScene extends PaintedScene<Layers> {
         if (n !== known) {
           const wake = (k: number) => {
             const seed = k * 1.37 + row * 17.9;
-            return drift(this.time * (.27 + .12 * drift(k, row + 5)), seed);
+            return drift(this.time * (.16 + .06 * drift(k, row + 5)), seed);
           };
           a = n === known + 1 ? b : wake(n);
           b = wake(n + 1);
           known = n;
         }
-        const light = Math.max(0, a + (b - a) * ease(at - n) - .02);
+        const light = Math.max(0, a + (b - a) * ease(at - n) - .12);
         const i = (row * width + x) * 4;
         image.data[i] = image.data[i + 1] = image.data[i + 2] = 255;
-        image.data[i + 3] = 255 * Math.min(1, light * 1.5);
+        image.data[i + 3] = 255 * Math.min(1, light * 1.3);
       }
     }
     sheet.putImageData(image, 0, 0);
