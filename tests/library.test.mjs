@@ -62,6 +62,25 @@ test('a deleted manuscript is set aside whole and can be restored', () => withLi
   assert.equal((await library.list()).deleted.length, 1);
 }));
 
+test('a backup holds every writing and never reuses a folder or the library itself', () => withLibrary(async (library, root, folder) => {
+  await library.save(record(first, 'kept'));
+  await library.save(record(second, 'set aside'));
+  await library.discard(second);
+  await library.savePreferences({ flow: true });
+  await assert.rejects(library.backup(folder));
+  await assert.rejects(library.backup(join(folder, 'Deleted')));
+  const name = await library.backup(root);
+  const copy = join(root, name);
+  assert.match(name, /^Polaris Backup \d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d$/);
+  for (const file of [`${first}.json`, join('Deleted', `${second}.json`)]) {
+    assert.equal(await readFile(join(copy, 'Manuscripts', file), 'utf8'), await readFile(join(folder, file), 'utf8'));
+  }
+  assert.ok((await readFile(join(copy, 'Read me.txt'), 'utf8')).includes(folder));
+  // Copied back as the note describes, it is a working library.
+  const restored = await new Library(copy).open();
+  assert.deepEqual([restored.manuscript.body, restored.preferences.flow], ['kept', true]);
+}));
+
 test('search reads whole texts and ignores capitals, accents and vowel marks', () => withLibrary(async (library) => {
   await library.save({ ...record(first, `${'x '.repeat(400)}L’Été dernier`), createdAt: 7 });
   await library.save(record(second, 'مَسَاء الخير'));

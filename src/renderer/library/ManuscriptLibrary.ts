@@ -251,6 +251,12 @@ export class ManuscriptLibrary {
     return desktop().trashManuscript(id);
   }
 
+  /** Stores the open words first, so the copy is complete. */
+  async backUp() {
+    if (!await this.save()) throw new Error('The open manuscript is not saved.');
+    return desktop().backUp();
+  }
+
   async export(format: ExportFormat) {
     this.editor?.collect(false);
     return desktop().exportManuscript(this.current.title, this.current.body, format);

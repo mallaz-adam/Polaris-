@@ -34,5 +34,7 @@ export type PolarisBridge = {
   restoreManuscript(id: string): Promise<void>;
   /** Moves a manuscript from Recently deleted to the Recycle Bin. */
   trashManuscript(id: string): Promise<void>;
+  /** Copies every writing to a folder the writer chooses. Resolves to the new folder's name, or null when cancelled. */
+  backUp(): Promise<string | null>;
   exportManuscript(title: string, body: string, format: ExportFormat): Promise<boolean>;
 };

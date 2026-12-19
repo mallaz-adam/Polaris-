@@ -2,7 +2,21 @@ POLARIS
 Project handover through Phase 08
 December 18, 2026
 
-OPEN POLARIS
+INSTALL POLARIS 1.0
+
+Open the release folder of the project and double-click
+Polaris-Setup-1.0.0.exe. Windows may warn that the publisher is
+unknown, because the installer is not signed. Choose who it is for
+and where it goes, then Install. Tick the desktop shortcut on the last
+page if you want one. Afterwards open Polaris from the Start Menu.
+
+Your writings are kept apart from the program. Installing again or
+uninstalling does not remove them. Archive > Back up all writings
+makes a copy wherever you choose.
+
+Keep this installer to yourself: it contains the paintings.
+
+OPEN THE REVIEW VERSION
 
 Double-click Open Polaris.cmd. A terminal opens and starts Polaris in
 review mode. Keep the terminal open while you write. There is nothing

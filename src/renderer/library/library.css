@@ -10,7 +10,7 @@
 .library-actions { margin-inline-start: -8px; }
 
 .archive ul {
-  max-block-size: max(88px, min(252px, calc(100dvh - 280px)));
+  max-block-size: max(88px, min(252px, calc(100dvh - 310px)));
   margin: 0 -6px;
   padding: 0;
   overflow: hidden auto;
@@ -45,7 +45,7 @@
 .archive-action:hover { color: var(--primary-ink); }
 .archive-action svg { inline-size: 14px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linejoin: round; }
 .archive-restore { flex: none; }
-.archive-aside { justify-self: start; margin-inline-start: -7px; }
+.archive-foot { display: flex; justify-content: space-between; margin-inline: -7px; }
 
 .archive-field {
   min-inline-size: 0;

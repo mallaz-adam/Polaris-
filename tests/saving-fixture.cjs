@@ -246,6 +246,17 @@ app.once('browser-window-created', (_event, window) => {
       await page("document.querySelector('.archive-open').click()");
       await until(async () => await text('title') === 'La nuit', 'first reopened');
 
+      // A backup starts by storing the open words, and says where it went.
+      const safe = join(profile, 'Elsewhere');
+      fs.mkdirSync(safe);
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [safe] });
+      await openPanel('archive');
+      await click('[data-archive=backup]');
+      await until(() => page("return document.querySelector('.archive').textContent.includes('Copied to “Polaris Backup')"), 'backup notice');
+      const [copy] = fs.readdirSync(safe);
+      assert.equal(fs.readFileSync(join(safe, copy, 'Manuscripts', `${first}.json`), 'utf8'), fs.readFileSync(join(folder, `${first}.json`), 'utf8'));
+      await capture('backup');
+
       const exported = join(profile, 'export.txt');
       let suggested;
       dialog.showSaveDialog = async (_window, options) => { suggested = options.defaultPath; return { canceled: false, filePath: exported }; };

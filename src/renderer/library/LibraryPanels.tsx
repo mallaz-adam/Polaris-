@@ -25,6 +25,7 @@ export function ArchivePanel({ library, open, keepEditorFocus }: Props) {
   const [setAside, showSetAside] = useState(false);
   const [active, setActive] = useState<{ id: string; action: 'delete' | 'rename' }>();
   const [problem, setProblem] = useState('');
+  const [notice, setNotice] = useState('');
   const panel = useRef<HTMLDivElement>(null);
   const request = useRef(0);
   const current = library.draft().id;
@@ -44,6 +45,7 @@ export function ArchivePanel({ library, open, keepEditorFocus }: Props) {
     setActive(undefined);
     if (!open) return;
     setProblem('');
+    setNotice('');
     setQuery('');
     showSetAside(false);
     void refresh('');
@@ -73,6 +75,14 @@ export function ArchivePanel({ library, open, keepEditorFocus }: Props) {
     step(undefined);
     await attempt(action, message);
     await refresh();
+  }
+
+  async function backUp() {
+    setNotice('');
+    await attempt(async () => {
+      const folder = await library.backUp();
+      if (folder) setNotice(`Copied to “${folder}”.`);
+    }, 'The backup could not be completed.');
   }
 
   function step(next: typeof active) {
@@ -155,8 +165,12 @@ export function ArchivePanel({ library, open, keepEditorFocus }: Props) {
         </>}
       </li>)}
     </ul>
-    {!setAside && Boolean(listing?.deleted.length) && <button type="button" className="review-link archive-aside"
-      onClick={() => turnTo(true)}>Recently deleted ({listing!.deleted.length})</button>}
+    {!setAside && <div className="archive-foot">
+      <button type="button" className="review-link" data-archive="backup" onClick={() => void backUp()}>Back up all writings…</button>
+      {Boolean(listing?.deleted.length) && <button type="button" className="review-link archive-aside"
+        onClick={() => turnTo(true)}>Recently deleted ({listing!.deleted.length})</button>}
+    </div>}
+    {notice && <p role="status">{notice}</p>}
     {Boolean(listing?.unreadable) && <p>{listing!.unreadable === 1
       ? 'One file could not be read. It has been left untouched.'
       : `${listing!.unreadable} files could not be read. They have been left untouched.`}</p>}

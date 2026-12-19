@@ -1,11 +1,16 @@
 {
   "name": "polaris",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "productName": "Polaris",
+  "description": "Polaris, a quiet place to write",
+  "author": "mallaz-adam",
   "type": "module",
   "main": "dist/main/main.cjs",
-  "engines": { "node": ">=24 <25", "npm": ">=11" },
+  "engines": {
+    "node": ">=24 <25",
+    "npm": ">=11"
+  },
   "scripts": {
     "dev": "npm run build:desktop && node scripts/dev.mjs",
     "start": "electron .",
@@ -13,7 +18,8 @@
     "build:desktop": "tsc -p tsconfig.desktop.json",
     "typecheck": "tsc -p tsconfig.desktop.json --noEmit && tsc -p tsconfig.renderer.json && tsc -p tsconfig.tools.json",
     "build": "npm run typecheck && npm run build:desktop && vite build",
-    "test": "npm run build && node --test --test-concurrency=1 tests/library.test.mjs tests/saving.test.mjs tests/desktop.test.mjs"
+    "test": "npm run build && node --test --test-concurrency=1 tests/library.test.mjs tests/saving.test.mjs tests/desktop.test.mjs",
+    "package": "npm run build && electron-builder --win nsis --x64 --publish never"
   },
   "dependencies": {
     "react": "19.3.1",
@@ -25,7 +31,38 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "electron": "45.7.0",
+    "electron-builder": "26.18.0",
     "typescript": "7.0.2",
     "vite": "8.4.2"
+  },
+  "build": {
+    "appId": "com.mallazadam.polaris",
+    "copyright": "Copyright © 2026 mallaz-adam",
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "package.json",
+      "!node_modules/**"
+    ],
+    "win": {
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createStartMenuShortcut": true,
+      "createDesktopShortcut": false,
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh",
+      "artifactName": "Polaris-Setup-${version}.${ext}",
+      "installerLanguages": [
+        "en_US"
+      ]
+    }
   }
 }

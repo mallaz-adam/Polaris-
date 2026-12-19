@@ -6,6 +6,11 @@ import { registerRendererProtocol, rendererUrl } from './renderer-protocol.cjs';
 
 const isDevelopment = !app.isPackaged && process.env.POLARIS_DEV === '1';
 
+// Polaris never goes online. Without this, Chromium looks for a proxy when it starts.
+app.commandLine.appendSwitch('no-proxy-server');
+// Keeps the taskbar button and its shortcuts together. The same name is in package.json.
+if (app.isPackaged) app.setAppUserModelId('com.mallazadam.polaris');
+
 protocol.registerSchemesAsPrivileged([
   { scheme: 'polaris', privileges: { standard: true, secure: true, corsEnabled: true } },
 ]);

@@ -1,11 +1,23 @@
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { mkdir, open, readdir, readFile, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { copyFile, cp, mkdir, open, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { basename, join, relative, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { ArchiveEntry, ArchiveListing, ManuscriptRecord, StoredPreferences } from '../shared/library-types.cjs';
 
 const idPattern = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const attempts = 6;
+const backupNote = (folder: string) => `Polaris backup
+
+Manuscripts holds one file for each piece of writing. Manuscripts\\Deleted holds the ones in Recently deleted.
+
+To bring writings back:
+1. Close Polaris.
+2. Copy the files from Manuscripts in this backup into:
+   ${folder}
+3. Open Polaris. They appear in the Archive.
+
+If Windows asks to replace a file, the version already on the computer may be newer.
+`;
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -207,6 +219,25 @@ export class Library {
 
   async restore(id: unknown) {
     await this.move(this.pathFor(id, this.deleted), this.pathFor(id));
+  }
+
+  /** Copies every writing, and the preferences, into a new dated folder. Returns that folder's name. */
+  async backup(target: string) {
+    const inside = relative(this.folder, target);
+    if (!inside || (inside !== '..' && !inside.startsWith(`..${sep}`) && !/^[a-z]:/i.test(inside))) throw new Error('A backup belongs outside the library.');
+    const now = new Date();
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString();
+    const destination = join(target, `Polaris Backup ${local.slice(0, 19).replace('T', ' ').replaceAll(':', '.')}`);
+    await mkdir(destination); // Never reuses an earlier backup
+    try {
+      await cp(this.folder, join(destination, 'Manuscripts'), { recursive: true, filter: (path) => !path.endsWith('.tmp') });
+      if (existsSync(this.preferences)) await copyFile(this.preferences, join(destination, basename(this.preferences)));
+      await writeFile(join(destination, 'Read me.txt'), backupNote(this.folder).replace(/\n/g, '\r\n'), 'utf8');
+    } catch (error) {
+      await rm(destination, { recursive: true, force: true }).catch(() => {});
+      throw error;
+    }
+    return basename(destination);
   }
 
   /** Only a manuscript that was already set aside can leave Polaris. */

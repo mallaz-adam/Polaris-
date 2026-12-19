@@ -16,6 +16,7 @@ const bridge: PolarisBridge = {
   deleteManuscript: (id) => ipcRenderer.invoke('polaris:delete-manuscript', id),
   restoreManuscript: (id) => ipcRenderer.invoke('polaris:restore-manuscript', id),
   trashManuscript: (id) => ipcRenderer.invoke('polaris:trash-manuscript', id),
+  backUp: () => ipcRenderer.invoke('polaris:back-up'),
   exportManuscript: (title, body, format) => ipcRenderer.invoke('polaris:export-manuscript', title, body, format),
 };
 

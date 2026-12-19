@@ -39,6 +39,7 @@ There is no installer yet.
 | `npm run review` | Open the build with the design review tools |
 | `npm run typecheck` | Check the types |
 | `npm test` | Build, then run the storage, saving and desktop tests |
+| `npm run package` | Build the Windows installer into `release` |
 
 The desktop tests open real windows and are sensitive to focus and timing, so leave the computer alone while they run.
 
@@ -68,7 +69,7 @@ Electron, React, TypeScript and Vite, with custom CSS and the Canvas 2D API. Rea
 
 ## Status
 
-Polaris is under active development. The writing room, saving and the Archive work today. Living Canvas cannot be distributed until the rights to its paintings are cleared, and there is no packaged release.
+Polaris 1.0 is a complete personal writing app for Windows. There is no download yet, but you can build the installer yourself. It is not signed. Living Canvas cannot be distributed until the rights to its paintings are cleared.
 
 ## Credits and license
 

@@ -756,3 +756,27 @@ Automatic saving, Ctrl+S, atomic writes, saving on close, text recovery after a 
 - Decide whether the review tools ship. Packaged builds already start without them.
 - Keep the paintings out of any shared build until their rights are cleared, and choose a license.
 - There is no history of earlier versions of a manuscript and no automatic backup.
+
+## Polaris 1.0 · Windows installer (December 19, 2026)
+
+`npm run package` makes `release/Polaris-Setup-1.0.0.exe` (126 MB, x64) with electron-builder. `release/` is not in Git.
+
+- It installs for the current Windows user by default, with a Start Menu shortcut. The last page offers a desktop shortcut, unticked.
+- The icon is the engraved North Star: the application drawing, and the toolbar drawing at 40 px and below.
+- The installed app opens on the entrance and the Writing Room. The review studios cannot be opened in it.
+- Writings and preferences stay in `%APPDATA%\Polaris`, apart from the program. Development builds use the same folder, so nothing had to move. Installing again and uninstalling leave it alone.
+- **Archive > Back up all writings** copies every manuscript, Recently deleted and the preferences into a dated folder, with a note on how to bring them back.
+- Chromium's proxy search at startup is off, so the app makes no network request.
+- This installer contains the five paintings. It is for personal use and must not be shared. One built from the public repository has no paintings.
+
+### Verification
+
+- All 21 tests passed in one run on the final code.
+- The final installer was run through its pages, and the app used with a separate profile, no Node on the path and name lookups blocked: entrance, writing, painting, Typewriter Flow, reopening, the Archive, installing again over a running copy just after typing, and uninstalling. No words were lost, and a network log of the first session showed no requests.
+
+### Remaining limits
+
+- The installer is not signed. Windows SmartScreen may warn about it.
+- There are no automatic updates or automatic backups, and no earlier versions of a manuscript. Restoring a backup means copying files by hand.
+- Tested on one Windows 11 computer.
+- Sharing Polaris needs cleared rights for the paintings, or a build without them, and a license.

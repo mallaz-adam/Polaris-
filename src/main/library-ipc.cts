@@ -42,6 +42,18 @@ export function registerLibrary() {
     event.returnValue = saved;
   });
 
+  ipcMain.handle('polaris:back-up', async (event) => {
+    const window = BrowserWindow.fromWebContents(event.sender);
+    if (!window) throw new Error('Nowhere to ask.');
+    const { canceled, filePaths } = await dialog.showOpenDialog(window, {
+      title: 'Choose where to keep a copy of your writings',
+      buttonLabel: 'Back up here',
+      defaultPath: app.getPath('documents'),
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    return canceled || !filePaths[0] ? null : library.backup(filePaths[0]);
+  });
+
   ipcMain.handle('polaris:export-manuscript', async (event, title: unknown, body: unknown, format: unknown) => {
     const window = BrowserWindow.fromWebContents(event.sender);
     if (!window || typeof title !== 'string' || typeof body !== 'string') throw new Error('Nothing to export.');
