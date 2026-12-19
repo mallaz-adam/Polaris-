@@ -17,13 +17,15 @@ export function createReviewDrafts() {
   ]));
 }
 
-export function WritingReview({ drafts, onClose, onMotion, onIdentity, spellCheck, onSpellCheckChange }: {
+export function WritingReview({ drafts, onClose, onMotion, onIdentity, spellCheck, onSpellCheckChange, flow, onFlowChange }: {
   drafts: ReturnType<typeof createReviewDrafts>;
   onClose: () => void;
   onMotion: () => void;
   onIdentity: () => void;
   spellCheck: boolean;
   onSpellCheckChange: (enabled: boolean) => void;
+  flow: boolean;
+  onFlowChange: (enabled: boolean) => void;
 }) {
   const [study, setStudy] = useState<RoomStudy>('literary');
   const [sample, setSample] = useState<SampleId>('short');
@@ -145,7 +147,7 @@ export function WritingReview({ drafts, onClose, onMotion, onIdentity, spellChec
       <div className="writing-review-stage" data-writing-scrollport key={sample} ref={stage}>
         <StudyContext.Provider value={studio ? settings : null}>
           <WritingRoom draft={draft} study={study} grain={grain} refined={comparing && refined} diagnostic={diagnostic} showEmber={!studio && sample !== 'blank'}
-            preview={preview} clearPreview={selectPreview} spellCheck={spellCheck} onSpellCheckChange={onSpellCheckChange}
+            preview={preview} clearPreview={selectPreview} spellCheck={spellCheck} onSpellCheckChange={onSpellCheckChange} flow={flow} onFlowChange={onFlowChange}
             onReview={expanded ? () => setExpanded(false) : undefined} />
         </StudyContext.Provider>
       </div>

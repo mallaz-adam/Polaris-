@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { CityScene } from './CityScene';
 import { MapleScene } from './MapleScene';
 import { NightScene } from './NightScene';
-import type { SceneMode } from './PaintedScene';
+import { canvasModes as modes, type CanvasPreference, type paintings } from '../../library/preferences';
+import { hasPaintings, type SceneMode } from './PaintedScene';
 import { ValleyScene } from './ValleyScene';
 import { WinterScene } from './WinterScene';
 import './living-canvas.css';
@@ -13,7 +14,7 @@ const scenes = {
   winter: { title: 'Silent Winter', Scene: WinterScene },
   night: { title: 'Eternal Night', Scene: NightScene },
   city: { title: 'The Forgotten City', Scene: CityScene },
-} as const;
+} as const satisfies Record<typeof paintings[number], unknown>;
 type SceneName = keyof typeof scenes;
 const names = Object.keys(scenes) as SceneName[];
 
@@ -50,7 +51,25 @@ function Painting({ name, settings, sample }: { name: SceneName; settings: Canva
   return <div className="living-canvas" data-scene={name} ref={host} aria-hidden="true" />;
 }
 
-const modes = ['off', 'still', 'living'] as const;
+export type CanvasChoice = { value: CanvasPreference; change: (value: CanvasPreference) => void };
+
+/** The choice of painting in Appearance, for everyday writing. */
+export function PaintingOptions({ value, change }: CanvasChoice) {
+  if (!hasPaintings) return null;
+  return <div className="painting-options" onMouseDown={(event) => event.preventDefault()}>
+    <div role="group" aria-label="Painting">
+      <button type="button" aria-pressed={value.mode === 'off'} onClick={() => change({ ...value, mode: 'off' })}>No painting</button>
+      {names.map((name) => <button type="button" key={name} aria-pressed={value.mode !== 'off' && value.scene === name}
+        onClick={() => change({ scene: name, mode: value.mode === 'off' ? 'living' : value.mode })}>{scenes[name].title}</button>)}
+    </div>
+    <label className="room-spelling-toggle">
+      <input type="checkbox" checked={value.mode !== 'still'} disabled={value.mode === 'off'}
+        onChange={(event) => change({ ...value, mode: event.currentTarget.checked ? 'living' : 'still' })} />
+      <span>Let the painting move</span>
+    </label>
+    <small>Paintings appear in Midnight and Parchment when the window has room beside the page.</small>
+  </div>;
+}
 
 export function CanvasControls({ settings, change }: { settings: CanvasSettings; change: (part: Partial<CanvasSettings>) => void }) {
   const { scene, mode, intensity, paused, releases } = settings;

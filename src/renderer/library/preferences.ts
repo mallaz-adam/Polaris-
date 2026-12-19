@@ -4,11 +4,17 @@ import { atmospheres, typographyPresets, type Atmosphere, type Typography } from
 export type CursorSettings = { native: boolean; light: number };
 export const defaultCursor: CursorSettings = { native: false, light: 28 };
 
+export const paintings = ['autumn', 'valley', 'winter', 'night', 'city'] as const;
+export const canvasModes = ['off', 'still', 'living'] as const;
+export type CanvasPreference = { scene: typeof paintings[number]; mode: typeof canvasModes[number] };
+
 export type Preferences = {
   lastManuscript: string | null;
   typography: Typography;
   atmosphere: Atmosphere;
   spellCheck: boolean;
+  flow: boolean; // Typewriter Flow
+  canvas: CanvasPreference;
   cursor: CursorSettings;
   sound: SoundSettings;
 };
@@ -38,11 +44,17 @@ export function readPreferences(value: unknown): Preferences {
   const stored = fields(value);
   const cursor = fields(stored.cursor);
   const sound = fields(stored.sound);
+  const canvas = fields(stored.canvas);
   return {
     lastManuscript: typeof stored.lastManuscript === 'string' ? stored.lastManuscript : null,
     typography: readTypography(stored.typography),
     atmosphere: readAtmosphere(stored.atmosphere),
     spellCheck: stored.spellCheck === true,
+    flow: stored.flow === true,
+    canvas: {
+      scene: paintings.find((id) => id === canvas.scene) ?? 'autumn',
+      mode: canvasModes.find((id) => id === canvas.mode) ?? 'off',
+    },
     cursor: { native: cursor.native === true, light: within(cursor.light, 0, 50, defaultCursor.light) },
     sound: {
       enabled: sound.enabled === true,

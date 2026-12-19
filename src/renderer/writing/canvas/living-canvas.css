@@ -21,6 +21,10 @@
 
 .living-canvas canvas { position: absolute; inset: 0 auto auto 0; }
 
+/* In everyday writing the opening layer is the page. */
+.living-canvas ~ .arrival-layer .writing-room { background: transparent; }
+.living-canvas ~ .arrival-layer { scrollbar-color: color-mix(in srgb, var(--secondary-ink) 55%, transparent) transparent; }
+
 /* The page color comes from the review surface, so the scene can sit between it and the words. */
 .writing-review-frame .writing-room { background: transparent; }
 
@@ -30,3 +34,13 @@
 
 /* The margin paper continues to the edge of the window. */
 .writing-review-frame > .writing-review-stage { scrollbar-color: color-mix(in srgb, var(--secondary-ink) 55%, transparent) transparent; }
+
+.painting-options { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.painting-options > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; }
+.painting-options button { padding: 4px 6px; font-size: 11px; text-align: start; color: var(--secondary-ink); border-radius: 3px; }
+.painting-options button:is(:hover, [aria-pressed='true']) { color: var(--primary-ink); background: var(--selected-surface); }
+.painting-options button:focus-visible { outline: 1px solid var(--focus); outline-offset: -1px; }
+.painting-options :disabled + span { opacity: .5; }
+.painting-options small { display: block; color: var(--secondary-ink); font-size: 10.5px; line-height: 1.4; }
+
+@media (forced-colors: active) { .painting-options button[aria-pressed='true'] { color: Highlight; } }

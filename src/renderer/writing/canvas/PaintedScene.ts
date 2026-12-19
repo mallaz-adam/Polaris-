@@ -3,6 +3,8 @@ export type Tone = 'parchment' | 'midnight';
 export type Measure = { width: number; height: number; left: number; right: number; ratio: number };
 
 const files = import.meta.glob<string>('./assets/*.webp', { query: '?url', import: 'default', eager: true });
+/** Copies without the private artwork offer no paintings. */
+export const hasPaintings = Object.keys(files).length > 0;
 export const breathing = 22; // Clear space beside the manuscript
 export const narrowest = 90; // Below this margin a landscape is left out
 const enter = 1200;

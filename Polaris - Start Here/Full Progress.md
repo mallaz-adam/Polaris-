@@ -689,3 +689,33 @@ The fifth Living Canvas study. Review-only, and awaiting artistic approval.
 - The source is 1199 x 712 px, so it looks soft in large windows. Below about 900 px there is no scene.
 - In the default window the figures nearest the page are partly dissolved.
 - The painting's rights are unverified. Its derived layers are bundled in every build, so clear or remove them before distributing Polaris.
+
+## Living Canvas · Phase closed (December 19, 2026)
+
+The five environments are considered satisfactory for now. Further paintings and refinements are deferred. At the user's request they can now be used in everyday writing: **Appearance > Atmosphere** lists them, with **No painting** as the default and a switch for movement. The choice is remembered. Nothing loads until a painting is chosen. The artwork remains unverified, so it must not be distributed. Copies without it hide these controls.
+
+A cleaned copy of the project is on GitHub. `scripts/prepare-public.sh` makes it: the artwork, everything made from it and personal details are removed from every commit. Never push this repository itself.
+
+## Phase 08.1 · Typewriter Flow (December 19, 2026)
+
+Optional, under **Appearance > Instrument**. Off by default and remembered.
+
+### Behavior
+
+- The line being written rests a little above the middle. The page follows only when that line leaves a small zone, usually once for each new line and never for letters within a line.
+- The page glides for about half a second without overshooting. Faster writing extends the same glide instead of restarting it.
+- The wheel, a touch or a click stops it at once. Dragging the scrollbar does too. It resumes with the next edit.
+- Arrow and page keys move the page only when the caret nears an edge. Selections and unfinished input-method text never move it.
+- After a window resize the line returns to its place at once. With reduced motion there is no glide.
+- `useTypewriterFlow.ts` only scrolls. It never changes the text, selection or layout. The only layout change is extra room below the last line.
+- The Ember travels with the page. Its own small movement is no longer cancelled by a glide.
+
+### Verification
+
+- All 18 tests passed in one run, including a new one for this phase. It covers wrapping, paragraphs, manual scrolling during a glide, arrow keys, selection, undo and redo, a long paste, Arabic, Japanese composition, resizing, panels, reduced motion and a restart.
+- Largest step of a glide at 60 Hz: 2.7 px. The Ember did not move relative to its line.
+- At 94,592 units, typing measured 7.8 ms median and 14.6 ms p95.
+- The main desktop test has sometimes failed while leaving Solitude. It did so before this phase too and passed when rerun. The cause is unknown.
+- Not tested: a real touch screen, dragging the scrollbar, and displays above 60 Hz.
+
+`Polaris - Start Here/Typewriter Flow Review/Demonstration.mp4` (32 s, normal speed, no sound) shows wrapping, a new paragraph, scrolling back by hand and writing again.

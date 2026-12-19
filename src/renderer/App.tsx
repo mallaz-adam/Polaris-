@@ -4,6 +4,8 @@ import { timings, useReducedMotion } from './entrance/playback';
 import { IdentityStudio } from './studio/IdentityStudio';
 import { WritingRoom } from './writing/WritingRoom';
 import { createReviewDrafts, WritingReview } from './writing/WritingReview';
+import { initialCanvas, LivingCanvas } from './writing/canvas/LivingCanvas';
+import type { CanvasPreference } from './library/preferences';
 import type { ManuscriptLibrary } from './library/ManuscriptLibrary';
 
 const reviewEnabled = window.location.hash === '#writing-review';
@@ -63,6 +65,22 @@ export function App({ library }: { library: ManuscriptLibrary }) {
   const [reviewDrafts] = useState(createReviewDrafts);
   const [spellCheck, changeSpellCheck] = useState(library.preferences.spellCheck);
 
+  const [flow, changeFlow] = useState(library.preferences.flow);
+  const [canvas, changeCanvas] = useState(library.preferences.canvas);
+  // Nothing is loaded until a painting is chosen. Afterwards it stays mounted, so it can fade away.
+  const [painted, setPainted] = useState(canvas.mode !== 'off');
+
+  function setFlow(enabled: boolean) {
+    changeFlow(enabled);
+    library.remember({ flow: enabled });
+  }
+
+  function setCanvas(value: CanvasPreference) {
+    changeCanvas(value);
+    if (value.mode !== 'off') setPainted(true);
+    library.remember({ canvas: value });
+  }
+
   function setSpellCheck(enabled: boolean) {
     changeSpellCheck(enabled);
     library.remember({ spellCheck: enabled });
@@ -87,7 +105,7 @@ export function App({ library }: { library: ManuscriptLibrary }) {
   }
 
   if (view === 'review') {
-    return <WritingReview drafts={reviewDrafts} spellCheck={spellCheck} onSpellCheckChange={setSpellCheck} onClose={() => setView('writing')}
+    return <WritingReview drafts={reviewDrafts} spellCheck={spellCheck} onSpellCheckChange={setSpellCheck} flow={flow} onFlowChange={setFlow} onClose={() => setView('writing')}
       onMotion={() => setView('motion')} onIdentity={() => setView('identity')} />;
   }
 
@@ -98,8 +116,9 @@ export function App({ library }: { library: ManuscriptLibrary }) {
 
   return (
     <main className="writing-preview">
-      <EntranceExperience run={launch}>
+      <EntranceExperience run={launch} backdrop={painted && <LivingCanvas settings={{ ...initialCanvas, ...canvas }} sample={draft.id} />}>
         <WritingRoom key={draft.id} draft={draft} library={library} spellCheck={spellCheck} onSpellCheckChange={setSpellCheck}
+          flow={flow} onFlowChange={setFlow} canvas={{ value: canvas, change: setCanvas }}
           onReview={reviewEnabled ? openReview : undefined} />
       </EntranceExperience>
     </main>

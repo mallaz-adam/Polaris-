@@ -13,6 +13,7 @@ import './atmospheres.css';
 import { ArchivePanel, SavePanel, useSaveState } from '../library/LibraryPanels';
 import type { ManuscriptLibrary } from '../library/ManuscriptLibrary';
 import { CursorControls } from './EmberSettings';
+import { PaintingOptions, type CanvasChoice } from './canvas/LivingCanvas';
 import { WritingSoundControls } from './sound/WritingSound';
 
 const tools = [
@@ -79,7 +80,7 @@ function SaveAlert({ library }: { library: ManuscriptLibrary }) {
   return failed ? <span className="save-alert" role="alert" aria-label="Your latest words are not saved" /> : null;
 }
 
-function RoomToolbar({ library, onReview, count, solitude, toggleSolitude, restoreEditorFocus, spellCheck, onSpellCheckChange,
+function RoomToolbar({ library, onReview, count, solitude, toggleSolitude, restoreEditorFocus, spellCheck, onSpellCheckChange, flow, onFlowChange, canvas,
   atmosphere, onAtmosphere, ...typeControls }: TypographyControls & {
   library?: ManuscriptLibrary;
   atmosphere: Atmosphere;
@@ -91,6 +92,9 @@ function RoomToolbar({ library, onReview, count, solitude, toggleSolitude, resto
   restoreEditorFocus: () => boolean;
   spellCheck: boolean;
   onSpellCheckChange: (enabled: boolean) => void;
+  flow: boolean;
+  onFlowChange: (enabled: boolean) => void;
+  canvas?: CanvasChoice;
 }) {
   const [panel, setPanel] = useState<{ tool: RoomTool; open: boolean }>();
   const toolsRef = useRef<HTMLDivElement>(null);
@@ -189,15 +193,22 @@ function RoomToolbar({ library, onReview, count, solitude, toggleSolitude, resto
                   <span>Show spelling marks</span>
                 </label>
               </>,
-              atmosphere: <div className="atmospheres" role="group" aria-label="Atmosphere" onMouseDown={keepEditorFocus}>
+              atmosphere: <><div className="atmospheres" role="group" aria-label="Atmosphere" onMouseDown={keepEditorFocus}>
                 {atmospheres.map((id) => (
                   <button type="button" key={id} aria-pressed={atmosphere === id} onClick={() => onAtmosphere(id)}>
                     <span data-swatch={id} aria-hidden="true">Aa</span>
                     {id[0]!.toUpperCase() + id.slice(1)}
                   </button>
                 ))}
-              </div>,
-              instrument: <CursorControls />,
+              </div>
+              {canvas && <PaintingOptions {...canvas} />}</>,
+              instrument: <>
+                <CursorControls />
+                <label className="room-spelling-toggle" data-option="flow" onMouseDown={keepEditorFocus}>
+                  <input type="checkbox" checked={flow} onChange={(event) => onFlowChange(event.currentTarget.checked)} />
+                  <span>Typewriter Flow: keep the line you write near the middle</span>
+                </label>
+              </>,
               sound: <WritingSoundControls />,
             }} /> : !library ? <><strong>{current.name}</strong><span role="status">Review samples are temporary.</span></>
               : current.id === 'archive' ? <ArchivePanel library={library} open={active === 'archive'} keepEditorFocus={keepEditorFocus} />
@@ -211,7 +222,7 @@ function RoomToolbar({ library, onReview, count, solitude, toggleSolitude, resto
 
 export function WritingRoom({
   draft, library, study, grain = false, refined = false, diagnostic = false, showEmber = false, onReview, preview, clearPreview,
-  spellCheck, onSpellCheckChange,
+  spellCheck, onSpellCheckChange, flow, onFlowChange, canvas,
 }: {
   draft: ManuscriptDraft;
   library?: ManuscriptLibrary;
@@ -225,6 +236,9 @@ export function WritingRoom({
   clearPreview?: () => void;
   spellCheck: boolean;
   onSpellCheckChange: (enabled: boolean) => void;
+  flow: boolean;
+  onFlowChange: (enabled: boolean) => void;
+  canvas?: CanvasChoice;
 }) {
   const { room, count, solitude, toggleSolitude, restoreEditorFocus } = useWritingChrome(draft, preview, clearPreview);
   const { typography, changeTypography } = useTypography(room, draft);
@@ -235,7 +249,7 @@ export function WritingRoom({
       className="writing-room" ref={room} data-study={study ?? 'literary'} data-grain={grain || undefined} data-literary={refined ? 'refined' : undefined}
       data-atmosphere={atmosphere}
       data-typography={typography.preset} style={{ '--text-scale': typography.textSize / 100 } as CSSProperties}
-      data-solitude={solitude || undefined} data-preview={preview} aria-label="Writing room"
+      data-flow={flow || undefined} data-solitude={solitude || undefined} data-preview={preview} aria-label="Writing room"
     >
       <RoomToolbar library={library} onReview={onReview} count={count} solitude={solitude}
         atmosphere={atmosphere} onAtmosphere={(value) => {
@@ -250,8 +264,8 @@ export function WritingRoom({
           library?.touch(false);
         }} allowStudy={study !== undefined}
         toggleSolitude={toggleSolitude} restoreEditorFocus={restoreEditorFocus}
-        spellCheck={spellCheck} onSpellCheckChange={onSpellCheckChange} />
-      <ManuscriptEditor draft={draft} library={library} diagnostic={diagnostic} showEmber={showEmber} spellCheck={spellCheck} />
+        spellCheck={spellCheck} onSpellCheckChange={onSpellCheckChange} flow={flow} onFlowChange={onFlowChange} canvas={canvas} />
+      <ManuscriptEditor draft={draft} library={library} diagnostic={diagnostic} showEmber={showEmber} spellCheck={spellCheck} flow={flow} />
     </section>
   );
 }

@@ -11,6 +11,7 @@ Polaris is a desktop app for essays, stories, memories and philosophical reflect
 - **Four literary typographies.** Manuscript, Philosopher, Novelist and Letter, each with its own typeface, measure and line height.
 - **Four atmospheres.** Midnight, Parchment, Forest and Sepia.
 - **The Amber Ember.** A small glowing cursor that follows your writing, with the native caret as a fallback.
+- **Typewriter Flow.** Optional. The line you are writing stays near the middle of the window, and scrolling by hand always wins.
 - **Writing Sound.** Three original, synthesized sound sets. Off by default.
 - **Solitude.** Press F11 to leave only the page.
 - **Automatic saving and the Archive.** Your words are saved as you write, and your last manuscript reopens where you left it.
@@ -45,11 +46,11 @@ The desktop tests open real windows and are sensitive to focus and timing, so le
 
 They live in `%APPDATA%\Polaris\Manuscripts`. Back up that folder: files are not encrypted, and there is no version history or online copy.
 
-## Living Canvas, in progress
+## Living Canvas
 
-Living Canvas places a still painting in the margins beside the page, where only natural details move, such as water, snow, mist or lamplight. Five scenes are being studied: Autumn Reverie, Valley of Water, Silent Winter, Eternal Night and The Forgotten City.
+Living Canvas places a still painting in the margins beside the page, where only natural details move, such as water, snow, mist or lamplight. There are five scenes, chosen in Appearance: Autumn Reverie, Valley of Water, Silent Winter, Eternal Night and The Forgotten City.
 
-**The paintings are not in this repository.** Their reproduction rights have not been verified, so the originals, the layers made from them and the review captures are kept private. The scene code and preparation scripts are here. Without the images, the scenes stay empty in the review tools, their tests are skipped, and the rest of Polaris works normally.
+**The paintings are not in this repository.** Their reproduction rights have not been verified, so the originals, the layers made from them and the review captures are kept private. The scene code and preparation scripts are here. Without the images, the choice of paintings is hidden, their tests are skipped, and the rest of Polaris works normally.
 
 ## How it is built
 
@@ -67,7 +68,7 @@ Electron, React, TypeScript and Vite, with custom CSS and the Canvas 2D API. Rea
 
 ## Status
 
-Polaris is under active development. The writing room, saving and the Archive work today. Living Canvas is still in review, and there is no packaged release.
+Polaris is under active development. The writing room, saving and the Archive work today. Living Canvas cannot be distributed until the rights to its paintings are cleared, and there is no packaged release.
 
 ## Credits and license
 

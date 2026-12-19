@@ -84,7 +84,7 @@ export function LiveEmber({ root, composing }: Props) {
       const origin = article.getBoundingClientRect();
       const x = caret.x - origin.left - 2.5;
       const y = top - origin.top;
-      if (previous?.field === editor && previous.x === x && previous.y === y) {
+      if (previous?.field === editor && Math.abs(previous.x - x) < .05 && Math.abs(previous.y - y) < .05) {
         edit = '';
         return;
       }
@@ -141,7 +141,8 @@ export function LiveEmber({ root, composing }: Props) {
     window.addEventListener('blur', hide, options);
     window.addEventListener('focus', schedule, options);
     window.addEventListener('resize', interrupt, options);
-    port.addEventListener('scroll', interrupt, { ...options, passive: true });
+    // Typewriter Flow carries the Ember along with the page, so its own small movement may finish.
+    port.addEventListener('scroll', () => port.dataset.flowing === undefined ? interrupt() : schedule(), { ...options, passive: true });
     document.addEventListener('selectionchange', schedule, options);
     document.addEventListener('visibilitychange', schedule, options);
     document.fonts.addEventListener('loadingdone', interrupt, options);

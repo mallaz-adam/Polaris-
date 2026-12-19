@@ -5,9 +5,10 @@ import './entrance.css';
 
 export type OpeningRun = { duration: number };
 
-export function EntranceExperience({ run, children, review = false }: {
+export function EntranceExperience({ run, children, backdrop, review = false }: {
   run?: OpeningRun;
   children: ReactNode;
+  backdrop?: ReactNode; // Waits behind the page until the entrance has finished
   review?: boolean;
 }) {
   const [completed, setCompleted] = useState<OpeningRun>();
@@ -73,6 +74,7 @@ export function EntranceExperience({ run, children, review = false }: {
 
   return (
     <div className="entrance-experience" data-playing={playing} data-review={review || undefined}>
+      {!playing && backdrop}
       <div className="arrival-layer" data-writing-scrollport ref={arrivalRef} inert={playing}>{children}</div>
       {playing && (
         <div className="entrance-overlay" ref={overlayRef}>

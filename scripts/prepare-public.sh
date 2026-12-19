@@ -17,7 +17,7 @@ git filter-branch --prune-empty --env-filter '
 ' --tree-filter '
   H="Polaris - Start Here"
   rm -rf "$H/Living Canvas/artworks" src/renderer/writing/canvas/assets "$H/Review Files/"*"Autumn Reverie"*
-  rm -rf "$H/Autumn Reverie Review" "$H/Valley of Water Review" "$H/Silent Winter Review" "$H/Eternal Night Review" "$H/The Forgotten City Review"
+  rm -rf "$H/Autumn Reverie Review" "$H/Valley of Water Review" "$H/Silent Winter Review" "$H/Eternal Night Review" "$H/The Forgotten City Review" "$H/Typewriter Flow Review"
   for f in PROGRESS.md "$H/Full Progress.md"; do
     [ ! -f "$f" ] || sed -i -E "s#C:/Users/[^/]+/\.codex/visualizations/[0-9/]+/[0-9a-f-]+/#local-recordings/#g" "$f"
   done

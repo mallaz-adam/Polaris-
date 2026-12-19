@@ -4,21 +4,24 @@ import { readNativeSelection, readNativeText, restoreNativeSelection, seedNative
 import { findWritingScrollport } from './writingViewport';
 import { CaretDiagnostic } from './CaretDiagnostic';
 import { LiveEmber } from './LiveEmber';
+import { useTypewriterFlow } from './useTypewriterFlow';
 import type { ManuscriptLibrary } from '../library/ManuscriptLibrary';
 import { useNativeWritingSound } from './sound/WritingSound';
 
-export function ManuscriptEditor({ draft, library, showEmber, diagnostic, spellCheck }: {
+export function ManuscriptEditor({ draft, library, showEmber, diagnostic, spellCheck, flow }: {
   draft: ManuscriptDraft;
   library?: ManuscriptLibrary;
   showEmber: boolean;
   diagnostic: boolean;
   spellCheck: boolean;
+  flow: boolean;
 }) {
   const root = useRef<HTMLElement>(null);
   const title = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
   useNativeWritingSound(root);
+  useTypewriterFlow(root, composing, flow);
 
   useLayoutEffect(() => {
     if (!title.current || !body.current) return;

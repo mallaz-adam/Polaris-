@@ -285,6 +285,9 @@
   padding-block-end: clamp(71px, 14vh, 165px);
 }
 
+/* Room below the last line, so it too can rest near the middle. */
+.writing-room[data-flow] .room-manuscript { padding-block-end: 56cqh; }
+
 .manuscript-field {
   position: relative;
   display: block;

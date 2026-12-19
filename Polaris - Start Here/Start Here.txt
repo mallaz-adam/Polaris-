@@ -60,12 +60,17 @@ Living Canvas\artworks and choose a scene folder to see its JPEG
 and motion notes. The scene manifest, motion brief and artwork
 source notes are alongside the artwork folders.
 
-Autumn Reverie, Valley of Water and Silent Winter are approved. The
-fourth scene, Eternal Night, is ready for review. Click the North
-Star, open Living canvas, pick a painting and choose Still or Living.
-All four work in Parchment and Midnight. Open the Autumn Reverie Review folder.
-Files 4 and 5 there show the refined version (Phase 07.5b).
-Files 1 to 3 show the earlier one, for comparison.
+To write beside a painting, open Appearance, choose Atmosphere and
+pick one of the five. It appears in Midnight and Parchment, and
+Polaris remembers it. The review folders show each scene.
+Files 4 and 5 in Autumn Reverie Review show the refined version.
 The Valley of Water Review folder shows the second scene.
 The Silent Winter Review folder shows the third scene.
 The Eternal Night Review folder shows the fourth scene.
+The Forgotten City Review folder shows the fifth scene.
+
+TYPEWRITER FLOW
+
+Open Appearance, choose Instrument and tick Typewriter Flow. The line
+you are writing then stays near the middle of the window. Scroll
+whenever you like: the page waits until you type again.
