@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { key, bodyText } = require('./writing-instrument.cjs');
+const { key, bodyText, verifyNativeClipboard } = require('./writing-instrument.cjs');
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -103,6 +103,28 @@ async function verifyFlow(window) {
   at = await run('await still(); return place();');
   assert.ok(at > .33 && at < .56, `Writing returned to ${at}`);
 
+  // Dragging the scrollbar wins as well, from the middle of a glide, until the next word.
+  const mouse = (type, y, buttons) => send('Input.dispatchMouseEvent', { type, x: bar.x, y, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: type === 'mouseMoved' ? 0 : 1 });
+  await type('\n\n\n', 5);
+  const bar = await run(`const r = port.getBoundingClientRect(), width = port.offsetWidth - port.clientWidth; // Its arrows are as tall as it is wide
+    const track = port.clientHeight - 2 * width, middle = (port.scrollTop + port.clientHeight / 2) / port.scrollHeight;
+    return { x: r.right - width / 2, y: r.top + width + track * middle, width, top: port.scrollTop };`);
+  assert.ok(bar.width > 4, 'The scrollbar takes real space');
+  await mouse('mouseMoved', bar.y, 0);
+  await mouse('mousePressed', bar.y, 1);
+  for (let step = 1; step <= 10; step++) { await mouse('mouseMoved', bar.y - step * 6, 1); await delay(16); }
+  const dragged = await run('await still(); return port.scrollTop;');
+  assert.ok(dragged < bar.top - 20, `Dragged from ${bar.top} to ${dragged}`);
+  await delay(400);
+  assert.equal(await run('return port.scrollTop;'), dragged, 'The page moved while the scrollbar was held');
+  await mouse('mouseReleased', bar.y - 60, 0);
+  await delay(400);
+  assert.equal(await run('await still(); return port.scrollTop;'), dragged, 'The page pulled back after the scrollbar');
+  await run('body.focus(); end();');
+  await type('onward');
+  at = await run('await still(); return place();');
+  assert.ok(at > .33 && at < .56, `After the scrollbar, writing returned to ${at}`);
+
   // Arrow keys and selection stay native, and a visible caret does not drag the page along.
   const top = await run('return port.scrollTop;');
   await key(contents, 'ArrowUp'); await key(contents, 'ArrowUp'); await key(contents, 'ArrowDown');
@@ -132,6 +154,16 @@ async function verifyFlow(window) {
   assert.equal(await run('return port.scrollTop;'), composing, 'The page moved during composition');
   await send('Input.insertText', { text: '日本' });
   assert.ok((await bodyText(contents)).includes('كتبت هذه الكلمات قبل النوم日本'));
+
+  // A real Ctrl+V through the Windows clipboard, which is put back afterwards.
+  if (process.env.POLARIS_NATIVE_CLIPBOARD === '1') {
+    const kept = await bodyText(contents);
+    await verifyNativeClipboard(contents, passage);
+    at = await run('await still(); return place();');
+    assert.ok(at > .33 && at < .56, `After Ctrl+V the line rests at ${at}`);
+    await key(contents, 'a', 2);
+    await send('Input.insertText', { text: kept });
+  }
 
   // The same line stays in place through a resize, and interface panels do not move the words.
   await run('await still();');

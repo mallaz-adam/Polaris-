@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { EntranceExperience, type OpeningRun } from './entrance/EntranceExperience';
 import { timings, useReducedMotion } from './entrance/playback';
 import { IdentityStudio } from './studio/IdentityStudio';
@@ -66,9 +66,11 @@ export function App({ library }: { library: ManuscriptLibrary }) {
   const [spellCheck, changeSpellCheck] = useState(library.preferences.spellCheck);
 
   const [flow, changeFlow] = useState(library.preferences.flow);
-  const [canvas, changeCanvas] = useState(library.preferences.canvas);
+  const { canvas } = draft; // Each manuscript keeps its own painting
+  const [, repaint] = useReducer((count: number) => count + 1, 0);
   // Nothing is loaded until a painting is chosen. Afterwards it stays mounted, so it can fade away.
-  const [painted, setPainted] = useState(canvas.mode !== 'off');
+  const painted = useRef(false);
+  if (canvas.mode !== 'off') painted.current = true;
 
   function setFlow(enabled: boolean) {
     changeFlow(enabled);
@@ -76,9 +78,10 @@ export function App({ library }: { library: ManuscriptLibrary }) {
   }
 
   function setCanvas(value: CanvasPreference) {
-    changeCanvas(value);
-    if (value.mode !== 'off') setPainted(true);
+    draft.canvas = value;
+    repaint();
     library.remember({ canvas: value });
+    library.touch(false);
   }
 
   function setSpellCheck(enabled: boolean) {
@@ -90,7 +93,7 @@ export function App({ library }: { library: ManuscriptLibrary }) {
     function saveOnShortcut(event: KeyboardEvent) {
       if (event.code !== 'KeyS' || !event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return;
       event.preventDefault();
-      if (!event.repeat && !event.isComposing) void library.save();
+      if (!event.repeat && !event.isComposing) void library.confirm();
     }
     document.addEventListener('keydown', saveOnShortcut);
     return () => document.removeEventListener('keydown', saveOnShortcut);
@@ -116,7 +119,7 @@ export function App({ library }: { library: ManuscriptLibrary }) {
 
   return (
     <main className="writing-preview">
-      <EntranceExperience run={launch} backdrop={painted && <LivingCanvas settings={{ ...initialCanvas, ...canvas }} sample={draft.id} />}>
+      <EntranceExperience run={launch} backdrop={painted.current && <LivingCanvas settings={{ ...initialCanvas, ...canvas }} sample={draft.id} />}>
         <WritingRoom key={draft.id} draft={draft} library={library} spellCheck={spellCheck} onSpellCheckChange={setSpellCheck}
           flow={flow} onFlowChange={setFlow} canvas={{ value: canvas, change: setCanvas }}
           onReview={reviewEnabled ? openReview : undefined} />

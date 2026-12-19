@@ -8,6 +8,9 @@ export const paintings = ['autumn', 'valley', 'winter', 'night', 'city'] as cons
 export const canvasModes = ['off', 'still', 'living'] as const;
 export type CanvasPreference = { scene: typeof paintings[number]; mode: typeof canvasModes[number] };
 
+export const archiveOrders = ['updatedAt', 'createdAt'] as const;
+export type ArchiveOrder = typeof archiveOrders[number];
+
 export type Preferences = {
   lastManuscript: string | null;
   typography: Typography;
@@ -15,6 +18,7 @@ export type Preferences = {
   spellCheck: boolean;
   flow: boolean; // Typewriter Flow
   canvas: CanvasPreference;
+  archiveOrder: ArchiveOrder;
   cursor: CursorSettings;
   sound: SoundSettings;
 };
@@ -40,21 +44,26 @@ export function readAtmosphere(value: unknown, fallback: Atmosphere = 'midnight'
   return atmospheres.find((id) => id === value) ?? fallback;
 }
 
+export function readCanvas(value: unknown, fallback: CanvasPreference = { scene: 'autumn', mode: 'off' }): CanvasPreference {
+  const { scene, mode } = fields(value);
+  return {
+    scene: paintings.find((id) => id === scene) ?? fallback.scene,
+    mode: canvasModes.find((id) => id === mode) ?? fallback.mode,
+  };
+}
+
 export function readPreferences(value: unknown): Preferences {
   const stored = fields(value);
   const cursor = fields(stored.cursor);
   const sound = fields(stored.sound);
-  const canvas = fields(stored.canvas);
   return {
     lastManuscript: typeof stored.lastManuscript === 'string' ? stored.lastManuscript : null,
     typography: readTypography(stored.typography),
     atmosphere: readAtmosphere(stored.atmosphere),
     spellCheck: stored.spellCheck === true,
     flow: stored.flow === true,
-    canvas: {
-      scene: paintings.find((id) => id === canvas.scene) ?? 'autumn',
-      mode: canvasModes.find((id) => id === canvas.mode) ?? 'off',
-    },
+    canvas: readCanvas(stored.canvas),
+    archiveOrder: archiveOrders.find((id) => id === stored.archiveOrder) ?? 'updatedAt',
     cursor: { native: cursor.native === true, light: within(cursor.light, 0, 50, defaultCursor.light) },
     sound: {
       enabled: sound.enabled === true,

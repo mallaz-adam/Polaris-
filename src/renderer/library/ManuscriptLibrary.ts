@@ -1,6 +1,6 @@
-import type { ManuscriptRecord, PolarisBridge } from '../../shared/library-types.cjs';
+import type { ExportFormat, ManuscriptRecord, PolarisBridge } from '../../shared/library-types.cjs';
 import { createDraft, type ManuscriptDraft, type TextSelection } from '../writing/draft';
-import { readAtmosphere, readPreferences, readTypography, type Preferences } from './preferences';
+import { readAtmosphere, readCanvas, readPreferences, readTypography, type CanvasPreference, type Preferences } from './preferences';
 
 declare global {
   interface Window {
@@ -8,7 +8,10 @@ declare global {
   }
 }
 
-export type SaveState = { kind: 'blank' | 'pending' | 'saved' | 'failed'; savedAt?: number };
+/** The open page, as the library sees it. */
+export type EditorLink = { collect(closing: boolean): void; retitle(title: string): void };
+/** `confirmed` marks a save the writer asked for. */
+export type SaveState = { kind: 'blank' | 'pending' | 'saved' | 'failed'; savedAt?: number; confirmed?: number };
 
 const pause = 800;
 const longestWait = 3000;
@@ -24,7 +27,7 @@ function readSelection(value: unknown): TextSelection | undefined {
   return Number.isInteger(anchor) && Number.isInteger(focus) ? { anchor: anchor!, focus: focus! } : undefined;
 }
 
-function draftFrom(record: ManuscriptRecord): ManuscriptDraft {
+function draftFrom(record: ManuscriptRecord, canvas: CanvasPreference): ManuscriptDraft {
   const selections = (record.selections ?? {}) as Record<string, unknown>;
   const title = readSelection(selections.title);
   const body = readSelection(selections.body);
@@ -32,6 +35,7 @@ function draftFrom(record: ManuscriptRecord): ManuscriptDraft {
     ...createDraft(record.id, record.title, record.body),
     typography: readTypography(record.typography),
     atmosphere: readAtmosphere(record.atmosphere),
+    canvas: readCanvas(record.canvas, canvas), // Files from before Phase 08.2 hold no painting
     field: record.field === 'title' ? 'title' : 'body',
     selections: { title: title ?? { anchor: 0, focus: 0 }, body: body ?? { anchor: 0, focus: 0 } },
     scrollTop: typeof record.scrollTop === 'number' && Number.isFinite(record.scrollTop) ? record.scrollTop : 0,
@@ -47,7 +51,7 @@ export class ManuscriptLibrary {
   private current: ManuscriptDraft;
   private state: SaveState;
   private readonly subscribers = new Set<() => void>();
-  private collect?: (closing: boolean) => void;
+  private editor?: EditorLink;
   private edits = 0;
   private switching = false;
   private pauseTimer?: number;
@@ -56,7 +60,7 @@ export class ManuscriptLibrary {
 
   constructor(opened?: { manuscript: ManuscriptRecord | null; preferences: unknown }) {
     this.preferences = readPreferences(opened?.preferences);
-    this.current = opened?.manuscript ? draftFrom(opened.manuscript) : this.blank();
+    this.current = opened?.manuscript ? draftFrom(opened.manuscript, this.preferences.canvas) : this.blank();
     this.state = opened?.manuscript ? { kind: 'saved', savedAt: opened.manuscript.updatedAt } : { kind: 'blank' };
   }
 
@@ -77,13 +81,14 @@ export class ManuscriptLibrary {
       ...createDraft(crypto.randomUUID()),
       typography: { ...this.preferences.typography },
       atmosphere: this.preferences.atmosphere,
+      canvas: { ...this.preferences.canvas },
     };
   }
 
   /** The editor holds recent typing in the page. This lets a save collect it first. */
-  connect(collect: (closing: boolean) => void) {
-    this.collect = collect;
-    return () => { if (this.collect === collect) this.collect = undefined; };
+  connect(editor: EditorLink) {
+    this.editor = editor;
+    return () => { if (this.editor === editor) this.editor = undefined; };
   }
 
   /** Cheap enough for every keystroke. Saving waits for a pause, but not for long. */
@@ -103,14 +108,14 @@ export class ManuscriptLibrary {
   }
 
   private record(): ManuscriptRecord | null {
-    const { id, title, body, createdAt, updatedAt, typography, atmosphere, field, selections, scrollTop, stored } = this.current;
+    const { id, title, body, createdAt, updatedAt, typography, atmosphere, canvas, field, selections, scrollTop, stored } = this.current;
     if (!stored && !title.trim() && !body.trim()) return null;
-    return { version: 1, id, title, body, createdAt, updatedAt, typography, atmosphere, field, selections, scrollTop };
+    return { version: 1, id, title, body, createdAt, updatedAt, typography, atmosphere, canvas, field, selections, scrollTop };
   }
 
   save = async (closing = false): Promise<boolean> => {
     this.clearTimers();
-    this.collect?.(closing === true);
+    this.editor?.collect(closing === true);
     const draft = this.current;
     const edits = this.edits;
     const record = this.record();
@@ -137,9 +142,14 @@ export class ManuscriptLibrary {
     return true;
   };
 
+  /** Ctrl+S, the Save icon and Save now. The writer asked, so the room answers. */
+  confirm = async () => {
+    if (await this.save() && this.state.kind === 'saved') this.report({ ...this.state, confirmed: Date.now() });
+  };
+
   /** The window is closing. Returns false when the words could not be written. */
   close = () => {
-    this.collect?.(true);
+    this.editor?.collect(true);
     const record = this.record();
     try {
       if (record) this.preferences.lastManuscript = record.id;
@@ -160,7 +170,7 @@ export class ManuscriptLibrary {
 
   private replace(draft: ManuscriptDraft) {
     this.clearTimers();
-    this.collect = undefined;
+    this.editor = undefined;
     this.current = draft;
     this.report(draft.stored ? { kind: 'saved', savedAt: draft.updatedAt } : { kind: 'blank' });
   }
@@ -194,19 +204,33 @@ export class ManuscriptLibrary {
 
   async reopen(id: string) {
     if (id === this.current.id) return true;
-    return this.leave(async () => draftFrom(await desktop().readManuscript(id)));
+    return this.leave(async () => draftFrom(await desktop().readManuscript(id), this.preferences.canvas));
   }
 
-  async list() {
-    await this.save();
-    return desktop().listManuscripts();
+  async list(query = '') {
+    if (this.state.kind !== 'saved') await this.save();
+    return desktop().listManuscripts(query);
   }
 
+  async rename(id: string, title: string) {
+    if (id !== this.current.id) {
+      const record = await desktop().readManuscript(id);
+      if (record.title !== title) await desktop().saveManuscript({ ...record, title, updatedAt: Date.now() });
+      return true;
+    }
+    this.editor?.collect(false);
+    if (this.current.title === title) return true;
+    this.editor?.retitle(title);
+    this.touch();
+    return this.save();
+  }
+
+  /** Sets a manuscript aside. Its latest words are stored first, so a restored one is complete. */
   async discard(id: string) {
     const open = id === this.current.id;
-    if (open) this.clearTimers();
+    if (open && !await this.save(true)) return false;
     try {
-      await desktop().trashManuscript(id);
+      await desktop().deleteManuscript(id);
     } catch (error) {
       // Cancelling an earlier save must not leave the open words unwritten.
       if (open) this.touch(false);
@@ -216,10 +240,19 @@ export class ManuscriptLibrary {
       this.remember({ lastManuscript: null });
       this.replace(this.blank());
     }
+    return true;
   }
 
-  async exportText() {
-    this.collect?.(false);
-    return desktop().exportText(this.current.title, this.current.body);
+  restore(id: string) {
+    return desktop().restoreManuscript(id);
+  }
+
+  trash(id: string) {
+    return desktop().trashManuscript(id);
+  }
+
+  async export(format: ExportFormat) {
+    this.editor?.collect(false);
+    return desktop().exportManuscript(this.current.title, this.current.body, format);
   }
 }

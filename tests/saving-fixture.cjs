@@ -45,6 +45,15 @@ app.once('browser-window-created', (_event, window) => {
     if (await page(`return document.querySelector('[data-tool="${tool}"]').ariaExpanded !== 'true'`)) await click(`[data-tool="${tool}"]`);
     await until(() => page(`return document.querySelector('.control-panel').dataset.anchor === '${tool}'`), `${tool} panel`);
   };
+  const button = (scope, name) => page(`[...document.querySelectorAll('${scope} button')].find((b) => b.textContent.startsWith('${name}')).click()`);
+  const rows = (count, label) => until(() => page(`return document.querySelectorAll('.archive li').length === ${count}`), label);
+  const press = async (key, modifiers = 0) => {
+    for (const type of ['keyDown', 'keyUp']) await contents.debugger.sendCommand('Input.dispatchKeyEvent', {
+      type, key, code: key.length === 1 ? `Key${key.toUpperCase()}` : key, modifiers,
+      windowsVirtualKeyCode: { Enter: 13, Escape: 27 }[key] ?? key.toUpperCase().charCodeAt(0), text: type === 'keyDown' && key === 'Enter' ? '\r' : undefined,
+    });
+  };
+  const painting = () => page("return document.querySelector('.painting-options [aria-pressed=true]')?.textContent");
   async function capture(name) {
     if (!process.env.POLARIS_CAPTURE_DIR) return;
     await pause(400);
@@ -100,6 +109,19 @@ app.once('browser-window-created', (_event, window) => {
     async archive() {
       assert.match(await text('body'), /مساء الخير x+$/);
       const first = files()[0].id;
+      // The crash kept the place as well as the words.
+      const { body: words, selections } = files()[0];
+      assert.deepEqual(selections.body, { anchor: words.length, focus: words.length });
+      await until(() => page(`return document.activeElement.dataset.manuscriptField === 'body' && getSelection().focusOffset === ${words.length}`), 'the caret back in its place');
+
+      // Ctrl+S answers quietly, and the answer moves nothing.
+      const layout = () => page("return JSON.stringify([...document.querySelectorAll('.manuscript-field, .room-toolbar')].map((e) => e.getBoundingClientRect()))");
+      const before = await layout();
+      await press('s', 2);
+      await until(() => page("return document.querySelector('.save-note').textContent === 'Saved'"), 'save note');
+      assert.equal(await layout(), before);
+      await capture('note');
+      await until(() => page("return document.querySelector('.save-note').textContent === ''"), 'save note gone');
 
       await openPanel('archive');
       await page("[...document.querySelectorAll('.archive button')].find((button) => button.textContent === 'New manuscript').click()");
@@ -107,6 +129,14 @@ app.once('browser-window-created', (_event, window) => {
       assert.equal(await page('return document.activeElement.dataset.manuscriptField'), 'title');
       assert.equal(await page("return document.querySelector('.writing-room').dataset.atmosphere"), 'forest');
       await contents.insertText('A second evening');
+      // This manuscript takes its own painting, typeface and atmosphere.
+      await openPanel('appearance');
+      await click('[data-section="atmosphere"]');
+      await click('.atmospheres button:nth-child(1)');
+      const paintings = await page("return Boolean(document.querySelector('.painting-options'))");
+      if (paintings) await button('.painting-options', 'Eternal Night');
+      await click('[data-section="typography"]');
+      await click('[data-preset="novelist"]');
       await openPanel('archive');
       await until(() => page("return document.querySelectorAll('.archive li').length === 2"), 'two archive entries');
       await capture('archive');
@@ -116,6 +146,50 @@ app.once('browser-window-created', (_event, window) => {
       await until(async () => await text('title') === 'La nuit', 'first manuscript reopened');
       const second = files().find(({ id }) => id !== first);
       assert.equal(second.title, 'A second evening');
+      const look = ({ atmosphere, typography, canvas }) => [atmosphere, typography.preset, canvas.mode];
+      assert.deepEqual(look(second), ['midnight', 'novelist', paintings ? 'living' : 'off']);
+      assert.equal(await page("return document.querySelector('.writing-room').dataset.atmosphere"), 'forest');
+      assert.equal(await page("return document.querySelector('.writing-room').dataset.typography"), 'manuscript');
+      await openPanel('appearance');
+      await click('[data-section="atmosphere"]');
+      if (paintings) assert.equal(await painting(), 'No painting');
+
+      // Search reads the text itself. Escape clears it and leaves the panel open.
+      await openPanel('archive');
+      await rows(2, 'archive before search');
+      await page("document.querySelector('[data-archive=search]').focus()");
+      await contents.insertText('BEFORE closing');
+      await rows(1, 'search result');
+      assert.equal(await page("return document.querySelector('.archive-open span').textContent"), 'La nuit');
+      await capture('search');
+      await press('Escape');
+      await rows(2, 'search cleared');
+      assert.equal(await page("return document.querySelector('.control-panel').dataset.open"), 'true');
+
+      // The first was created first; the second changed last, until the first is renamed.
+      const names = () => page("return [...document.querySelectorAll('.archive-open span')].map((e) => e.textContent)");
+      await button('.archive-order', 'Created');
+      assert.deepEqual(await names(), ['A second evening', 'La nuit']);
+      const rename = async (selector, title) => {
+        await page(`document.querySelector('${selector} .archive-rename').focus()`);
+        await click(`${selector} .archive-rename`);
+        await until(() => page("return document.activeElement.name === 'title'"), 'rename field');
+        await capture('rename');
+        await contents.insertText(title);
+        await press('Enter');
+        await until(async () => (await names()).includes(title), `renamed ${title}`);
+      };
+      const others = files().find(({ id }) => id === second.id);
+      await rename('.archive li:not([data-current])', 'A third evening');
+      const renamed = files().find(({ id }) => id === second.id);
+      assert.deepEqual({ ...renamed, title: '', updatedAt: 0 }, { ...others, title: '', updatedAt: 0 });
+      await button('.archive-order', 'Last changed');
+      assert.deepEqual(await names(), ['A third evening', 'La nuit']);
+      await rename('.archive li[data-current]', 'La nuit claire');
+      assert.equal(await text('title'), 'La nuit claire');
+      assert.equal(await text('body'), words);
+      assert.deepEqual(await names(), ['La nuit claire', 'A third evening']);
+      await rename('.archive li[data-current]', 'La nuit');
       const trashed = [];
       shell.trashItem = async (path) => { trashed.push(path); fs.rmSync(path); };
       await openPanel('archive');
@@ -126,21 +200,68 @@ app.once('browser-window-created', (_event, window) => {
       assert.deepEqual(trashed, []);
       await capture('confirm');
       await click('.archive-confirm button:last-child');
-      await until(() => page("return document.querySelectorAll('.archive li').length === 1"), 'deleted entry');
-      assert.deepEqual(trashed, [join(folder, `${second.id}.json`)]);
+      await rows(1, 'deleted entry');
+      assert.deepEqual(trashed, []);
+      assert.equal(files().length, 1);
       assert.equal(await page("return document.querySelector('.control-panel').dataset.open"), 'true');
+
+      // Deleting is reversible, and the restored file is the same one.
+      await click('.archive-aside');
+      await rows(1, 'recently deleted');
+      await capture('deleted');
+      await click('.archive-restore');
+      await rows(0, 'restored');
+      assert.deepEqual(files().find(({ id }) => id === second.id), renamed);
+      await button('.archive', 'Back to Archive');
+      await rows(2, 'archive after restoring');
+
+      // Deleting the open manuscript keeps its very last words.
+      await page("document.querySelector('.archive li:not([data-current]) .archive-open').click()");
+      await until(async () => await text('title') === 'A third evening', 'second reopened');
+      assert.equal(await page("return document.querySelector('.writing-room').dataset.typography"), 'novelist');
+      await openPanel('appearance');
+      await click('[data-section="atmosphere"]');
+      if (paintings) assert.equal(await painting(), 'Eternal Night');
+      await openPanel('archive');
+      await rows(2, 'archive with second open');
+      await focusEnd('body');
+      await contents.insertText('Unsaved last words');
+      await openPanel('archive');
+      await click('.archive li[data-current] .archive-delete');
+      await click('.archive-confirm button:last-child');
+      await until(async () => await text('title') === '', 'blank page after deleting');
+      const aside = join(folder, 'Deleted', `${second.id}.json`);
+      assert.equal(JSON.parse(fs.readFileSync(aside, 'utf8')).body, 'Unsaved last words');
+
+      // Only from Recently deleted can it leave for the Recycle Bin.
+      await openPanel('archive');
+      await rows(1, 'one left');
+      await click('.archive-aside');
+      await click('.archive-delete');
+      await click('.archive-confirm button:last-child');
+      await rows(0, 'emptied');
+      assert.deepEqual(trashed, [aside]);
+      await button('.archive', 'Back to Archive');
+      await rows(1, 'first remains');
+      await page("document.querySelector('.archive-open').click()");
+      await until(async () => await text('title') === 'La nuit', 'first reopened');
 
       const exported = join(profile, 'export.txt');
       let suggested;
       dialog.showSaveDialog = async (_window, options) => { suggested = options.defaultPath; return { canceled: false, filePath: exported }; };
       await openPanel('save');
       await capture('save');
-      await click('.library-actions button:last-child');
+      await click('[data-export=txt]');
       await until(() => fs.existsSync(exported) && fs.readFileSync(exported, 'utf8').startsWith('La nuit\n\nLast words'), 'export');
       assert.equal(suggested, 'La nuit.txt');
+      const marked = join(profile, 'export.md');
+      dialog.showSaveDialog = async (_window, options) => { suggested = options.defaultPath; return { canceled: false, filePath: marked }; };
+      await click('[data-export=md]');
+      await until(() => fs.existsSync(marked) && fs.readFileSync(marked, 'utf8').startsWith('# La nuit\n\nLast words'), 'Markdown export');
+      assert.equal(suggested, 'La nuit.md');
 
       // A disk that refuses writes must be visible, and must hold the window open.
-      const rename = fs.renameSync;
+      const renameSync = fs.renameSync;
       fs.renameSync = () => { throw Object.assign(new Error('no space'), { code: 'ENOSPC' }); };
       await focusEnd('body');
       await contents.insertText(' After the disk returned.');
@@ -151,7 +272,7 @@ app.once('browser-window-created', (_event, window) => {
       window.close();
       await until(() => warned === 1, 'warning before closing');
       assert.equal(window.isDestroyed(), false);
-      fs.renameSync = rename;
+      fs.renameSync = renameSync;
       // The automatic retry recovers without another keystroke.
       await until(() => files()[0].body.includes('After the disk returned.'), 'automatic retry');
       await until(() => page("return !document.querySelector('.save-alert')"), 'notice cleared');

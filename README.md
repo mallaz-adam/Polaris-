@@ -14,7 +14,7 @@ Polaris is a desktop app for essays, stories, memories and philosophical reflect
 - **Typewriter Flow.** Optional. The line you are writing stays near the middle of the window, and scrolling by hand always wins.
 - **Writing Sound.** Three original, synthesized sound sets. Off by default.
 - **Solitude.** Press F11 to leave only the page.
-- **Automatic saving and the Archive.** Your words are saved as you write, and your last manuscript reopens where you left it.
+- **Automatic saving and the Archive.** Your words are saved as you write, and your last manuscript reopens where you left it. The Archive searches, sorts, renames and restores manuscripts, and you can export as text or Markdown.
 - **Private by design.** No account, server or cloud. Each manuscript is a plain JSON file on your computer.
 
 ![The Writing Room in Parchment](docs/parchment.png)

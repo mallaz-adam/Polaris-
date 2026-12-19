@@ -1,4 +1,4 @@
-import { closeSync, fsyncSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { mkdir, open, readdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -17,16 +17,21 @@ function parseManuscript(value: unknown): ManuscriptRecord {
       !Number.isFinite(value.createdAt) || !Number.isFinite(value.updatedAt)) {
     throw new Error('This is not a manuscript Polaris can read.');
   }
-  const { version, id, title, body, typography, atmosphere, field, selections, scrollTop } = value;
+  const { version, id, title, body, typography, atmosphere, canvas, field, selections, scrollTop } = value;
   return {
     version, id, title, body, createdAt: Number(value.createdAt), updatedAt: Number(value.updatedAt),
-    typography, atmosphere, field, selections, scrollTop,
+    typography, atmosphere, canvas, field, selections, scrollTop,
   };
 }
 
 // Antivirus and sync tools can briefly hold a file on Windows.
 function isBusy(error: unknown) {
   return isObject(error) && ['EPERM', 'EACCES', 'EBUSY'].includes(String(error.code));
+}
+
+/** Accents, vowel marks and capitals do not matter when searching. */
+function plain(text: string) {
+  return text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
 /**
@@ -37,10 +42,12 @@ export class Library {
   private sequence = 0;
   private readonly latest = new Map<string, number>();
   private readonly folder: string;
+  private readonly deleted: string;
   private readonly preferences: string;
 
   constructor(root: string) {
     this.folder = join(root, 'Manuscripts');
+    this.deleted = join(this.folder, 'Deleted');
     this.preferences = join(root, 'polaris-preferences.json');
     mkdirSync(this.folder, { recursive: true });
     for (const directory of [this.folder, root]) {
@@ -50,9 +57,9 @@ export class Library {
     }
   }
 
-  private pathFor(id: unknown) {
+  private pathFor(id: unknown, folder = this.folder) {
     if (typeof id !== 'string' || !idPattern.test(id)) throw new Error('Unknown manuscript.');
-    return join(this.folder, `${id}.json`);
+    return join(folder, `${id}.json`);
   }
 
   private begin(path: string) {
@@ -117,8 +124,8 @@ export class Library {
     }
   }
 
-  async read(id: unknown) {
-    const record = parseManuscript(JSON.parse(await readFile(this.pathFor(id), 'utf8')));
+  async read(id: unknown, folder = this.folder) {
+    const record = parseManuscript(JSON.parse(await readFile(this.pathFor(id, folder), 'utf8')));
     if (record.id !== id) throw new Error('This manuscript file has a different identity.');
     return record;
   }
@@ -133,14 +140,20 @@ export class Library {
     this.writeNow(this.pathFor(record.id), record);
   }
 
-  async list(): Promise<ArchiveListing> {
-    const ids = (await readdir(this.folder)).filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -5));
+  private async scan(folder: string, query: string) {
+    const names = await readdir(folder).catch((error: unknown) => {
+      if (folder === this.deleted && isObject(error) && error.code === 'ENOENT') return [];
+      throw error;
+    });
+    const sought = plain(query.trim());
     const entries: ArchiveEntry[] = [];
     let unreadable = 0;
-    for (const id of ids) {
+    for (const name of names.filter((file) => file.endsWith('.json'))) {
+      const id = name.slice(0, -5);
       try {
-        const { title, body, updatedAt } = await this.read(id);
-        entries.push({ id, title: title.trim().slice(0, 160), excerpt: body.trim().slice(0, 160), updatedAt });
+        const { title, body, createdAt, updatedAt } = await this.read(id, folder);
+        if (sought && !plain(`${title}\n${body}`).includes(sought)) continue;
+        entries.push({ id, title: title.trim().slice(0, 160), excerpt: body.trim().slice(0, 160), createdAt, updatedAt });
       } catch {
         // Leave the file alone. It may still be repairable by hand.
         unreadable++;
@@ -148,6 +161,13 @@ export class Library {
     }
     entries.sort((a, b) => b.updatedAt - a.updatedAt);
     return { entries, unreadable };
+  }
+
+  async list(query: unknown = ''): Promise<ArchiveListing> {
+    const sought = typeof query === 'string' ? query : '';
+    const { entries, unreadable } = await this.scan(this.folder, sought);
+    const deleted = await this.scan(this.deleted, sought);
+    return { entries, deleted: deleted.entries, unreadable: unreadable + deleted.unreadable };
   }
 
   /** Reopens the last manuscript, or the most recent readable one. */
@@ -163,11 +183,35 @@ export class Library {
     return { manuscript, preferences };
   }
 
-  /** Cancels any save still in flight, so a deleted manuscript cannot return. */
-  release(id: unknown) {
+  private async move(from: string, to: string) {
+    for (let attempt = 1; ; attempt++) {
+      // Checked together with the rename, so neither copy can replace the other.
+      if (existsSync(to)) throw new Error('A manuscript with this identity is already there.');
+      try {
+        renameSync(from, to);
+        return;
+      } catch (error) {
+        if (!isBusy(error) || attempt === attempts) throw error;
+        await delay(30 * attempt);
+      }
+    }
+  }
+
+  /** Sets a manuscript aside, whole. Cancels any save still in flight, so it cannot return by itself. */
+  async discard(id: unknown) {
     const path = this.pathFor(id);
     this.begin(path);
-    return path;
+    await mkdir(this.deleted, { recursive: true });
+    await this.move(path, this.pathFor(id, this.deleted));
+  }
+
+  async restore(id: unknown) {
+    await this.move(this.pathFor(id, this.deleted), this.pathFor(id));
+  }
+
+  /** Only a manuscript that was already set aside can leave Polaris. */
+  deletedPath(id: unknown) {
+    return this.pathFor(id, this.deleted);
   }
 
   private async readPreferences(): Promise<StoredPreferences> {

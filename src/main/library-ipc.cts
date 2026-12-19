@@ -7,15 +7,24 @@ function fileName(title: string) {
   return !safe || /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(safe) ? 'Untitled' : safe;
 }
 
+/** Markdown joins single line breaks, so each one inside a paragraph becomes a hard break. */
+function toMarkdown(title: string, body: string) {
+  const heading = title.replace(/\s+/g, ' ').trim();
+  const text = body.replace(/([^\n])\n(?=[^\n])/g, '$1  \n');
+  return heading ? `# ${heading}\n\n${text}` : text;
+}
+
 export function registerLibrary() {
   const library = new Library(app.getPath('userData'));
 
   ipcMain.handle('polaris:open-library', () => library.open());
-  ipcMain.handle('polaris:list-manuscripts', () => library.list());
+  ipcMain.handle('polaris:list-manuscripts', (_event, query: unknown) => library.list(query));
   ipcMain.handle('polaris:read-manuscript', (_event, id: unknown) => library.read(id));
   ipcMain.handle('polaris:save-manuscript', (_event, record: unknown) => library.save(record));
   ipcMain.handle('polaris:save-preferences', (_event, value: unknown) => library.savePreferences(value));
-  ipcMain.handle('polaris:trash-manuscript', (_event, id: unknown) => shell.trashItem(library.release(id)));
+  ipcMain.handle('polaris:delete-manuscript', (_event, id: unknown) => library.discard(id));
+  ipcMain.handle('polaris:restore-manuscript', (_event, id: unknown) => library.restore(id));
+  ipcMain.handle('polaris:trash-manuscript', (_event, id: unknown) => shell.trashItem(library.deletedPath(id)));
 
   ipcMain.on('polaris:save-before-close', (event, record: unknown, preferences: unknown) => {
     let saved = true;
@@ -33,16 +42,18 @@ export function registerLibrary() {
     event.returnValue = saved;
   });
 
-  ipcMain.handle('polaris:export-text', async (event, title: unknown, body: unknown) => {
+  ipcMain.handle('polaris:export-manuscript', async (event, title: unknown, body: unknown, format: unknown) => {
     const window = BrowserWindow.fromWebContents(event.sender);
     if (!window || typeof title !== 'string' || typeof body !== 'string') throw new Error('Nothing to export.');
+    const markdown = format === 'md';
     const { canceled, filePath } = await dialog.showSaveDialog(window, {
       title: 'Export manuscript',
-      defaultPath: `${fileName(title)}.txt`,
-      filters: [{ name: 'Text', extensions: ['txt'] }],
+      defaultPath: `${fileName(title)}.${markdown ? 'md' : 'txt'}`,
+      filters: [markdown ? { name: 'Markdown', extensions: ['md'] } : { name: 'Text', extensions: ['txt'] }],
     });
     if (canceled || !filePath) return false;
-    await writeFile(filePath, title.trim() ? `${title.trim()}\n\n${body}` : body, 'utf8');
+    const text = title.trim() ? `${title.trim()}\n\n${body}` : body;
+    await writeFile(filePath, markdown ? toMarkdown(title, body) : text, 'utf8');
     return true;
   });
 }

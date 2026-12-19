@@ -8,24 +8,31 @@ export type ManuscriptRecord = {
   updatedAt: number;
   typography?: unknown;
   atmosphere?: unknown;
+  canvas?: unknown;
   field?: unknown;
   selections?: unknown;
   scrollTop?: unknown;
 };
 
-export type ArchiveEntry = { id: string; title: string; excerpt: string; updatedAt: number };
-export type ArchiveListing = { entries: ArchiveEntry[]; unreadable: number };
+export type ArchiveEntry = { id: string; title: string; excerpt: string; createdAt: number; updatedAt: number };
+export type ArchiveListing = { entries: ArchiveEntry[]; deleted: ArchiveEntry[]; unreadable: number };
+export type ExportFormat = 'txt' | 'md';
 export type StoredPreferences = Record<string, unknown>;
 
 export type PolarisBridge = {
   onToggleSolitude(callback: () => void): () => void;
   openLibrary(): Promise<{ manuscript: ManuscriptRecord | null; preferences: StoredPreferences }>;
-  listManuscripts(): Promise<ArchiveListing>;
+  /** Lists every manuscript, or those whose title or text contains the query. */
+  listManuscripts(query: string): Promise<ArchiveListing>;
   readManuscript(id: string): Promise<ManuscriptRecord>;
   saveManuscript(record: ManuscriptRecord): Promise<void>;
   savePreferences(preferences: StoredPreferences): Promise<void>;
   /** Blocks until written. Only for the moment the window closes. */
   saveBeforeClose(record: ManuscriptRecord | null, preferences: StoredPreferences): boolean;
+  /** Sets a manuscript aside in Recently deleted. */
+  deleteManuscript(id: string): Promise<void>;
+  restoreManuscript(id: string): Promise<void>;
+  /** Moves a manuscript from Recently deleted to the Recycle Bin. */
   trashManuscript(id: string): Promise<void>;
-  exportText(title: string, body: string): Promise<boolean>;
+  exportManuscript(title: string, body: string, format: ExportFormat): Promise<boolean>;
 };

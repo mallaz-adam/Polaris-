@@ -93,14 +93,22 @@ export function ManuscriptEditor({ draft, library, showEmber, diagnostic, spellC
       if (scrollport) draft.scrollTop = scrollport.scrollTop;
     }
 
-    const disconnect = library?.connect((closing) => {
-      // Unfinished input-method text is stored only if this is the last chance.
-      if (composing.current && !closing) return;
-      if (closing) {
+    const disconnect = library?.connect({
+      collect(closing) {
+        // Unfinished input-method text is stored only if this is the last chance.
+        if (composing.current && !closing) return;
+        // The position goes with every save, so it also survives a crash.
         recordSelection();
         recordScroll();
-      }
-      flushText();
+        flushText();
+      },
+      retitle(value) {
+        draft.title = value;
+        draft.selections.title = { anchor: value.length, focus: value.length };
+        delete bookmarks.title;
+        seedNativeText(fields.title, value);
+        updatePlaceholder(fields.title);
+      },
     });
 
     seedNativeText(fields.title, draft.title);
@@ -116,15 +124,30 @@ export function ManuscriptEditor({ draft, library, showEmber, diagnostic, spellC
 
     const previousField = draft.field;
     const previousSelection = previousField ? draft.selections[previousField] : undefined;
-    if (previousField && previousSelection && !fields[previousField].closest('[inert]')) {
-      fields[previousField].focus({ preventScroll: true });
-      restoreNativeSelection(fields[previousField], previousSelection);
-    }
-    if (scrollport) scrollport.scrollTop = draft.scrollTop;
+    const previousScroll = draft.scrollTop;
+    const returnToPlace = () => {
+      if (previousField && previousSelection) {
+        fields[previousField].focus({ preventScroll: true });
+        restoreNativeSelection(fields[previousField], previousSelection);
+      }
+      if (scrollport) scrollport.scrollTop = previousScroll;
+    };
+    // The page cannot take focus during the entrance, so the writer's place waits for its end.
+    const waiting = fields.body.closest('[inert]');
+    const entranceEnds = new MutationObserver(() => {
+      if (waiting?.hasAttribute('inert')) return;
+      entranceEnds.disconnect();
+      if (document.activeElement === document.body) returnToPlace();
+    });
+    if (waiting) {
+      entranceEnds.observe(waiting, { attributeFilter: ['inert'] });
+      if (scrollport) scrollport.scrollTop = previousScroll;
+    } else returnToPlace();
     scrollport?.addEventListener('scroll', recordScroll, { passive: true });
     document.addEventListener('selectionchange', rememberBoundary);
 
     return () => {
+      entranceEnds.disconnect();
       recordSelection();
       flushText();
       recordScroll();

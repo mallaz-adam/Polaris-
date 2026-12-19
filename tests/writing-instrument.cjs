@@ -73,7 +73,7 @@ function bodyText(contents) {
   return runInRoom(contents, 'return text(body);');
 }
 
-async function verifyNativeClipboard(contents) {
+async function verifyNativeClipboard(contents, finale) {
   if (process.env.POLARIS_NATIVE_CLIPBOARD !== '1') return;
   const original = await clipboard.read();
   const snapshot = await Promise.all(original.map(async (item) => new ClipboardItem(Object.fromEntries(
@@ -99,6 +99,11 @@ async function verifyNativeClipboard(contents) {
     assert.equal(await bodyText(contents), '');
     await key(contents, 'v', 2);
     assert.equal(await bodyText(contents), sample);
+    if (finale) {
+      await clipboard.writeText(finale);
+      await key(contents, 'v', 2);
+      assert.equal(await bodyText(contents), sample + finale);
+    }
     console.log('Writing clipboard check passed: native copy, cut and multiline plain-text paste.');
   } finally {
     if (snapshot.length) await clipboard.write(snapshot);
@@ -313,4 +318,4 @@ async function verifyInstrument(window, capture) {
   assert.ok(scroll[0] > 0 && Math.abs(scroll[0] - scroll[1]) < 2);
 }
 
-module.exports = { verifyInstrument, runInRoom, key, replace, bodyText, checkLongDocument };
+module.exports = { verifyInstrument, verifyNativeClipboard, runInRoom, key, replace, bodyText, checkLongDocument };

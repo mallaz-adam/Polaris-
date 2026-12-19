@@ -716,6 +716,43 @@ Optional, under **Appearance > Instrument**. Off by default and remembered.
 - Largest step of a glide at 60 Hz: 2.7 px. The Ember did not move relative to its line.
 - At 94,592 units, typing measured 7.8 ms median and 14.6 ms p95.
 - The main desktop test has sometimes failed while leaving Solitude. It did so before this phase too and passed when rerun. The cause is unknown.
-- Not tested: a real touch screen, dragging the scrollbar, and displays above 60 Hz.
+- Not tested: a real touch screen and displays above 60 Hz. Scrollbar dragging was checked in Phase 08.2.
 
 `Polaris - Start Here/Typewriter Flow Review/Demonstration.mp4` (32 s, normal speed, no sound) shows wrapping, a new paragraph, scrolling back by hand and writing again.
+
+## Phase 08.2 · Reliable saving and a complete Archive (December 19, 2026)
+
+### Already worked, kept as it was
+
+Automatic saving, Ctrl+S, atomic writes, saving on close, text recovery after a crash, the failed-save warning with automatic retry, damaged files left untouched, typography and atmosphere per manuscript, creating and opening manuscripts, and text export.
+
+### Corrected
+
+- After a restart the caret did not return to its place, because the page cannot take focus during the entrance. It now returns when the entrance ends.
+- The caret position was stored only on closing or leaving the page. It now goes with every save, so it survives a crash too.
+- Deleting the open manuscript could lose words typed since the last save. They are now stored first.
+- The painting was one setting for all writing. Each manuscript now keeps its own. Older files take the last painting chosen until they are opened and saved.
+- Ctrl+S gave no visible answer. A small "Saved" now appears under the Save icon for 1.8 seconds and moves nothing. Pressing the Save icon also saves.
+
+### Added to the Archive
+
+- Search through titles and full texts. Capitals, accents and Arabic vowel marks do not matter.
+- Sorting by last change or creation. The choice is remembered.
+- Renaming, for open and closed manuscripts.
+- **Recently deleted**. Deleting moves the file to `Manuscripts\Deleted`, where it can be restored whole. Only from there can it go to the Windows Recycle Bin. Nothing empties it automatically.
+- Markdown export. The title becomes a heading and single line breaks are kept. Markdown symbols in the text are not escaped.
+- Another manuscript fades in over 240 ms, or appears at once with reduced motion.
+
+### Verification
+
+- All 20 tests passed in one run, two of them new.
+- With Typewriter Flow on: a real Ctrl+V through the Windows clipboard, and dragging the scrollbar during a glide. The page stays where it is dragged until the next word. Both use simulated input.
+- Set `POLARIS_NATIVE_CLIPBOARD=1` to include the clipboard check. It restores the previous clipboard.
+
+### Before Windows packaging
+
+- Choose a packager and add an app icon, installer and version. None exist yet.
+- Decide whether to sign the app. Unsigned installers trigger a Windows warning.
+- Decide whether the review tools ship. Packaged builds already start without them.
+- Keep the paintings out of any shared build until their rights are cleared, and choose a license.
+- There is no history of earlier versions of a manuscript and no automatic backup.

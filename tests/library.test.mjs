@@ -39,9 +39,38 @@ test('the newest of overlapping saves wins and no temporary files remain', () =>
 test('a save in flight cannot bring back a deleted manuscript', () => withLibrary(async (library, _root, folder) => {
   await library.save(record(first, 'old'));
   const pending = library.save(record(first, 'late'));
-  await rm(library.release(first));
+  await library.discard(first);
   await pending;
-  assert.deepEqual(await readdir(folder), []);
+  assert.deepEqual(await readdir(folder), ['Deleted']);
+}));
+
+test('a deleted manuscript is set aside whole and can be restored', () => withLibrary(async (library, root) => {
+  const whole = { ...record(first, 'kept words'), canvas: { scene: 'night', mode: 'still' }, scrollTop: 40 };
+  await library.save(whole);
+  await library.discard(first);
+  const { entries, deleted } = await new Library(root).list();
+  assert.deepEqual([entries.length, deleted.map(({ id }) => id)], [0, [first]]);
+  assert.equal((await library.open()).manuscript, null);
+  await library.restore(first);
+  assert.deepEqual(JSON.parse(JSON.stringify(await library.read(first))), whole);
+  // Neither copy may replace the other.
+  await library.discard(first);
+  await library.save(record(first, 'newer'));
+  await assert.rejects(library.restore(first));
+  await assert.rejects(library.discard(first));
+  assert.equal((await library.read(first)).body, 'newer');
+  assert.equal((await library.list()).deleted.length, 1);
+}));
+
+test('search reads whole texts and ignores capitals, accents and vowel marks', () => withLibrary(async (library) => {
+  await library.save({ ...record(first, `${'x '.repeat(400)}L’Été dernier`), createdAt: 7 });
+  await library.save(record(second, 'مَسَاء الخير'));
+  const find = async (query) => (await library.list(query)).entries.map(({ id }) => id);
+  assert.deepEqual(await find(' ete DERNIER '), [first]);
+  assert.deepEqual(await find('مساء'), [second]);
+  assert.deepEqual(await find('absent'), []);
+  assert.equal((await find('')).length, 2);
+  assert.equal((await library.list('dernier')).entries[0].createdAt, 7);
 }));
 
 test('damaged files are kept, reported and skipped', () => withLibrary(async (library, root, folder) => {
@@ -61,5 +90,6 @@ test('rejects identifiers and records that do not belong to the library', () => 
   await assert.rejects(library.read('../polaris-preferences'));
   await assert.rejects(library.save({ ...record(first, 'x'), id: '..\\..\\escape' }));
   await assert.rejects(library.save({ ...record(first, 'x'), version: 2 }));
-  assert.throws(() => library.release('C:/Windows/win.ini'));
+  assert.throws(() => library.deletedPath('C:/Windows/win.ini'));
+  for (const action of ['discard', 'restore']) await assert.rejects(library[action]('..\\..\\escape'));
 }));

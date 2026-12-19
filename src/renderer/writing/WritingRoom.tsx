@@ -10,7 +10,7 @@ import './interaction.css';
 import './writing-room.css';
 import './typography.css';
 import './atmospheres.css';
-import { ArchivePanel, SavePanel, useSaveState } from '../library/LibraryPanels';
+import { ArchivePanel, SaveNote, SavePanel, useSaveState } from '../library/LibraryPanels';
 import type { ManuscriptLibrary } from '../library/ManuscriptLibrary';
 import { CursorControls } from './EmberSettings';
 import { PaintingOptions, type CanvasChoice } from './canvas/LivingCanvas';
@@ -183,6 +183,7 @@ function RoomToolbar({ library, onReview, count, solitude, toggleSolitude, resto
             <span className="room-tooltip" aria-hidden="true">{tool.name}</span>
           </button>
         ))}
+        {library && <SaveNote library={library} hidden={active === 'save'} />}
         <ControlPanel id="room-tool-note" open={Boolean(active)} anchor={panel?.tool}>
           {current && <>
             {current.id === 'appearance' ? <AppearanceTabs keepEditorFocus={keepEditorFocus} panels={{

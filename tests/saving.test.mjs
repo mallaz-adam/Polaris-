@@ -23,7 +23,7 @@ function launch(profile, phase) {
 test('writing survives closing, a crash, switching manuscripts and a failed disk', async (context) => {
   const profile = await mkdtemp(join(tmpdir(), 'polaris-saving-'));
   const folder = join(profile, 'Manuscripts');
-  const stored = async () => Promise.all((await readdir(folder)).map(async (name) => JSON.parse(await readFile(join(folder, name), 'utf8'))));
+  const stored = async () => Promise.all((await readdir(folder)).filter((name) => name.endsWith('.json')).map(async (name) => JSON.parse(await readFile(join(folder, name), 'utf8'))));
   try {
     for (const phase of ['close', 'crash', 'archive']) {
       await context.test(phase, async () => {

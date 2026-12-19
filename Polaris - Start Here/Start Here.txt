@@ -33,10 +33,11 @@ WHAT WE BUILT
 
 YOUR WRITING
 
-Polaris saves as you write and reopens your last manuscript. Archive
-lists every manuscript, starts a new one and moves unwanted ones to
-the Recycle Bin. Save shows the last save and exports a text file.
-Ctrl+S saves at once. An amber dot on Save means the latest words are
+Polaris saves as you write and reopens your last manuscript where you
+left it. Archive searches, sorts, renames and opens your manuscripts.
+Deleted ones wait in Recently deleted until you restore them or move
+them to the Recycle Bin. Save stores your words and exports text or
+Markdown. Ctrl+S saves at once. An amber dot on Save means the latest words are
 not stored yet.
 
 Manuscripts live in %APPDATA%\Polaris\Manuscripts on this computer.

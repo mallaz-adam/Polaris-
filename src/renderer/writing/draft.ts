@@ -1,3 +1,5 @@
+import type { CanvasPreference } from '../library/preferences';
+
 export type ManuscriptField = 'title' | 'body';
 
 export const atmospheres = ['midnight', 'parchment', 'forest', 'sepia'] as const;
@@ -27,6 +29,7 @@ export type ManuscriptDraft = {
   body: string;
   typography: Typography;
   atmosphere: Atmosphere;
+  canvas: CanvasPreference;
   field: ManuscriptField | null;
   selections: Partial<Record<ManuscriptField, TextSelection>>;
   scrollTop: number;
@@ -40,6 +43,7 @@ export function createDraft(id: string, title = '', body = '', preset: Typograph
   const now = Date.now();
   return {
     id, title, body, typography: { preset, textSize: 100 }, atmosphere: 'midnight',
+    canvas: { scene: 'autumn', mode: 'off' },
     field: null, selections: {}, scrollTop: 0, modified: false,
     createdAt: now, updatedAt: now, stored: false,
   };

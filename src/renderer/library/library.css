@@ -1,3 +1,4 @@
+.control-panel[data-anchor='save'] { inline-size: min(262px, calc(100vw - 40px)); }
 .control-panel[data-anchor='archive'] { inline-size: min(320px, calc(100vw - 40px)); }
 
 .archive, .save-panel { display: grid; gap: 7px; min-inline-size: 0; outline: none; }
@@ -9,7 +10,7 @@
 .library-actions { margin-inline-start: -8px; }
 
 .archive ul {
-  max-block-size: max(88px, min(252px, calc(100dvh - 190px)));
+  max-block-size: max(88px, min(252px, calc(100dvh - 280px)));
   margin: 0 -6px;
   padding: 0;
   overflow: hidden auto;
@@ -40,12 +41,37 @@
 }
 
 .archive-open small { color: var(--secondary-ink); font-size: 11px; }
-.archive-delete { flex: none; inline-size: 34px; font-size: 17px; }
-.archive-delete:hover span { color: var(--primary-ink); }
+.archive-action { display: grid; flex: none; inline-size: 32px; place-items: center; color: var(--secondary-ink); font-size: 17px; }
+.archive-action:hover { color: var(--primary-ink); }
+.archive-action svg { inline-size: 14px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linejoin: round; }
+.archive-restore { flex: none; }
+.archive-aside { justify-self: start; margin-inline-start: -7px; }
+
+.archive-field {
+  min-inline-size: 0;
+  inline-size: 100%;
+  padding: 5px 1px;
+  border: 0;
+  border-block-end: 1px solid var(--rule);
+  border-radius: 0;
+  outline: none;
+  color: var(--primary-ink);
+  background: none;
+  font: 15px/1.35 'EB Garamond', 'Noto Naskh Arabic', serif;
+}
+.archive-field::placeholder { color: var(--secondary-ink); opacity: 1; }
+.archive-field:focus { border-color: var(--focus); }
+
+.archive-order { display: flex; margin-inline-start: -7px; }
+.archive-order .review-link[aria-pressed='true'] {
+  color: var(--primary-ink);
+  text-decoration: underline var(--antique-gold);
+  text-underline-offset: 4px;
+}
 .archive-confirm { flex: 1; padding-inline: 7px; }
 .archive-confirm span { margin-inline-end: auto; }
 
-:is(.archive-open, .archive-delete):focus-visible { outline: 1px solid var(--focus); outline-offset: -1px; }
+:is(.archive-open, .archive-action):focus-visible { outline: 1px solid var(--focus); outline-offset: -1px; }
 
 /* A failed save stays visible even while the toolbar recedes. */
 .save-alert {
@@ -58,3 +84,21 @@
   background: var(--amber);
 }
 .writing-room .room-toolbar .room-icon:has(.save-alert) { opacity: 1; }
+
+/* The answer to Ctrl+S. It takes no space, so nothing moves. */
+.save-note {
+  position: absolute;
+  inset-block-start: calc(100% + 2px);
+  inset-inline-end: 4px;
+  color: var(--secondary-ink);
+  font-size: 11px;
+  pointer-events: none;
+}
+.save-note[data-shown] { animation: arrives 240ms ease-out; }
+
+/* Another manuscript arrives softly instead of replacing the page in one frame. */
+.writing-preview .room-manuscript { animation: arrives 240ms ease-out; }
+@keyframes arrives { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .save-note[data-shown], .writing-preview .room-manuscript { animation: none; }
+}
