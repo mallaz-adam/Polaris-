@@ -1,11 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { MapleScene } from './MapleScene';
+import { NightScene } from './NightScene';
 import type { SceneMode } from './PaintedScene';
 import { ValleyScene } from './ValleyScene';
 import { WinterScene } from './WinterScene';
 import './living-canvas.css';
 
-const scenes = { autumn: { title: 'Autumn Reverie', Scene: MapleScene }, valley: { title: 'Valley of Water', Scene: ValleyScene }, winter: { title: 'Silent Winter', Scene: WinterScene } } as const;
+const scenes = {
+  autumn: { title: 'Autumn Reverie', Scene: MapleScene },
+  valley: { title: 'Valley of Water', Scene: ValleyScene },
+  winter: { title: 'Silent Winter', Scene: WinterScene },
+  night: { title: 'Eternal Night', Scene: NightScene },
+} as const;
 type SceneName = keyof typeof scenes;
 const names = Object.keys(scenes) as SceneName[];
 
@@ -21,7 +27,7 @@ export function LivingCanvas({ settings, sample }: { settings: CanvasSettings; s
 /** Decoration only: no pointer events, no focus and nothing for a screen reader. */
 function Painting({ name, settings, sample }: { name: SceneName; settings: CanvasSettings; sample: string }) {
   const host = useRef<HTMLDivElement>(null);
-  const scene = useRef<MapleScene | ValleyScene | WinterScene | null>(null);
+  const scene = useRef<InstanceType<typeof scenes[SceneName]['Scene']> | null>(null);
   const { mode, intensity, paused, releases } = settings;
 
   useEffect(() => {
@@ -62,8 +68,9 @@ export function CanvasControls({ settings, change }: { settings: CanvasSettings;
     </label>
     <button type="button" className="review-link" aria-pressed={paused} disabled={mode !== 'living'}
       onMouseDown={(event) => event.preventDefault()} onClick={() => change({ paused: !paused })}>Pause motion</button>
-    {scene === 'autumn' && <button type="button" className="review-link" disabled={mode !== 'living' || paused}
-      onMouseDown={(event) => event.preventDefault()} onClick={() => change({ releases: releases + 1 })}>Release a leaf</button>}
+    {/* It stays in place for every painting, so choosing one never moves the manuscript. */}
+    <button type="button" className="review-link" disabled={scene !== 'autumn' || mode !== 'living' || paused}
+      onMouseDown={(event) => event.preventDefault()} onClick={() => change({ releases: releases + 1 })}>Release a leaf</button>
     <span>For Parchment and Midnight</span>
   </div>;
 }

@@ -78,7 +78,7 @@ async function verifyLivingCanvas(window, other) {
   await run('await frame();');
 
   if (other) {
-    await (other === 'valley' ? verifyValley : verifyWinter)({ window, contents, run, choose, appearance, media });
+    await { valley: verifyValley, winter: verifyWinter, night: verifyNight }[other]({ window, contents, run, choose, appearance, media });
     await contents.debugger.sendCommand('Emulation.clearDeviceMetricsOverride');
     return;
   }
@@ -485,6 +485,132 @@ async function verifyWinter({ window, contents, run: inRoom, choose, appearance,
   assert.ok(cost.p95 < 8 && during.p95 <= without.p95 + 8, JSON.stringify([cost, without, during]));
   await choose('Autumn Reverie');
   await run(`await until(() => scene.inspect().shown); await until(() => [...wood.children].every((canvas) => !canvas.width));`);
+}
+
+/** The fourth painting: cloud, stars and water move. The moon, the ruin, the trees and the boat do not. */
+async function verifyNight({ window, contents, run: inRoom, choose, appearance, media }) {
+  const run = (source) => inRoom(`
+    const lake = document.querySelector('[data-scene="night"]');
+    const night = lake.scene;
+    const ready = (tone) => until(() => night.inspect().shown && night.inspect().tone === tone);
+    const read = (key) => night.sides.map((side) => side[key].getContext('2d').getImageData(0, 0, side[key].width, side[key].height).data);
+    ${source}
+  `);
+  await run('body.focus(); move(body, text(body).length); await frame();');
+  const without = await checkLongDocument(contents);
+  await choose('Living');
+  const written = await run('await until(() => scene.inspect().shown); return layout();');
+  await choose('Eternal Night');
+  assert.deepEqual(await run(`await ready('parchment'); return layout();`), written);
+  await appearance('atmosphere', '.atmospheres button:nth-child(1)');
+  await run(`await ready('midnight'); await until(() => [...host.children].every((canvas) => !canvas.width));`);
+
+  // Each side has its own canvases, so nothing is drawn beneath the manuscript at any size or scroll position.
+  const apart = (label) => run(`
+    const page = room.querySelector('.room-manuscript').getBoundingClientRect();
+    for (const canvas of lake.children) {
+      const box = canvas.getBoundingClientRect();
+      if (canvas.width && box.right > page.left - 20 && box.left < page.right + 20) throw new Error('${label}: the night reaches the manuscript');
+    }
+    return night.inspect().stars;
+  `);
+  for (const [width, height] of [[1600, 900], [900, 700], [560, 700], [1106, 900]]) {
+    await contents.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    await run(`await until(() => night.inspect().width === port.offsetWidth && night.inspect().height === port.clientHeight);`);
+    const seen = await apart(width);
+    // The review toolbar leaves little open sky here, so only a few stars show. They must never crowd.
+    if (width >= 1106) assert.ok(seen[0] + seen[1] > 0 && seen[0] + seen[1] < 60, JSON.stringify(seen));
+  }
+  await run(`
+    const tops = () => [...lake.children].map((canvas) => canvas.getBoundingClientRect().top).join();
+    const before = tops();
+    port.scrollTop = 200; await frame();
+    if (tops() !== before) throw new Error('The night scrolls with the words');
+  `);
+  await apart('scrolled');
+  await run('port.scrollTop = 0; await frame();');
+
+  // Every pixel that changes must belong to the open sky or to the water.
+  const moved = await run(`
+    read('canvas'); await new Promise((resolve) => setTimeout(resolve, 200)); // The first reading settles how translucent paint is rounded
+    const first = read('canvas'), lit = read('heavens');
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    const second = read('canvas'), later = read('heavens');
+    return night.sides.map(({ canvas, sky, waters }, side) => {
+      const kinds = new Uint8Array(canvas.width * canvas.height);
+      const mark = (part, kind) => part?.depth.forEach((depth, i) => { if (depth) kinds[part.y * canvas.width + i] = kind; });
+      mark(sky, 1);
+      for (const water of waters) mark(water, 2);
+      const counts = { still: 0, sky: 0, water: 0, stars: 0 };
+      for (let i = 0; i < kinds.length; i++) {
+        const at = i * 4;
+        if (lit[side][at + 3] !== later[side][at + 3]) counts.stars++;
+        if ([0, 1, 2, 3].some((n) => first[side][at + n] !== second[side][at + n])) counts[['still', 'sky', 'water'][kinds[i]]]++;
+      }
+      return counts;
+    });
+  `);
+  for (const side of moved) assert.ok(side.still === 0 && side.sky > 50 && side.water > 50, JSON.stringify(moved));
+  assert.ok(moved[0].stars + moved[1].stars > 0, JSON.stringify(moved));
+
+  // Beside a writer the night quiets but never stops.
+  await run('body.focus(); move(body, text(body).length); await frame();');
+  const original = await bodyText(contents);
+  const start = await run('return night.inspect();');
+  let typed = '';
+  for (const began = Date.now(); Date.now() - began < 4200;) {
+    await key(contents, 'a', 0, 'a');
+    typed += 'a';
+    await delay(70);
+  }
+  const quiet = await run('return night.inspect();');
+  assert.ok(quiet.activity < .5 && quiet.time > start.time + 1, JSON.stringify([start, quiet]));
+  assert.equal(await bodyText(contents), original + typed);
+
+  // Pause, Solitude and a hidden window hold it exactly, and nothing catches up afterwards.
+  const holds = async (label) => {
+    const held = await run('return night.inspect();');
+    await delay(300);
+    const later = await run('return night.inspect();');
+    assert.deepEqual([later.time, later.running, later.scheduled], [held.time, false, false], label);
+    return held.time;
+  };
+  for (const [off, on] of [['Pause motion', 'Pause motion'], ['Solitude', 'Live']]) {
+    await choose(off);
+    const at = await holds(off);
+    await choose(on);
+    await run(`await until(() => night.inspect().time > ${at});`);
+  }
+  const emulateFocus = (enabled) => contents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled });
+  await emulateFocus(false);
+  contents.backgroundThrottling = true;
+  window.hide();
+  await run('await until(() => document.hidden);');
+  const asleep = await holds('hidden');
+  window.show();
+  contents.backgroundThrottling = false;
+  await emulateFocus(true);
+  assert.ok(await run(`await until(() => night.inspect().time > ${asleep}); return night.inspect().time;`) - asleep < 1, 'The night hurried to make up hidden time');
+  await media('prefers-reduced-motion', 'reduce');
+  assert.deepEqual(await run('await frame(); const state = night.inspect(); return [state.shown, state.running, state.scheduled];'), [true, false, false]);
+  await media();
+  await choose('Still');
+  assert.deepEqual(await run('await until(() => !night.inspect().running && !night.inspect().scheduled); return night.inspect().shown;'), true);
+  await choose('Living');
+
+  const during = await checkLongDocument(contents);
+  const cost = await run(`
+    const render = night.render, work = [];
+    night.render = (band) => { const a = performance.now(); render.call(night, band); work.push(performance.now() - a); };
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    delete night.render;
+    work.sort((a, b) => a - b);
+    return { drawings: work.length, median: work[work.length >> 1], p95: work[Math.floor(work.length * .95)] };
+  `);
+  console.log(`Writing beside the night: pixels moved ${JSON.stringify(moved)}, ${cost.drawings / 2} drawings a second, median ${cost.median.toFixed(1)} ms and p95 ${cost.p95.toFixed(1)} ms; at 94,600 units median ${without.median} to ${during.median} ms and p95 ${without.p95} to ${during.p95} ms.`);
+  assert.ok(cost.p95 < 8 && during.p95 <= without.p95 + 8, JSON.stringify([cost, without, during]));
+  await choose('Autumn Reverie');
+  await run(`await until(() => scene.inspect().shown); await until(() => [...lake.children].every((canvas) => !canvas.width));`);
 }
 
 module.exports = { verifyLivingCanvas };

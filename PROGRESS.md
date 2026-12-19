@@ -586,3 +586,45 @@ Built on December 19, 2026 from `07-silent-winter` (`IMG_4983(1).jpeg`). It is r
 - The source is 920 x 921 px, so it looks soft in large windows. Below about 900 px there is no scene.
 - Battery use and displays above 60 Hz are still untested for all three scenes.
 - The painting's rights are unverified. Its derived layers are bundled in every build, so clear or remove them before distributing Polaris.
+
+**Approved.** On December 19, 2026 Silent Winter received artistic approval at commit d915e9a. Like the first two scenes, it stays private and review-only.
+
+## Phase 07.5e · Eternal Night
+
+Built on December 19, 2026 from `06-eternal-night` (`IMG_4982(1).jpeg`). It is review-only and awaits artistic review.
+
+### Scene
+
+- The ruined abbey stands in the left margin. The right margin opens on the moon, the lake and the sailing boat, which would otherwise lie beneath the words. Wider windows also show the castle.
+- Shadows settle into midnight blue. The painter's moonlight stays a muted gold, and the moon is the one clear light. Parchment becomes a pale blue-gray wash without stars.
+- **Clouds.** The painted cloud leans and gathers over minutes, with a slow change of light for depth. Neighboring strokes move together, so the brushwork holds.
+- **Stars.** The painting has none. A few small dabs were added in its open sky, away from the moon. Each brightens and dims on its own over many seconds and never goes out.
+- **Water.** Reflections slip sideways along their own row in the lake and the dark pool below it.
+- The moon, ruin, trees, boat, island and figures never move. The night quiets while the writer types, but never stops.
+
+### Structure
+
+- `NightScene.ts` extends the shared `PaintedScene.ts`. The three approved scenes were not changed. Layers come from `scripts/prepare-eternal-night.py`.
+- Sky, lake and pools take turns being drawn, which halved the work of each drawing.
+- With a fourth painting in the review toolbar, hiding **Release a leaf** moved the page by 22 px. The button now stays in place and is disabled for scenes without leaves.
+
+### Verification
+
+- All 16 tests have passed, but not in one run. Five failed in the single full run and passed when rerun:
+  - Valley, Winter and Night failed on the 22 px toolbar shift, now fixed. Night then needed one expectation in its new test corrected, about how many stars fit a short window.
+  - The opening animation and Ember checks each failed once and passed on the rerun. The cause was not found.
+- In 2.5 s, only sky and water pixels changed; none elsewhere did. The scene stayed clear of the manuscript at 1600, 1106, 900 and 560 px, and while scrolling.
+- Typing in 94,600 units measured 6 ms median without the scene and 5 ms with it, p95 13 and 11 ms.
+- One drawing took about 6 ms median and 9 ms p95 at 1280 px on a display scaled to 150%, 30 times a second. Valley of Water took 2.6 ms.
+- Visible, it uses about 31% of one processor core (15% page, 16% graphics). Hidden or paused, it draws nothing.
+
+### Review
+
+- `Polaris - Start Here/Eternal Night Review/`: `1 - Midnight.png` and `2 - Recording.mp4` (28 s, normal speed, no sound).
+
+### Limits
+
+- The source is 1000 x 750 px, so it looks soft in large windows. Below about 900 px there is no scene.
+- In short windows the top fade hides most of the sky, so only one or two stars show.
+- Battery use and displays above 60 Hz are still untested for all four scenes.
+- The painting's rights are unverified. Its derived layers are bundled in every build, so clear or remove them before distributing Polaris.
