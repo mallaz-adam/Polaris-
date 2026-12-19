@@ -549,3 +549,40 @@ Built on December 19, 2026 from `14-valley-of-water` (`IMG_4990(1).jpeg`). It is
 - At the default window size only the near end of the lake fits the left margin. Below about 900 px there is no scene.
 - The water runs all the time it is visible, so its battery cost matters more than Autumn's and is not yet measured. Neither are displays above 60 Hz.
 - The painting's rights are unverified. Its derived layers are bundled in every build, so clear or remove them before distributing Polaris.
+
+**Approved.** On December 19, 2026 Valley of Water received artistic approval at commit 13c02fb. Like Autumn Reverie, it stays private and review-only.
+
+## Phase 07.5d · Silent Winter
+
+Built on December 19, 2026 from `07-silent-winter` (`IMG_4983(1).jpeg`). It is review-only and awaits artistic review.
+
+### Scene
+
+- The snow-laden fir and bare trees stand in the left margin, the fence and old trees in the right. The manuscript covers the painting's empty path.
+- Shadows and snow lean toward muted blue and silver. The painter's ivory sky stays warm. Midnight is the principal version; Parchment becomes a pale silver wash.
+- **Snow at three depths.** Distant flakes are small, slow and faint, and pass behind the nearer trunks, the fir and the fence. Middle flakes hesitate and drift sideways. Near flakes are few, larger and blurred.
+- Every flake has its own size, speed, uneven shape and air, and is replaced by a new one when it lands. Nothing loops.
+- Snow quiets while the writer types, but never stops. Still and reduced motion show the painting without snow. Pause, Solitude and a hidden window hold every flake.
+- No mist was added. This painting has no distant mountains, and the snow already gives depth.
+
+### Structure
+
+- `WinterScene.ts` extends the shared `PaintedScene.ts`. The two approved scenes were not changed. Layers come from `scripts/prepare-silent-winter.py`.
+- `npm run review`, the North Star, then **Living canvas** now offers three paintings. Production defaults are unchanged.
+
+### Verification
+
+- All 15 tests passed. In the single full run the new winter suite failed on a mistake in its own check; corrected, it passed when rerun alone. The other 14 passed the first time.
+- The painting's pixels did not change while snow fell. The scene stayed clear of the manuscript at 1600, 1106, 900 and 560 px, and while scrolling.
+- Typing in 94,600 units measured 5 ms median without the scene and 6 ms with it, p95 13 and 11 ms. One drawing took about 1 ms, 29 times a second.
+- Visible snow uses about 33% of one processor core (13% page, 20% graphics), against 23% for Valley of Water. Hidden or paused, it draws nothing.
+
+### Review
+
+- `Polaris - Start Here/Silent Winter Review/`: `1 - Midnight.png` and `2 - Recording.mp4` (27 s, normal speed, no sound).
+
+### Limits
+
+- The source is 920 x 921 px, so it looks soft in large windows. Below about 900 px there is no scene.
+- Battery use and displays above 60 Hz are still untested for all three scenes.
+- The painting's rights are unverified. Its derived layers are bundled in every build, so clear or remove them before distributing Polaris.

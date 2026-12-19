@@ -10,7 +10,7 @@ app.setPath('userData', process.argv[2]);
 app.setPath('sessionData', process.argv[2]);
 // The long canvas checks run beyond the edge of the display, where Windows would otherwise stop drawing them.
 // The other checks measure exact window geometry, which needs a real display.
-const offstage = ['--canvas-check', '--valley-check'].some((flag) => process.argv.includes(flag));
+const offstage = ['--canvas-check', '--valley-check', '--winter-check'].some((flag) => process.argv.includes(flag));
 if (offstage) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
 function fail(error) {
@@ -84,8 +84,8 @@ async function verifyWindow(window) {
   if (process.argv.includes('--literary-check')) {
     return require('./literary-room.cjs').verifyLiteraryRoom(window);
   }
-  if (process.argv.includes('--canvas-check') || process.argv.includes('--valley-check')) {
-    return require('./living-canvas.cjs').verifyLivingCanvas(window, process.argv.includes('--valley-check'));
+  if (offstage) {
+    return require('./living-canvas.cjs').verifyLivingCanvas(window, ['valley', 'winter'].find((scene) => process.argv.includes(`--${scene}-check`)));
   }
   if (process.argv.includes('--ember-check')) {
     await require('./ember.cjs').verifyEmber(window);

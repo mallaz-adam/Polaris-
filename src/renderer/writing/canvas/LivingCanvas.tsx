@@ -2,9 +2,10 @@ import { useEffect, useRef } from 'react';
 import { MapleScene } from './MapleScene';
 import type { SceneMode } from './PaintedScene';
 import { ValleyScene } from './ValleyScene';
+import { WinterScene } from './WinterScene';
 import './living-canvas.css';
 
-const scenes = { autumn: { title: 'Autumn Reverie', Scene: MapleScene }, valley: { title: 'Valley of Water', Scene: ValleyScene } } as const;
+const scenes = { autumn: { title: 'Autumn Reverie', Scene: MapleScene }, valley: { title: 'Valley of Water', Scene: ValleyScene }, winter: { title: 'Silent Winter', Scene: WinterScene } } as const;
 type SceneName = keyof typeof scenes;
 const names = Object.keys(scenes) as SceneName[];
 
@@ -20,7 +21,7 @@ export function LivingCanvas({ settings, sample }: { settings: CanvasSettings; s
 /** Decoration only: no pointer events, no focus and nothing for a screen reader. */
 function Painting({ name, settings, sample }: { name: SceneName; settings: CanvasSettings; sample: string }) {
   const host = useRef<HTMLDivElement>(null);
-  const scene = useRef<MapleScene | ValleyScene | null>(null);
+  const scene = useRef<MapleScene | ValleyScene | WinterScene | null>(null);
   const { mode, intensity, paused, releases } = settings;
 
   useEffect(() => {

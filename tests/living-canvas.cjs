@@ -3,7 +3,7 @@ const { runInRoom, key, bodyText, checkLongDocument } = require('./writing-instr
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function verifyLivingCanvas(window, valley = false) {
+async function verifyLivingCanvas(window, other) {
   const contents = window.webContents;
   const run = (source) => runInRoom(contents, `
     const host = document.querySelector('.living-canvas');
@@ -77,8 +77,8 @@ async function verifyLivingCanvas(window, valley = false) {
   await contents.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width: 1106, height: 900, deviceScaleFactor: 1, mobile: false });
   await run('await frame();');
 
-  if (valley) {
-    await verifyValley({ contents, run, choose, appearance, media });
+  if (other) {
+    await (other === 'valley' ? verifyValley : verifyWinter)({ window, contents, run, choose, appearance, media });
     await contents.debugger.sendCommand('Emulation.clearDeviceMetricsOverride');
     return;
   }
@@ -364,6 +364,127 @@ async function verifyValley({ contents, run: inRoom, choose, appearance, media }
   await apart('Parchment');
   await choose('Autumn Reverie');
   await run(`await until(() => scene.inspect().shown); await until(() => [...valley.children].every((canvas) => !canvas.width));`);
+}
+
+/** The third painting: snow falls beside the words, and the painted wood stays still. */
+async function verifyWinter({ window, contents, run: inRoom, choose, appearance, media }) {
+  const run = (source) => inRoom(`
+    const wood = document.querySelector('[data-scene="winter"]');
+    const snow = wood.scene;
+    const ready = (tone) => until(() => snow.inspect().shown && snow.inspect().tone === tone);
+    const read = (key) => snow.sides.map((side) => side[key].width ? side[key].getContext('2d').getImageData(0, 0, side[key].width, side[key].height).data : []);
+    const flecks = () => read('snow').map((data) => { let n = 0; for (let i = 3; i < data.length; i += 4) n += data[i] > 8; return n; });
+    ${source}
+  `);
+  await run('body.focus(); move(body, text(body).length); await frame();');
+  const without = await checkLongDocument(contents);
+  await choose('Living');
+  const written = await run('await until(() => scene.inspect().shown); return layout();');
+  await choose('Silent Winter');
+  assert.deepEqual(await run(`await ready('parchment'); return layout();`), written);
+  await appearance('atmosphere', '.atmospheres button:nth-child(1)');
+  await run(`await ready('midnight'); await until(() => [...host.children].every((canvas) => !canvas.width));`);
+
+  // Each side has its own canvases, so no flake can cross the manuscript at any size or scroll position.
+  const apart = (label) => run(`
+    const page = room.querySelector('.room-manuscript').getBoundingClientRect();
+    for (const canvas of wood.children) {
+      const box = canvas.getBoundingClientRect();
+      if (canvas.width && box.right > page.left - 20 && box.left < page.right + 20) throw new Error('${label}: the winter reaches the manuscript');
+    }
+    return snow.inspect().flakes;
+  `);
+  for (const [width, height] of [[1600, 900], [900, 700], [560, 700], [1106, 900]]) {
+    await contents.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    await run(`await until(() => snow.inspect().width === port.offsetWidth && snow.inspect().height === port.clientHeight);`);
+    const falling = await apart(width);
+    if (width >= 1106) assert.ok(falling.every(([far, middle, near]) => far > middle && middle > near && near > 0 && far + middle + near < 400), JSON.stringify(falling));
+  }
+  await run(`
+    const before = [...wood.children].map((canvas) => canvas.getBoundingClientRect().top).join();
+    port.scrollTop = 200; await frame();
+    if ([...wood.children].map((canvas) => canvas.getBoundingClientRect().top).join() !== before) throw new Error('The winter scrolls with the words');
+  `);
+  await apart('scrolled');
+  await run('port.scrollTop = 0; await frame();');
+
+  // The painting stays exactly as it is. Only the snow in front of it changes.
+  const moved = await run(`
+    await until(() => snow.inspect().snowing === 1);
+    read('canvas'); await frame();
+    const paint = read('canvas'), first = read('snow');
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    const later = read('canvas'), second = read('snow');
+    const changes = (a, b) => a.map((data, side) => { let n = 0; for (let i = 3; i < data.length; i += 4) n += data[i] !== b[side][i] || data[i - 1] !== b[side][i - 1]; return n; });
+    return { wood: changes(paint, later), snow: changes(first, second) };
+  `);
+  assert.deepEqual(moved.wood, [0, 0]);
+  assert.ok(moved.snow.every((count) => count > 100), JSON.stringify(moved));
+
+  // Beside a writer the snow quiets but keeps falling.
+  await run('body.focus(); move(body, text(body).length); await frame();');
+  const original = await bodyText(contents);
+  const start = await run('return snow.inspect();');
+  let typed = '';
+  for (const began = Date.now(); Date.now() - began < 4200;) {
+    await key(contents, 'a', 0, 'a');
+    typed += 'a';
+    await delay(70);
+  }
+  const quiet = await run('return snow.inspect();');
+  assert.ok(quiet.activity < .5 && quiet.time > start.time + 2, JSON.stringify([start, quiet]));
+  assert.equal(await bodyText(contents), original + typed);
+
+  // Pause, Solitude and a hidden window hold every flake where it is.
+  const where = 'return [snow.inspect().time, snow.sides[0].flakes[0].slice(0, 5).map((flake) => [flake.x, flake.fallen])];';
+  const holds = async (label) => {
+    const held = await run(where);
+    await delay(300);
+    assert.deepEqual(await run(where), held, label);
+    assert.equal(await run('return snow.inspect().running || snow.inspect().scheduled;'), false, label);
+    return held[0];
+  };
+  for (const [off, on] of [['Pause motion', 'Pause motion'], ['Solitude', 'Live']]) {
+    await choose(off);
+    const at = await holds(off);
+    await choose(on);
+    await run(`await until(() => snow.inspect().time > ${at});`);
+  }
+  const emulateFocus = (enabled) => contents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled });
+  await emulateFocus(false);
+  contents.backgroundThrottling = true;
+  window.hide();
+  await run('await until(() => document.hidden);');
+  const asleep = await holds('hidden');
+  window.show();
+  contents.backgroundThrottling = false;
+  await emulateFocus(true);
+  const awake = await run(`await until(() => snow.inspect().time > ${asleep}); return snow.inspect().time;`);
+  assert.ok(awake - asleep < 1, 'Snow hurried to make up hidden time');
+
+  // Reduced motion and Still show the wood without flakes hanging in the air.
+  await media('prefers-reduced-motion', 'reduce');
+  assert.deepEqual(await run('await frame(); const state = snow.inspect(); return [state.shown, state.running, state.scheduled, flecks()];'), [true, false, false, [0, 0]]);
+  await media();
+  await run('await until(() => snow.inspect().snowing === 1);');
+  await choose('Still');
+  assert.deepEqual(await run('await until(() => snow.inspect().snowing === 0 && !snow.inspect().running && !snow.inspect().scheduled); return [snow.inspect().shown, flecks()];'), [true, [0, 0]]);
+  await choose('Living');
+  await run('await until(() => snow.inspect().snowing === 1);');
+
+  const during = await checkLongDocument(contents);
+  const cost = await run(`
+    const draw = snow.draw, work = [];
+    snow.draw = () => { const a = performance.now(); draw.call(snow); work.push(performance.now() - a); };
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    delete snow.draw;
+    work.sort((a, b) => a - b);
+    return { drawings: work.length, median: work[work.length >> 1], p95: work[Math.floor(work.length * .95)] };
+  `);
+  console.log(`Writing beside the snow: pixels moved ${JSON.stringify(moved)}, ${cost.drawings / 2} drawings a second, median ${cost.median.toFixed(1)} ms and p95 ${cost.p95.toFixed(1)} ms; at 94,600 units median ${without.median} to ${during.median} ms and p95 ${without.p95} to ${during.p95} ms.`);
+  assert.ok(cost.p95 < 8 && during.p95 <= without.p95 + 8, JSON.stringify([cost, without, during]));
+  await choose('Autumn Reverie');
+  await run(`await until(() => scene.inspect().shown); await until(() => [...wood.children].every((canvas) => !canvas.width));`);
 }
 
 module.exports = { verifyLivingCanvas };
