@@ -34,16 +34,21 @@ def main():
     light = pixels @ [.3, .59, .11]
     y, x = np.mgrid[:height, :width]
 
-    # Twigs, boats and banks are much darker than the light around them.
-    twigs = (blur(light, 1) < blur(light, 14) * .72).astype(float)
-    solid = np.clip(blur(np.maximum(polygon(size, BEFORE), twigs), 4) * 2.4, 0, 1)
-    moon = 1 - smooth(np.hypot(x - MOON[0], y - MOON[1]), 17, 34)
-    sky = blur(polygon(size, [SKY]), 5) * (1 - solid) * (1 - moon)
-    sky = np.clip(blur(sky, 3) * 1.15 - .15, 0, 1)
+    # Cloud may pass only through the open upper sky: behind every leaf and stone, and clear of the moon and the horizon.
+    ruin, *trees = BEFORE
+    leaves = np.clip(blur((light < blur(light, 14) * .86).astype(float), 1) * 2.2, 0, 1)
+    crowns = blur(polygon(size, trees), 5)
+    sky = blur(polygon(size, [SKY]), 3) * (1 - np.clip(blur(polygon(size, [ruin]), 3) * 1.5, 0, 1)) * (1 - crowns * leaves)
+    sky *= (1 - smooth(y, 215, 325)) * smooth(np.hypot(x - MOON[0], y - MOON[1]), 45, 130)
+
+    # Light plays on the lake itself, strongest along the moon's reflection and gone before the shore.
     dark = np.clip(blur((light < .13).astype(float), 2) * 2, 0, 1)
-    lake = polygon(size, [LAKE]) * (1 - dark)
-    water = blur(np.maximum(lake, polygon(size, [POOL])), 2) * (1 - np.clip(blur(polygon(size, BOATS), 2) * 1.6, 0, 1))
-    water = np.clip(water * 1.2 - .2, 0, 1)
+    lake = polygon(size, [LAKE]) * (1 - dark) * (1 - np.clip(blur(polygon(size, BOATS), 2) * 1.6, 0, 1))
+    inside = np.clip(blur(lake, 5) * 2 - 1, 0, 1)
+    away = np.clip(y - 404, 0, None)
+    path = np.exp(-((x - MOON[0]) / (15 + away * .2)) ** 2)
+    pool = polygon(size, [POOL]) * (1 - dark) * np.exp(-((x - 600) / 42) ** 2 - ((y - 682) / 13) ** 2)
+    water = inside * (.2 + .8 * path) + blur(pool, 2) * .8
 
     # How early each stroke dissolves. Moonlit cloud and leaf reach toward the page first.
     noise = np.random.default_rng(6).uniform(-1, 1, (height, width))
@@ -51,7 +56,21 @@ def main():
     relief = blur(light, 2) - blur(light, 24)
     need = 40 + wander / np.abs(wander).max() * 42 + fine / np.abs(fine).max() * 7 - relief * 70
     guide = np.dstack([np.clip(need, 0, 120) * 2, sky * 255, water * 255])
-    Image.fromarray(np.uint8(guide + .5), 'RGB').save(OUTPUT / 'night-guide.webp', lossless=True, method=6)
+    Image.fromarray(np.uint8(np.clip(guide, 0, 255) + .5), 'RGB').save(OUTPUT / 'night-guide.webp', lossless=True, method=6)
+
+    # A long ribbon of thin cloud that joins its own ends, broken up by the brushwork of the painted sky.
+    across, down = np.meshgrid(np.fft.fftfreq(1000), np.fft.fftfreq(256))
+    def wisps(seed, length, depth):
+        shape = np.exp(-((across * length) ** 2 + (down * depth) ** 2))
+        field = np.fft.ifft2(np.fft.fft2(np.random.default_rng(seed).normal(size=(256, 1000))) * shape).real
+        return field / field.std()
+    strokes = blur(light, 1) - blur(light, 16)
+    strokes = np.tile(np.hstack([strokes[:86, 20:420], strokes[:86, 20:420][:, ::-1]]), (3, 2))[:256, :1000]
+    fade = smooth(np.minimum(np.arange(1000), np.arange(1000)[::-1]), 0, 60)
+    cloud = wisps(3, 130, 46) * .75 + wisps(4, 42, 17) * .4 + wisps(5, 15, 7) * .16 + np.clip(strokes / strokes.std(), -2, 2) * fade * .1
+    cloud = smooth(cloud, -.15, 1.9) * (smooth(np.arange(256), 0, 60) * (1 - smooth(np.arange(256), 180, 256)))[:, None]
+    ribbon = np.dstack([np.full_like(cloud, 255)] * 3 + [cloud * 255])
+    Image.fromarray(np.uint8(ribbon + .5), 'RGBA').save(OUTPUT / 'night-clouds.webp', quality=80, method=6)
 
     # Moonlight keeps its old gold. Everything the moon does not reach settles into midnight blue.
     warm = smooth(blur(pixels[..., 0] - pixels[..., 2], 3), .07, .24) * smooth(blur(light, 8), .2, .42)

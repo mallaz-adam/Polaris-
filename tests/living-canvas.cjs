@@ -487,7 +487,7 @@ async function verifyWinter({ window, contents, run: inRoom, choose, appearance,
   await run(`await until(() => scene.inspect().shown); await until(() => [...wood.children].every((canvas) => !canvas.width));`);
 }
 
-/** The fourth painting: cloud, stars and water move. The moon, the ruin, the trees and the boat do not. */
+/** The fourth painting is completely still. Cloud, stars and light on the water move on a layer above it. */
 async function verifyNight({ window, contents, run: inRoom, choose, appearance, media }) {
   const run = (source) => inRoom(`
     const lake = document.querySelector('[data-scene="night"]');
@@ -530,28 +530,30 @@ async function verifyNight({ window, contents, run: inRoom, choose, appearance, 
   await apart('scrolled');
   await run('port.scrollTop = 0; await frame();');
 
-  // Every pixel that changes must belong to the open sky or to the water.
+  // The painting itself is never redrawn, and nothing that moves ever touches a landmark.
   const moved = await run(`
+    const marks = { moon: [588, 336, 18], abbey: [216, 230, 9], window: [145, 300, 9], horizon: [600, 393, 4], boat: [656, 428, 10], island: [570, 470, 4], castle: [815, 385, 9], bank: [560, 590, 8], path: [200, 520, 20], foreground: [200, 700, 25] };
+    const { unit, originY, ratio } = night.layout;
     read('canvas'); await new Promise((resolve) => setTimeout(resolve, 200)); // The first reading settles how translucent paint is rounded
-    const first = read('canvas'), lit = read('heavens');
-    await new Promise((resolve) => setTimeout(resolve, 2500));
-    const second = read('canvas'), later = read('heavens');
-    return night.sides.map(({ canvas, sky, waters }, side) => {
-      const kinds = new Uint8Array(canvas.width * canvas.height);
-      const mark = (part, kind) => part?.depth.forEach((depth, i) => { if (depth) kinds[part.y * canvas.width + i] = kind; });
-      mark(sky, 1);
-      for (const water of waters) mark(water, 2);
-      const counts = { still: 0, sky: 0, water: 0, stars: 0 };
-      for (let i = 0; i < kinds.length; i++) {
-        const at = i * 4;
-        if (lit[side][at + 3] !== later[side][at + 3]) counts.stars++;
-        if ([0, 1, 2, 3].some((n) => first[side][at + n] !== second[side][at + n])) counts[['still', 'sky', 'water'][kinds[i]]]++;
-      }
-      return counts;
-    });
+    const first = read('canvas'), air = read('air'), touched = [], seen = new Set();
+    for (let sample = 0; sample < 6; sample++) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      read('air').forEach((data, n) => {
+        const { start, canvas } = night.sides[n];
+        for (const [name, [x, y, reach]] of Object.entries(marks)) {
+          const at = [(x - start) * unit * ratio, (originY + y * unit) * ratio].map(Math.round);
+          if (at[0] < reach || at[0] >= canvas.width - reach || at[1] < reach || at[1] >= canvas.height - reach) continue;
+          seen.add(name);
+          for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++)
+            if (Math.hypot(dx, dy) <= reach * unit * ratio && data[((at[1] + dy) * canvas.width + at[0] + dx) * 4 + 3] > 1) touched.push(name);
+        }
+      });
+    }
+    const changes = (a, b) => a.map((data, n) => { let count = 0; for (let i = 0; i < data.length; i += 4) count += [0, 1, 2, 3].some((of) => data[i + of] !== b[n][i + of]); return count; });
+    return { painting: changes(first, read('canvas')), air: changes(air, read('air')), touched: [...new Set(touched)], seen: [...seen] };
   `);
-  for (const side of moved) assert.ok(side.still === 0 && side.sky > 50 && side.water > 50, JSON.stringify(moved));
-  assert.ok(moved[0].stars + moved[1].stars > 0, JSON.stringify(moved));
+  assert.deepEqual([moved.painting, moved.touched], [[0, 0], []], JSON.stringify(moved));
+  assert.ok(moved.air[0] > 20 && moved.air[1] > 200 && moved.seen.length >= 7, JSON.stringify(moved));
 
   // Beside a writer the night quiets but never stops.
   await run('body.focus(); move(body, text(body).length); await frame();');
@@ -600,10 +602,10 @@ async function verifyNight({ window, contents, run: inRoom, choose, appearance, 
 
   const during = await checkLongDocument(contents);
   const cost = await run(`
-    const render = night.render, work = [];
-    night.render = (band) => { const a = performance.now(); render.call(night, band); work.push(performance.now() - a); };
+    const draw = night.draw, work = [];
+    night.draw = () => { const a = performance.now(); draw.call(night); work.push(performance.now() - a); };
     await new Promise((resolve) => setTimeout(resolve, 2000));
-    delete night.render;
+    delete night.draw;
     work.sort((a, b) => a - b);
     return { drawings: work.length, median: work[work.length >> 1], p95: work[Math.floor(work.length * .95)] };
   `);

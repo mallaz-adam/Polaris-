@@ -628,3 +628,17 @@ Built on December 19, 2026 from `06-eternal-night` (`IMG_4982(1).jpeg`). It is r
 - In short windows the top fade hides most of the sky, so only one or two stars show.
 - Battery use and displays above 60 Hz are still untested for all four scenes.
 - The painting's rights are unverified. Its derived layers are bundled in every build, so clear or remove them before distributing Polaris.
+
+### Motion correction (December 19, 2026)
+
+The composition is accepted. The first movement was not: it made the whole environment seem to move. This section replaces the Clouds, Stars, Water, drawing and cost notes above.
+
+- **Cause.** The whole sky was bent by up to 18 px and its brightness varied, and the entire lake and dark pool were slid sideways.
+- **Now.** The painting is drawn once for each size and never again. Everything that moves is on a separate layer above it, cut by soft masks:
+  - Thin cloud crosses only the open upper sky, passing behind the abbey and leaves and clear of the moon and horizon. Two ribbons at different speeds, each taking over ten minutes to repeat.
+  - Stars vary less than before, each on its own.
+  - Short strokes of light wake and fade in place on the lake, mostly along the moon's reflection, and on its small reflection in the pool. Nothing travels.
+- **Checked.** Over about 24 s at 1600 px, the moon, abbey window, boat, horizon, castle, ground and manuscript did not change by a single level. Around the abbey, island, oak and shore bushes, the changed pixels were mapped and lie in open sky or water.
+- The Eternal Night suite now requires the painting to stay pixel-identical and the moving layer to leave its landmarks untouched. It passed. The other suites were not rerun, because only this scene changed.
+- Typing is unaffected (6 ms median with and without). Visible, the scene still uses about 31% of one processor core (14% page, 17% graphics).
+- `1 - Midnight.png` and `2 - Recording.mp4` (27 s) in the review folder show the corrected version. Its movement awaits approval.
