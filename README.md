@@ -1,0 +1,78 @@
+# Polaris
+
+**A quiet, literary writing room for Windows. Fully offline.**
+
+Polaris is a desktop app for essays, stories, memories and philosophical reflections. It brings the character of classical books to a modern editor: careful typography, calm color, and motion that never competes with the words.
+
+![The Writing Room in Midnight](docs/midnight.png)
+
+## What it does
+
+- **Four literary typographies.** Manuscript, Philosopher, Novelist and Letter, each with its own typeface, measure and line height.
+- **Four atmospheres.** Midnight, Parchment, Forest and Sepia.
+- **The Amber Ember.** A small glowing cursor that follows your writing, with the native caret as a fallback.
+- **Writing Sound.** Three original, synthesized sound sets. Off by default.
+- **Solitude.** Press F11 to leave only the page.
+- **Automatic saving and the Archive.** Your words are saved as you write, and your last manuscript reopens where you left it.
+- **Private by design.** No account, server or cloud. Each manuscript is a plain JSON file on your computer.
+
+![The Writing Room in Parchment](docs/parchment.png)
+
+## Run it
+
+You need Windows, [Node.js](https://nodejs.org/) 24 and npm 11.
+
+```powershell
+git clone https://github.com/mallaz-adam/Polaris-.git
+cd Polaris-
+npm ci
+npm run build
+npm start
+```
+
+There is no installer yet.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Develop with live updates |
+| `npm run review` | Open the build with the design review tools |
+| `npm run typecheck` | Check the types |
+| `npm test` | Build, then run the storage, saving and desktop tests |
+
+The desktop tests open real windows and are sensitive to focus and timing, so leave the computer alone while they run.
+
+## Your manuscripts
+
+They live in `%APPDATA%\Polaris\Manuscripts`. Back up that folder: files are not encrypted, and there is no version history or online copy.
+
+## Living Canvas, in progress
+
+Living Canvas places a still painting in the margins beside the page, where only natural details move, such as water, snow, mist or lamplight. Five scenes are being studied: Autumn Reverie, Valley of Water, Silent Winter, Eternal Night and The Forgotten City.
+
+**The paintings are not in this repository.** Their reproduction rights have not been verified, so the originals, the layers made from them and the review captures are kept private. The scene code and preparation scripts are here. Without the images, the scenes stay empty in the review tools, their tests are skipped, and the rest of Polaris works normally.
+
+## How it is built
+
+Electron, React, TypeScript and Vite, with custom CSS and the Canvas 2D API. React is the only runtime library. The window is sandboxed and isolated, and denies permissions, pop-ups and page-initiated navigation.
+
+| Location | Contents |
+| --- | --- |
+| `src/main`, `src/preload` | The Windows app, storage and security |
+| `src/renderer/writing` | The Writing Room, cursor, sound and Living Canvas |
+| `src/renderer/library` | Saving, preferences and the Archive |
+| `tests` | Storage, saving and desktop tests |
+
+- [PROJECT.md](PROJECT.md): vision, architecture and principles
+- [PROGRESS.md](PROGRESS.md): every phase, with its decisions, measurements and limits. Some recordings it mentions are not included here.
+
+## Status
+
+Polaris is under active development. The writing room, saving and the Archive work today. Living Canvas is still in review, and there is no packaged release.
+
+## Credits and license
+
+Polaris is created and directed by [mallaz-adam](https://github.com/mallaz-adam) and built with AI coding assistants.
+
+The bundled typefaces are licensed under the SIL Open Font License. Each font folder includes its license text.
+
+No license has been chosen for Polaris itself yet, so please ask before reusing its code or design.
