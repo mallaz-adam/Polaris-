@@ -3,7 +3,7 @@ const { runInRoom, key, bodyText, checkLongDocument } = require('./writing-instr
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function verifyLivingCanvas(window) {
+async function verifyLivingCanvas(window, valley = false) {
   const contents = window.webContents;
   const run = (source) => runInRoom(contents, `
     const host = document.querySelector('.living-canvas');
@@ -76,6 +76,12 @@ async function verifyLivingCanvas(window) {
   await appearance('atmosphere', '.atmospheres button:nth-child(2)');
   await contents.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width: 1106, height: 900, deviceScaleFactor: 1, mobile: false });
   await run('await frame();');
+
+  if (valley) {
+    await verifyValley({ contents, run, choose, appearance, media });
+    await contents.debugger.sendCommand('Emulation.clearDeviceMetricsOverride');
+    return;
+  }
 
   // Showing the scene moves nothing the writer reads or edits.
   const before = await run(`body.focus(); move(body, 40); window.canvasBody = body; return layout();`);
@@ -246,6 +252,118 @@ async function verifyLivingCanvas(window) {
   console.log(`Writing canvas cost at 94,600 units: median ${without.median} to ${during.median} ms, p95 ${without.p95} to ${during.p95} ms.`);
   assert.ok(during.p95 <= without.p95 + 8, JSON.stringify([without, during]));
   await contents.debugger.sendCommand('Emulation.clearDeviceMetricsOverride');
+}
+
+/** The second painting: only its water moves, and Autumn Reverie gives way completely. */
+async function verifyValley({ contents, run: inRoom, choose, appearance, media }) {
+  const run = (source) => inRoom(`
+    const valley = document.querySelector('[data-scene="valley"]');
+    const water = valley.scene;
+    const ready = (tone) => until(() => water.inspect().shown && water.inspect().tone === tone);
+    ${source}
+  `);
+  await run('body.focus(); move(body, text(body).length); await frame();');
+  const without = await checkLongDocument(contents);
+  await choose('Living');
+  const written = await run('await until(() => scene.inspect().shown); return layout();');
+  await choose('Valley of Water');
+  assert.deepEqual(await run(`await ready('parchment'); return layout();`), written);
+  await appearance('atmosphere', '.atmospheres button:nth-child(1)');
+  await run(`await ready('midnight'); await until(() => [...host.children].every((canvas) => !canvas.width));
+    if (scene.inspect().running || scene.inspect().scheduled) throw new Error('Autumn Reverie still runs');`)
+    .catch(async (error) => { throw new Error(`${error.message} ${JSON.stringify(await run('return [water.inspect(), room.dataset.atmosphere];'))}`); });
+
+  // Each side is a separate canvas, so nothing can be drawn beneath the manuscript at any size or scroll position.
+  const apart = (label) => run(`
+    const page = room.querySelector('.room-manuscript').getBoundingClientRect();
+    for (const canvas of valley.children) {
+      const box = canvas.getBoundingClientRect();
+      if (canvas.width && box.right > page.left - 20 && box.left < page.right + 20) throw new Error('${label}: the valley reaches the manuscript');
+    }
+    return water.inspect().water;
+  `);
+  for (const [width, height] of [[1600, 900], [900, 700], [560, 700], [1106, 900]]) {
+    await contents.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    await run(`await until(() => water.inspect().width === port.offsetWidth && water.inspect().height === port.clientHeight);`);
+    const seen = await apart(width);
+    if (width >= 1106) assert.ok(seen.every(([falls, lake]) => falls === 1 && lake > 20), JSON.stringify(seen));
+  }
+  await run(`
+    const before = [...valley.children].map((canvas) => canvas.getBoundingClientRect().top);
+    port.scrollTop = 200; await frame();
+    const after = [...valley.children].map((canvas) => canvas.getBoundingClientRect().top);
+    if (before.join() !== after.join()) throw new Error('The valley scrolls with the words');
+  `);
+  await apart('scrolled');
+  await run('port.scrollTop = 0; await frame();');
+
+  // Every pixel that changes must belong to a traced waterfall or to the lake.
+  const moved = await run(`
+    const read = () => water.sides.map(({ canvas }) => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data);
+    // The first reading moves each canvas out of graphics memory, which rounds translucent paint differently.
+    read();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const first = read();
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    const second = read();
+    return water.sides.map(({ canvas, falls, lake }, side) => {
+      const wet = new Uint8Array(canvas.width * canvas.height);
+      const counts = { fall: 0, lake: 0, rock: 0 };
+      for (const fall of falls) for (const i of fall.pixels) wet[(fall.y + Math.floor(i / fall.width)) * canvas.width + fall.x + i % fall.width] = 1;
+      lake.depth.forEach((depth, i) => { if (depth) wet[(lake.y + Math.floor(i / lake.width)) * canvas.width + lake.x + i % lake.width] = 2; });
+      for (let i = 0; i < wet.length; i++) {
+        if ([0, 1, 2, 3].every((n) => first[side][i * 4 + n] === second[side][i * 4 + n])) continue;
+        counts[['rock', 'fall', 'lake'][wet[i]]]++;
+        if (!wet[i] && (counts.where ??= []).length < 6) counts.where.push([i % canvas.width, Math.floor(i / canvas.width), [...first[side].slice(i * 4, i * 4 + 4)], [...second[side].slice(i * 4, i * 4 + 4)]].join(' '));
+      }
+      return counts;
+    });
+  `);
+  for (const side of moved) assert.ok(side.rock === 0 && side.fall > 50 && side.lake > 50, JSON.stringify(moved));
+
+  // Beside a writer the water quiets but never stops. Pause, Solitude and reduced motion hold it exactly.
+  await run('body.focus(); move(body, text(body).length); await frame();');
+  const original = await bodyText(contents);
+  const start = await run('return water.inspect();');
+  let typed = '';
+  for (const began = Date.now(); Date.now() - began < 4200;) {
+    await key(contents, 'a', 0, 'a');
+    typed += 'a';
+    await delay(70);
+  }
+  const quiet = await run('return water.inspect();');
+  assert.ok(quiet.activity < .5 && quiet.flow > start.flow + 1, JSON.stringify([start, quiet]));
+  assert.equal(await bodyText(contents), original + typed);
+  await run('await until(() => water.inspect().activity > .9, 12000);');
+  for (const [off, on] of [['Pause motion', 'Pause motion'], ['Solitude', 'Live']]) {
+    await choose(off);
+    const held = await run('return water.inspect();');
+    await delay(300);
+    assert.deepEqual([(await run('return water.inspect().flow;')), held.running], [held.flow, false], off);
+    await choose(on);
+    await run(`await until(() => water.inspect().flow > ${held.flow});`);
+  }
+  await media('prefers-reduced-motion', 'reduce');
+  assert.deepEqual(await run('await frame(); const state = water.inspect(); return [state.shown, state.running, state.scheduled];'), [true, false, false]);
+  await media();
+
+  const during = await checkLongDocument(contents);
+  const cost = await run(`
+    const draw = water.draw, work = [];
+    water.draw = () => { const a = performance.now(); draw.call(water); work.push(performance.now() - a); };
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    delete water.draw;
+    work.sort((a, b) => a - b);
+    return { drawings: work.length, median: work[work.length >> 1], p95: work[Math.floor(work.length * .95)] };
+  `);
+  console.log(`Writing beside the valley: pixels moved ${JSON.stringify(moved)}, ${cost.drawings / 2} drawings a second, median ${cost.median.toFixed(1)} ms and p95 ${cost.p95.toFixed(1)} ms; at 94,600 units median ${during.median} ms and p95 ${during.p95} ms.`);
+  assert.ok(cost.p95 < 8 && during.p95 <= without.p95 + 8, JSON.stringify([cost, without, during]));
+
+  await appearance('atmosphere', '.atmospheres button:nth-child(2)');
+  await run(`await ready('parchment');`);
+  await apart('Parchment');
+  await choose('Autumn Reverie');
+  await run(`await until(() => scene.inspect().shown); await until(() => [...valley.children].every((canvas) => !canvas.width));`);
 }
 
 module.exports = { verifyLivingCanvas };

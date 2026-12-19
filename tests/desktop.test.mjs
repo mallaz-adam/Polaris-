@@ -14,6 +14,7 @@ test('the built Electron window supports the writing instrument and review tools
 test('Amber Ember follows the native writing surface', context => desktop(context, '--ember-check'));
 test('the Literary Room comparison keeps the writing position', context => desktop(context, '--literary-check'));
 test('the Living Canvas stays outside the manuscript and quiet while writing', context => desktop(context, '--canvas-check'));
+test('the Valley of Water moves only its water', context => desktop(context, '--valley-check'));
 
 async function desktop(context, ...args) {
   const profile = await mkdtemp(join(tmpdir(), 'polaris-smoke-'));

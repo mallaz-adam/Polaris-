@@ -2,24 +2,16 @@ import {
   advance, attachedSize, baseLine, between, canopyTop, cell, centerFrom, drift, ease, groundAt, hanging, restingTilt,
   treeOrigin, trunk, windAt, type Bounds, type Leaf,
 } from './maple';
+import { breathing, narrowest, PaintedScene, picture, type Measure, type Tone } from './PaintedScene';
 import { prune, readGuide, type Guide, type Silhouette } from './silhouette';
 
-export type SceneMode = 'off' | 'still' | 'living';
-type Tone = 'parchment' | 'midnight';
 type Layers = {
   tree: HTMLImageElement; far: HTMLImageElement; near: HTMLImageElement; seal: HTMLImageElement; paper: HTMLImageElement;
   guide: Guide; leaves: HTMLCanvasElement; shaded: HTMLCanvasElement;
 };
 type Twig = { x: number; y: number; behind: boolean; open: number; specimen: number; lean: number; seed: number; grown: number; empty: number };
 
-const files = import.meta.glob<string>('./assets/*.webp', { query: '?url', import: 'default', eager: true });
 const step = 1 / 120;
-const breathing = 22; // Clear space beside the manuscript
-const narrowest = 90; // Below this margin the tree is left out
-const enter = 1200;
-const leave = 650;
-const thinking = 4;
-const roomIdle = 1.45; // The writing room already waits this long before it reports a pause
 const cooldown = 14;
 const regrowth = 30;
 const mistStep = .25; // Seconds between redraws of mist that moves about half a pixel a second
@@ -33,12 +25,7 @@ function readiness(quiet: number, first: boolean) {
 }
 
 async function load(tone: Tone): Promise<Layers> {
-  const image = async (layer: string, name = `${layer}-${tone}`) => {
-    const element = new Image();
-    element.src = files[`./assets/${name}.webp`]!;
-    await element.decode();
-    return element;
-  };
+  const image = (layer: string, name = `${layer}-${tone}`) => picture(name);
   const [tree, far, near, sheet, seal, paper, guide] = await Promise.all([
     image('tree'), image('far'), image('near'), image('leaves'), image('seal'), image('paper'), image('guide', 'tree-reach'),
   ]);
@@ -58,206 +45,60 @@ async function load(tone: Tone): Promise<Layers> {
   return { tree, far, near, seal, paper, guide: readGuide(guide), leaves: copy(), shaded };
 }
 
-/**
- * Draws one painted scene behind the writing room. It reads the room's layout and state
- * but never writes to the room, and everything it animates stays inside the left margin.
- */
-export class MapleScene {
-  private mode: SceneMode = 'off';
-  private intensity = 1;
-  private paused = false;
-  private tone?: Tone;
-  private layers?: Layers;
-  private readonly cache = new Map<Tone, Promise<Layers>>();
-  private room?: HTMLElement;
-  private port?: HTMLElement;
-  private detach?: () => void;
+/** Autumn Reverie. Everything it animates stays inside the left margin. */
+export class MapleScene extends PaintedScene<Layers> {
   private readonly still = document.createElement('canvas');
   private readonly ridges = [document.createElement('canvas'), document.createElement('canvas')] as const;
   private ranges: HTMLCanvasElement[] = [];
   private readonly moving = document.createElement('canvas');
-  private readonly reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  private readonly forced = matchMedia('(forced-colors: active)');
-  private readonly life = new AbortController();
-
-  private layout = { width: 0, height: 0, left: 0, right: 0, unit: 1, originX: 0, originY: 0, ratio: 1 };
   private twigs: Twig[] = [];
   private silhouette?: Silhouette & { tone: Tone; limit: number };
   private leaves: Leaf[] = [];
   private lastTwig?: Twig;
 
-  private frame = 0;
-  private timer?: number;
-  private layoutFrame = 0;
-  private clearing?: number;
-  private last = 0;
   private time = between(0, 600);
   private surplus = 0;
-  private activity = 1;
   private stir = 0;
-  private air = between(0, 4000);
   private mistAge = 0;
-  private quiet = 0;
   private released = false; // Whether this pause has already had its leaf
   private sinceRelease = cooldown;
-  private writing = false;
-  private writingFor = 0;
-  private scrolledAt = -Infinity;
-  private shown = false;
-  private composed = 0;
 
-  constructor(private readonly host: HTMLElement) {
-    host.append(this.still, ...this.ridges, this.moving);
-    const options = { signal: this.life.signal };
-    document.addEventListener('visibilitychange', this.wake, options);
-    this.reduced.addEventListener('change', () => { this.settle(); this.apply(); }, options);
-    this.forced.addEventListener('change', () => this.apply(), options);
+  constructor(host: HTMLElement) {
+    super(host);
+    host.append(...this.surfaces());
   }
 
-  /** Follow a writing room. Called again when the review shows another manuscript. */
-  attach(room: HTMLElement, port: HTMLElement) {
-    this.detach?.();
-    this.room = room;
-    this.port = port;
-    const abort = new AbortController();
-    const resize = new ResizeObserver(() => this.requestLayout());
-    resize.observe(port);
-    resize.observe(room.querySelector('.room-manuscript')!);
-    const states = new MutationObserver(() => this.observe());
-    states.observe(room, { attributes: true, attributeFilter: ['data-writing', 'data-solitude', 'data-atmosphere', 'data-preview'] });
-    port.addEventListener('scroll', () => { this.scrolledAt = performance.now(); }, { passive: true, signal: abort.signal });
-    this.detach = () => { abort.abort(); resize.disconnect(); states.disconnect(); };
-    this.observe();
-    this.requestLayout();
+  protected surfaces() {
+    return [this.still, ...this.ridges, this.moving];
   }
 
-  set(mode: SceneMode, intensity: number, paused: boolean) {
-    if (this.mode === 'living' && mode !== 'living') this.settle();
-    if (this.mode !== 'living' && mode === 'living') this.quiet = 0;
-    this.mode = mode;
-    this.intensity = intensity;
-    this.paused = paused && mode === 'living';
-    this.apply();
+  protected load(tone: Tone) {
+    return load(tone);
   }
 
-  release() {
+  protected override clear() {
+    this.silhouette = undefined;
+    this.ranges = [];
+  }
+
+  protected override writingBegan() {
+    this.released = false;
+  }
+
+  override release() {
     if (this.mode === 'living') this.loosen();
     this.wake();
   }
 
-  /** For the review checks. Nothing in the page reads this while it runs. */
-  inspect() {
-    const { width, height, left, right } = this.layout;
+  override inspect() {
     return {
-      mode: this.mode, tone: this.tone, shown: this.shown, ready: this.layers !== undefined, composed: this.composed,
-      running: this.frame !== 0, scheduled: this.timer !== undefined, activity: this.activity, quiet: this.quiet,
-      released: this.released, sinceRelease: this.sinceRelease, air: this.air, tips: this.twigs.filter((twig) => this.inView(twig)).length, width, height, left, right, time: this.time,
-      leaves: this.leaves.map((leaf) => ({ ...leaf })),
+      ...super.inspect(), released: this.released, sinceRelease: this.sinceRelease, time: this.time,
+      tips: this.twigs.filter((twig) => this.inView(twig)).length, leaves: this.leaves.map((leaf) => ({ ...leaf })),
     };
   }
 
-  destroy() {
-    this.life.abort();
-    this.detach?.();
-    this.sleep();
-    cancelAnimationFrame(this.layoutFrame);
-    window.clearTimeout(this.clearing);
-    this.host.replaceChildren();
-  }
-
-  private observe() {
-    const data = this.room!.dataset;
-    const writing = data.preview ? data.preview === 'writing' : data.writing !== undefined;
-    if (writing !== this.writing) {
-      this.writing = writing;
-      this.writingFor = 0;
-      this.quiet = roomIdle;
-      if (writing) this.released = false;
-    }
-    this.apply();
-  }
-
-  private apply() {
-    const wanted = this.room?.dataset.atmosphere;
-    const tone = wanted === 'parchment' || wanted === 'midnight' ? wanted : undefined;
-    const allowed = this.mode !== 'off' && !this.forced.matches && this.room?.dataset.solitude === undefined;
-    if (tone !== this.tone) {
-      // The page has already changed color. Old paint leaves at once, so it never sits on the wrong paper.
-      this.fade(false, 0);
-      this.layers = undefined;
-      this.tone = allowed ? tone : undefined;
-      if (this.tone) this.prepare(this.tone);
-    }
-    const show = allowed && this.layers !== undefined;
-    if (show) {
-      window.clearTimeout(this.clearing);
-      this.clearing = undefined;
-      if (!this.still.width) this.compose();
-    } else if (this.mode === 'off' && this.still.width) {
-      // Give the memory back once the withdrawal has finished.
-      this.clearing ??= window.setTimeout(() => {
-        this.clearing = undefined;
-        for (const canvas of [this.still, ...this.ridges, this.moving]) canvas.width = canvas.height = 0;
-        this.silhouette = undefined;
-        this.ranges = [];
-      }, leave + 50);
-    }
-    this.fade(show, show ? enter : leave);
-    this.wake();
-  }
-
-  private prepare(tone: Tone) {
-    let loading = this.cache.get(tone);
-    if (!loading) this.cache.set(tone, loading = load(tone));
-    loading.then((layers) => {
-      if (this.tone !== tone || this.life.signal.aborted) return;
-      this.layers = layers;
-      this.compose();
-      this.apply();
-    }, (error: unknown) => {
-      console.error('The scene could not be prepared.', error);
-      this.cache.delete(tone);
-    });
-  }
-
-  private fade(show: boolean, duration: number) {
-    this.shown = show;
-    // A CSS transition retargets from wherever it is, so rapid changes never jump.
-    this.host.style.transitionDuration = `${this.reduced.matches ? 0 : duration}ms`;
-    this.host.style.opacity = String(show ? this.intensity : 0);
-    if (duration === 0) void this.host.offsetWidth;
-  }
-
-  private requestLayout() {
-    this.layoutFrame ||= requestAnimationFrame(() => {
-      this.layoutFrame = 0;
-      if (this.mode === 'off' || !this.layers) return;
-      const { width, height, left, right, ratio } = this.measure();
-      const old = this.layout;
-      // New lines make the manuscript taller, which changes nothing here.
-      if (width !== old.width || height !== old.height || left !== old.left || right !== old.right || ratio !== old.ratio) this.compose();
-    });
-  }
-
-  private measure() {
-    const port = this.port!;
-    const frame = port.getBoundingClientRect();
-    const page = this.room!.querySelector('.room-manuscript')!.getBoundingClientRect();
-    const width = port.offsetWidth; // Paper continues beneath the scrollbar
-    return {
-      width, height: port.clientHeight,
-      left: Math.max(0, page.left - frame.left - breathing),
-      right: Math.min(width, page.right - frame.left + breathing),
-      ratio: Math.min(window.devicePixelRatio || 1, 2),
-    };
-  }
-
-  private compose() {
-    const { layers, still, moving, ridges, tone } = this;
-    if (!this.port || !layers || !tone) return;
-    const { width, height, left, right, ratio } = this.measure();
-    if (!width || !height) return;
-    this.composed++;
+  protected paint({ width, height, left, right, ratio }: Measure, layers: Layers, tone: Tone) {
+    const { still, moving, ridges } = this;
     // Placed from the window alone. Changing typography prunes the tree to its new margin but never moves it.
     const margin = Math.max(0, (width - 690) / 2 - breathing);
     const unit = Math.min(.94, height * .78 / (baseLine - canopyTop));
@@ -489,7 +330,7 @@ export class MapleScene {
   }
 
   /** Leaving Living: anything in the air dissolves where it is, and the twigs fill again. */
-  private settle() {
+  protected override settle() {
     for (const leaf of this.leaves) {
       if (leaf.phase === 'fading') continue;
       leaf.phase = 'fading';
@@ -502,41 +343,10 @@ export class MapleScene {
     }
   }
 
-  private get moves() {
-    return this.shown && !document.hidden && !this.paused && !this.reduced.matches;
-  }
-
-  private sleep() {
-    cancelAnimationFrame(this.frame);
-    window.clearTimeout(this.timer);
-    this.frame = 0;
-    this.timer = undefined;
-  }
-
-  private readonly wake = () => {
-    // A change of state must not cost a moving leaf its place in time.
-    if (this.frame && this.moves) return;
-    this.sleep();
-    if (this.shown) this.draw();
-    if (!this.moves) return;
-    // A fresh baseline: time spent hidden or paused never reaches the scene.
-    this.last = performance.now();
-    this.frame = requestAnimationFrame(this.tick);
-  };
-
-  private readonly tick = () => {
-    this.frame = 0;
-    this.timer = undefined;
-    if (!this.moves) return;
-    const now = performance.now();
-    const elapsed = Math.min(.6, Math.max(0, (now - this.last) / 1000));
-    this.last = now;
+  protected move(elapsed: number, now: number) {
     this.environment(now, elapsed);
     this.mistAge += elapsed;
-    if (this.mode === 'living') {
-      this.air += elapsed;
-      if (this.mistAge >= mistStep) this.drawRidges();
-    }
+    if (this.mode === 'living' && this.mistAge >= mistStep) this.drawRidges();
 
     // Motion never catches up in a burst, but a leaf at rest still ages by the clock between slow checks.
     for (const leaf of this.leaves) if (leaf.phase === 'resting') leaf.age += Math.max(0, elapsed - .1);
@@ -551,18 +361,11 @@ export class MapleScene {
     }
 
     this.draw();
-    const busy = this.stir > .004 || this.leaves.some(({ phase, age }) => phase !== 'resting' || age < 3) ||
+    return this.stir > .004 || this.leaves.some(({ phase, age }) => phase !== 'resting' || age < 3) ||
       this.twigs.some(({ grown, empty }) => grown < 1 && empty >= regrowth);
-    if (busy) this.frame = requestAnimationFrame(this.tick);
-    // Nothing is moving, so nothing needs drawing. Look again shortly.
-    else if (this.mode === 'living') this.timer = window.setTimeout(this.tick, 400);
-  };
+  }
 
   private environment(now: number, elapsed: number) {
-    if (this.writing) this.writingFor += elapsed;
-    else this.quiet += elapsed;
-    const target = this.writing ? (this.writingFor > 1.5 ? .12 : this.activity) : this.quiet > thinking ? 1 : this.activity;
-    this.activity += (target - this.activity) * (1 - Math.exp(-elapsed / .8));
     const stirring = this.leaves.some(({ phase }) => phase === 'stirring');
     this.stir += (Number(stirring) - this.stir) * (1 - Math.exp(-elapsed / (stirring ? .7 : 1.6)));
     this.sinceRelease += elapsed;
@@ -583,7 +386,7 @@ export class MapleScene {
     if (Math.random() < 1 - Math.exp(-elapsed * chance)) this.loosen();
   }
 
-  private draw() {
+  protected draw() {
     const { moving, layers, layout: { ratio, unit, left } } = this;
     if (!layers || !moving.width) return;
     const pen = moving.getContext('2d')!;

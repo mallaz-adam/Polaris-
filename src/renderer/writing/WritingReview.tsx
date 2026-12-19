@@ -123,7 +123,7 @@ export function WritingReview({ drafts, onClose, onMotion, onIdentity, spellChec
           <button className="review-link" type="button" aria-pressed={comparing}
             onClick={() => setSample(comparing ? 'short' : 'reflection')}>Reading comparison</button>
         </div>
-        {canvasOpen && <CanvasControls settings={canvas} change={setCanvas} />}
+        {canvasOpen && <CanvasControls settings={canvas} change={part => setCanvas(now => ({ ...now, ...part }))} />}
         {comparing && <div className="writing-review-tools">
           <div className="segmented" role="group" aria-label="Reading passage">
             {manuscriptSamples.filter(({ id }) => readingPassages.includes(id)).map((option) => (

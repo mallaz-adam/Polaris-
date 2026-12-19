@@ -60,8 +60,10 @@ Living Canvas\artworks and choose a scene folder to see its JPEG
 and motion notes. The scene manifest, motion brief and artwork
 source notes are alongside the artwork folders.
 
-The first scene, Autumn Reverie, is ready for review. Click the North
-Star, open Living canvas and choose Still or Living. It works in
+The first scene, Autumn Reverie, is approved. The second, Valley of
+Water, is ready for review. Click the North Star, open Living canvas,
+pick a painting and choose Still or Living. Both work in
 Parchment and Midnight. Open the Autumn Reverie Review folder.
 Files 4 and 5 there show the refined version (Phase 07.5b).
 Files 1 to 3 show the earlier one, for comparison.
+The Valley of Water Review folder shows the second scene.

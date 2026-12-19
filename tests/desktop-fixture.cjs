@@ -1,13 +1,17 @@
 const assert = require('node:assert/strict');
 const { writeFile } = require('node:fs/promises');
 const { join } = require('node:path');
-const { app } = require('electron');
+const { app, screen } = require('electron');
 const { verifyInstrument } = require('./writing-instrument.cjs');
 const { verifyLivingInterface } = require('./living-interface.cjs');
 const { verifyTypography } = require('./typography.cjs');
 
 app.setPath('userData', process.argv[2]);
 app.setPath('sessionData', process.argv[2]);
+// The long canvas checks run beyond the edge of the display, where Windows would otherwise stop drawing them.
+// The other checks measure exact window geometry, which needs a real display.
+const offstage = ['--canvas-check', '--valley-check'].some((flag) => process.argv.includes(flag));
+if (offstage) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
 function fail(error) {
   console.error(error);
@@ -20,6 +24,12 @@ app.once('browser-window-created', (_event, window) => {
   // frame callbacks that check our renderer-side deadlines.
   contents.backgroundThrottling = false;
   window.setAlwaysOnTop(true);
+  // Someone may be using this computer. Their clicks must not reach the test.
+  window.setIgnoreMouseEvents(true);
+  if (offstage) {
+    const display = screen.getPrimaryDisplay().bounds;
+    window.setPosition(display.x + display.width + 60, display.y + 40);
+  }
   const focusHistory = [];
   for (const event of ['focus', 'blur', 'hide', 'show']) {
     window.on(event, () => focusHistory.push([event, Math.round(process.uptime() * 1000)]));
@@ -74,8 +84,8 @@ async function verifyWindow(window) {
   if (process.argv.includes('--literary-check')) {
     return require('./literary-room.cjs').verifyLiteraryRoom(window);
   }
-  if (process.argv.includes('--canvas-check')) {
-    return require('./living-canvas.cjs').verifyLivingCanvas(window);
+  if (process.argv.includes('--canvas-check') || process.argv.includes('--valley-check')) {
+    return require('./living-canvas.cjs').verifyLivingCanvas(window, process.argv.includes('--valley-check'));
   }
   if (process.argv.includes('--ember-check')) {
     await require('./ember.cjs').verifyEmber(window);

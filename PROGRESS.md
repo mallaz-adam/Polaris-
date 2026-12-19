@@ -509,3 +509,43 @@ Built on December 18, 2026. It stays in review mode and awaits final artistic ap
 ### Limits
 
 - The 07.5a limits still apply, including artwork rights, narrow windows, high refresh rates and battery use. If Windows slows a covered or minimized window, a falling leaf slows with it and then continues without a jump.
+
+**Approved.** On December 19, 2026 Autumn Reverie received final artistic approval. Its composition and animation at commit 2bec521 are the artistic baseline for Living Canvas. It stays private and review-only until distribution rights are cleared. Battery use and displays above 60 Hz are still untested.
+
+## Phase 07.5c · The Poetry of Water, Valley of Water
+
+Built on December 19, 2026 from `14-valley-of-water` (`IMG_4990(1).jpeg`). It is review-only and awaits artistic review.
+
+### Scene
+
+- The painting's left and right thirds stand in the two margins, with the manuscript over its middle. Both painted waterfalls and both ends of the lake are visible. Edges dissolve along the paint: light reaches farthest and shadow sinks into the page first.
+- Midnight keeps the painting's dark tones. Parchment shows it as a pale umber wash. Forest and Sepia have no scene yet.
+- **Waterfalls.** Each was traced by hand and separated from the rock behind it. Only its own painted light brightens and thins, traveling downward and gathering speed. Gaps the painter left stay empty.
+- **Lake.** Each water pixel looks at the painted reflection through slow ripples that crowd together toward the far shore. Trees, stones and banks are masked out.
+- **Mist.** Very faint cloud drifts between the distant ridges, redrawn four times a second.
+- The water quiets while the writer types, but never stops. Pause, Solitude, reduced motion and a hidden window hold it exactly.
+- Plain Canvas 2D was enough, at about 30 drawings a second. No shader was added.
+
+### Structure
+
+- `PaintedScene.ts` now holds the lifecycle both scenes share. Autumn Reverie's drawing and motion code was not changed: against the approved Midnight screenshot, the tree and manuscript areas are identical and the mountains differ by at most 2 levels of 255, from drifting mist.
+- `npm run review`, the North Star, then **Living canvas** now offers both paintings. Nothing is stored, and production defaults are unchanged.
+
+### Verification
+
+- All 14 tests passed. In the single full run, two suites that measure exact window geometry failed because the test window had been moved off the display. With that placement limited to the canvas suites, both passed when rerun.
+- A new suite compares every pixel: in 0.9 s, waterfalls and lake changed and no pixel outside them did. The scene stayed clear of the manuscript at 1600, 1106, 900 and 560 px, and while scrolling.
+- Typing in 94,600 units measured 5 ms median and 12 to 13 ms p95, the same as without artwork. One drawing took 1.4 ms median at 1106 px, 2.6 ms at 1280 px and 4.7 ms at 1600 px, on a display scaled to 150%.
+- Visible water uses about 23% of one processor core (10% page, 13% graphics). Hidden or paused, it draws nothing.
+- Test windows now ignore the real mouse, after clicks from someone using the computer changed a scene during a check.
+
+### Review
+
+- `Polaris - Start Here/Valley of Water Review/`: `1 - Midnight.png` and `2 - Recording.mp4` (29 s, normal speed, no sound: composition, writing with Ember, a pause, writing again).
+
+### Limits
+
+- The source is 1080 x 868 px, so it looks soft on large or high-density windows.
+- At the default window size only the near end of the lake fits the left margin. Below about 900 px there is no scene.
+- The water runs all the time it is visible, so its battery cost matters more than Autumn's and is not yet measured. Neither are displays above 60 Hz.
+- The painting's rights are unverified. Its derived layers are bundled in every build, so clear or remove them before distributing Polaris.
