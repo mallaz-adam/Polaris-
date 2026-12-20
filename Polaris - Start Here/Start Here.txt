@@ -2,11 +2,10 @@ POLARIS
 Project handover through Polaris 1.4
 December 20, 2026
 
-INSTALL POLARIS
+INSTALL POLARIS 1.4
 
-The 1.4 installer has not been built yet. To build it, type
-npm.cmd run package in the project folder. Then open the release
-folder and double-click Polaris-Setup-1.4.0.exe. Windows may warn that the publisher is
+Open the release folder of the project and double-click
+Polaris-Setup-1.4.0.exe. Windows may warn that the publisher is
 unknown, because the installer is not signed. Choose who it is for
 and where it goes, then Install. Tick the desktop shortcut on the last
 page if you want one. Afterwards open Polaris from the Start Menu.
@@ -81,9 +80,8 @@ stay out of exports unless you include them.
 
 CURRENT CHECKPOINT
 
-Strict TypeScript and the production build passed for Polaris 1.4.
-Every test passed during the work on 1.4, but not yet all 27 in one
-run on the final version. Full Progress.md says which ones did.
+Strict TypeScript, the production build and all storage, saving and
+Windows Electron suites passed for Polaris 1.4.
 
 Full Progress.md contains the complete phase history and evidence.
 Review Files contains the latest before/after clips and three sound

@@ -934,15 +934,16 @@ The owner found two scenes static, "just painting from behind", and the cursor w
 ### Verification
 
 - The production build and the type check passed on the final code.
-- The last run of the 27 tests was stopped after eight. Those eight passed on the final code: the writing instrument, the Ember, the Literary Room, the Living Canvas, choosing scenes, Valley of Water, Silent Winter and Eternal Night.
-- The other 19 passed earlier the same day, before the panels became slightly more solid and the opening took its final pace: The Forgotten City, both typewriter tests, the library and saving. **All 27 have not yet passed in one run on the final code.**
-- Both new scenes: the measured landmarks did not change by a single pixel while light and weather moved. Drawing took 1.3 ms (p95) for Eternal Night and 1.4 ms for The Forgotten City, about 30 times a second, and typing in a text of 94,600 units stayed at 14 to 16 ms (p95).
-- Panel text over a moving scene once measured 4.52:1 on the Sepia page, too close to the 4.5:1 minimum, so the panels were made slightly more solid.
+- All 27 tests passed in one run on the final code, with none skipped.
+- Both new scenes: the measured landmarks did not change by a single pixel while light and weather moved. Drawing took 2.7 ms (p95) for Eternal Night and 2.3 ms for The Forgotten City, about 30 times a second, and typing in a text of 94,600 units stayed at 13 to 15 ms (p95).
+- Panel text over a moving scene once measured 4.52:1 on the Sepia page, too close to the 4.5:1 minimum, so the panels were made slightly more solid. The least is now 5.01:1 over every scene on every page.
 - The scene test now checks more and takes 60 to 90 seconds. Its time limit was raised from 75 to 120 seconds, and no check was removed.
+- The opening at 4.2 s runs at 60 frames a second. In two measured openings, 95% of frames came within 29 ms in every part, with single longer ones of up to 78 ms, and once 237 ms.
+- The 1.4.0 installer passed the isolated check: install, take in a 1.2 library word for word, write offline, reopen, finish and note a piece, reinstall over a running copy, and uninstall with every writing kept. No network attempts were recorded, and the real library was not touched.
 
 ### Remaining limits
 
-- The 1.4 installer has not been built or checked. The newest checked installer is 1.3.0.
-- The opening's smoothness was measured at its earlier pace of 3.4 s: mostly 60 frames a second, with single longer frames while the app itself is still loading. It was not measured again at 4.2 s.
+- The installer is unsigned and contains pictures whose rights are not verified, so it must not be shared.
+- A single frame of the opening can still come late while the app itself is loading.
 - Autumn Reverie and Silent Winter still come from paintings whose sources are not identified.
 - Tested on one Windows 11 computer.
