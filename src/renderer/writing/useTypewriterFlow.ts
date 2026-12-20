@@ -87,6 +87,7 @@ export function useTypewriterFlow(root: RefObject<HTMLElement | null>, composing
       const next = Math.max(0, Math.min(port.scrollHeight - port.clientHeight, (frame ? target : now) + center - rest));
       if (Math.abs(next - (frame ? target : now)) < 1) return;
       target = next;
+      if (frame) port.dataset.flowing = String(target); // The typewriter reads where the page will rest
       if (immediate || reduced.matches) {
         stop();
         return place(next);
@@ -94,7 +95,7 @@ export function useTypewriterFlow(root: RefObject<HTMLElement | null>, composing
       if (frame) return;
       position = placed = now;
       last = performance.now();
-      port.dataset.flowing = '';
+      port.dataset.flowing = String(target);
       frame = requestAnimationFrame(glide);
     };
     const schedule = (immediate = false) => {

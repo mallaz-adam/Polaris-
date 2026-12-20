@@ -1,0 +1,86 @@
+/* The typewriter cursor. It holds its place in the window, behind the words and in front of the page. */
+.writing-room:has(.carriage) { isolation: isolate; }
+
+.carriage {
+  --brass: var(--antique-gold);
+  --brass-shade: color-mix(in srgb, var(--antique-gold) 46%, var(--page));
+  --lamplight: color-mix(in srgb, var(--amber) 68%, #fff1d6);
+  /* Even at full strength the words keep a contrast of at least 4.5 to 1. The tests measure it. */
+  --glow: calc(pow(var(--lamp) * 2, .3) * 25%);
+  position: sticky;
+  z-index: -1;
+  block-size: 0;
+  flex: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+.writing-room[data-atmosphere='parchment'] .carriage {
+  /* On paper the lamp brightens the page, which only strengthens dark ink. */
+  --lamplight: #fffaeb;
+  --glow: calc(pow(var(--lamp) * 2, .5) * 96%);
+}
+
+/* Sepia's page is already warm, so the same lamp reads as brighter. */
+.writing-room[data-atmosphere='sepia'] .carriage { --glow: calc(pow(var(--lamp) * 2, .3) * 21%); }
+
+/* The fainter invitation to write needs a fainter light. */
+.writing-room:not([data-atmosphere='parchment']):has(.manuscript-field[data-empty]:focus) .carriage { --glow: calc(var(--lamp) * 20%); }
+
+.carriage-stage {
+  position: absolute;
+  inset-inline: 0;
+  overflow: clip;
+  opacity: 0;
+  transition: opacity 140ms ease-out;
+}
+.carriage-stage[data-shown] { opacity: 1; transition-duration: 260ms; }
+
+.carriage-rail, .carriage-slide { position: absolute; inset-block-start: 0; }
+.carriage-slide { left: 0; inline-size: 0; block-size: 0; }
+
+/* The line's lower edge is zero. The rail runs through the middle of the slide. */
+.carriage-rail::before {
+  position: absolute;
+  inset: 9.6px 0 auto;
+  block-size: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--brass) 62%, transparent) 5% 95%, transparent);
+  content: '';
+}
+
+.carriage svg { position: absolute; left: -38px; top: -9.5px; overflow: visible; }
+.carriage path, .carriage circle { fill: none; stroke: var(--brass); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+.carriage .carriage-guide { stroke-width: 1.1; }
+.carriage .carriage-body { fill: var(--brass-shade); }
+.carriage .carriage-roller { fill: var(--page); }
+.carriage .carriage-engraving { stroke-width: .6; opacity: .55; }
+.carriage .carriage-star { fill: var(--amber); stroke: none; }
+
+/* A lamp beam with soft edges that rises behind the words, and a small pool where it begins. */
+.carriage-light { position: absolute; left: -230px; top: -238px; inline-size: 460px; block-size: 240px; }
+.carriage-light::before, .carriage-light::after { position: absolute; content: ''; }
+.carriage-light::before {
+  inset: 0;
+  background: conic-gradient(from 180deg at 50% 100%, transparent 126deg,
+    color-mix(in srgb, var(--lamplight) calc(var(--glow) * .12), transparent) 134deg,
+    color-mix(in srgb, var(--lamplight) calc(var(--glow) * .55), transparent) 148deg,
+    color-mix(in srgb, var(--lamplight) calc(var(--glow) * .9), transparent) 163deg,
+    color-mix(in srgb, var(--lamplight) var(--glow), transparent) 180deg,
+    color-mix(in srgb, var(--lamplight) calc(var(--glow) * .9), transparent) 197deg,
+    color-mix(in srgb, var(--lamplight) calc(var(--glow) * .55), transparent) 212deg,
+    color-mix(in srgb, var(--lamplight) calc(var(--glow) * .12), transparent) 226deg, transparent 234deg);
+  mask-image: radial-gradient(ellipse 50% 100% at 50% 100%, black 20%, rgb(0 0 0 / .86) 42%,
+    rgb(0 0 0 / .5) 64%, rgb(0 0 0 / .16) 84%, transparent);
+}
+.carriage-light::after {
+  inset: auto 130px -24px;
+  block-size: 58px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lamplight) calc(var(--glow) * .7), transparent), transparent);
+}
+
+/* With words underneath, the machine recedes. */
+.carriage-stage[data-amid] :is(svg, .carriage-rail) { opacity: .5; }
+.carriage :is(svg, .carriage-rail) { transition: opacity 200ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) { .carriage-stage, .carriage :is(svg, .carriage-rail) { transition: none; } }
+@media (forced-colors: active) { .carriage { display: none; } }

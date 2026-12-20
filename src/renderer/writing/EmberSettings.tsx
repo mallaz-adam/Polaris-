@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { createContext, useContext, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { defaultCursor as defaults, type CursorSettings } from '../library/preferences';
 import './ember.css';
 
@@ -38,17 +38,24 @@ export function useEmber() {
   return { ...initialStudy, ...value, ...study };
 }
 
-export function CursorControls() {
+export function CursorControls({ onCarriage }: { onCarriage?: () => void }) {
   const { value, change } = useContext(CursorContext);
   return <div className="cursor-options">
     <div role="group" aria-label="Writing cursor" className="segmented"
       onMouseDown={retainInsertion}>
-      {['Amber Ember', 'Native Caret'].map((label, i) => <button type="button" key={label}
-        aria-pressed={value.native === Boolean(i)} onClick={() => change({ ...value, native: Boolean(i) })}>{label}</button>)}
+      {(['Amber Ember', 'Native Caret', 'Typewriter'] as const).map((label) => {
+        const native = label === 'Native Caret';
+        const carriage = label === 'Typewriter';
+        return <button type="button" key={label} aria-pressed={native ? value.native : !value.native && value.carriage === carriage}
+          onClick={() => {
+            change({ ...value, native, carriage });
+            if (carriage) onCarriage?.();
+          }}><span className="cursor-sample" data-cursor={label} aria-hidden="true" />{label}</button>;
+      })}
     </div>
-    <button type="button" className="review-link" aria-label="Reset cursor" onMouseDown={retainInsertion} onClick={() => change(defaults)}>Reset</button>
+    <button type="button" className="review-link" data-quiet aria-label="Reset cursor" onMouseDown={retainInsertion} onClick={() => change(defaults)}>Reset</button>
     {!value.native && <label>Illumination
-      <input type="range" min="0" max="50" value={value.light}
+      <input type="range" min="0" max="50" value={value.light} style={{ '--filled': value.light * 2 + '%' } as CSSProperties}
         onChange={e => change({ ...value, light: e.currentTarget.valueAsNumber })} />
       {value.light}%
     </label>}

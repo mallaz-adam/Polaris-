@@ -24,7 +24,12 @@ async function verifyWritingSound(window) {
     const stop = AudioBufferSourceNode.prototype.stop;
     const decode = AudioContext.prototype.decodeAudioData;
     const active = new Set();
-    window.audioProbe = {starts:[], stops:0, peak:0, decoded:0, context:null, events:[]};
+    window.audioProbe = {starts:[], stops:0, peak:0, decoded:0, context:null, events:[], late:0, tones:[]};
+    const settle = AudioParam.prototype.setTargetAtTime;
+    AudioParam.prototype.setTargetAtTime = function(value, ...rest) {
+      if (value > 1000) audioProbe.tones.push(Math.round(value)); // Only the tone is in this range
+      return settle.call(this, value, ...rest);
+    };
     const listener = event => audioProbe.events.push([
       event.type,event.data,event.inputType,event.isComposing,event.isTrusted,document.activeElement === event.target,
     ]);
@@ -37,6 +42,7 @@ async function verifyWritingSound(window) {
       return bank;
     };
     AudioBufferSourceNode.prototype.start = function(when, offset, duration) {
+      audioProbe.late = Math.max(audioProbe.late, when - this.context.currentTime);
       const result = start.call(this,when,offset,duration);
       active.add(this);
       this.addEventListener('ended',()=>active.delete(this),{once:true});
@@ -51,6 +57,7 @@ async function verifyWritingSound(window) {
       return result;
     };
     audioProbe.restore = () => {
+      AudioParam.prototype.setTargetAtTime = settle;
       AudioContext.prototype.decodeAudioData = decode;
       AudioBufferSourceNode.prototype.start = start;
       AudioBufferSourceNode.prototype.stop = stop;
@@ -66,7 +73,7 @@ async function verifyWritingSound(window) {
     await play('Character');
     for (let i = 0; i < 25 && !await contents.executeJavaScript('audioProbe.starts.length'); i++) await delay(80);
     assert.deepEqual(await changes(), [0]);
-    assert.equal(await contents.executeJavaScript('audioProbe.decoded'), 3);
+    assert.equal(await contents.executeJavaScript('audioProbe.decoded'), 4);
     await play('Rapid sample');
     await delay(650);
     assert.deepEqual(await changes(), [0,0,1,0,0,2,0,3,0]);
@@ -123,8 +130,15 @@ async function verifyWritingSound(window) {
     }
 
     await replace(contents, 'body', 'The ');
-    await delay(160);
-    for (const letter of 'quick red fox') await contents.insertText(letter);
+    await delay(1600);
+    await contents.executeJavaScript('audioProbe.tones.length = 0');
+    for (const letter of 'quick red fox') {
+      await contents.insertText(letter);
+      await delay(45);
+    }
+    const tones = await contents.executeJavaScript('audioProbe.tones.slice()');
+    assert.ok(tones[0] > 7000 && tones.at(-1) < 5200 && tones.every((tone, i) => !i || tone <= tones[i - 1]), 'Pace: ' + tones);
+    assert.equal(await contents.executeJavaScript('audioProbe.late'), 0, 'A touch was scheduled for later');
     const rapid = await changes();
     assert.ok(rapid.length > 0 && rapid.length <= 'quick red fox'.length);
     assert.match(await bodyText(contents), /quick red fox$/u);
@@ -171,7 +185,7 @@ async function verifyWritingSound(window) {
     await replace(contents, 'body', 'Writing Room remains quiet.');
     await contents.insertText('!');
     assert.deepEqual(await changes(), []);
-    assert.equal(await contents.executeJavaScript('audioProbe.decoded'), 3);
+    assert.equal(await contents.executeJavaScript('audioProbe.decoded'), 4);
     console.log('Writing sound: actual Web Audio, four native actions, IME commit/cancel, silence rules, gain mute, voice cap and review isolation passed.');
   } finally {
     await contents.executeJavaScript('audioProbe.restore(); delete window.audioProbe;');

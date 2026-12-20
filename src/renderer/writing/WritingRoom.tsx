@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from 'react';
 import type { RoomStudy } from './manuscripts';
 import { atmospheres, typographyPresets, type Atmosphere, type ManuscriptDraft, type Typography } from './draft';
@@ -15,6 +16,7 @@ import type { ManuscriptLibrary } from '../library/ManuscriptLibrary';
 import { CursorControls } from './EmberSettings';
 import { PaintingOptions, type CanvasChoice } from './canvas/LivingCanvas';
 import { WritingSoundControls } from './sound/WritingSound';
+import './interface.css';
 
 const tools = [
   { id: 'appearance', name: 'Appearance', note: 'Writing display preferences.' },
@@ -73,6 +75,20 @@ function TypographyOptions({ typography, changeTypography, allowStudy }: Typogra
       </div>
     </div>
   );
+}
+
+/** The next look spreads from the chosen control like lamplight. Only its narrow edge is ever between two looks. */
+function spread(change: () => void) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) return change();
+  const from = document.querySelector('.atmospheres button:is(:hover, :focus-visible) [data-swatch], [data-tool="appearance"]')!.getBoundingClientRect();
+  const [x, y] = [from.x + from.width / 2, from.y + from.height / 2];
+  const { style } = document.documentElement;
+  style.setProperty('--spread-x', `${x}px`);
+  style.setProperty('--spread-y', `${y}px`);
+  style.setProperty('--spread-reach', `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
+  const transition = document.startViewTransition(() => flushSync(change));
+  // A quicker second choice skips the first. That is expected.
+  for (const step of [transition.ready, transition.finished]) step.catch(() => {});
 }
 
 function SaveAlert({ library }: { library: ManuscriptLibrary }) {
@@ -191,7 +207,7 @@ function RoomToolbar({ library, onReview, count, solitude, toggleSolitude, resto
                 <TypographyOptions {...typeControls} />
                 <label className="room-spelling-toggle">
                   <input type="checkbox" checked={spellCheck} onChange={(event) => onSpellCheckChange(event.currentTarget.checked)} />
-                  <span>Show spelling marks</span>
+                  <span>Spelling marks<small>Underline words that may be misspelled</small></span>
                 </label>
               </>,
               atmosphere: <><div className="atmospheres" role="group" aria-label="Atmosphere" onMouseDown={keepEditorFocus}>
@@ -204,10 +220,11 @@ function RoomToolbar({ library, onReview, count, solitude, toggleSolitude, resto
               </div>
               {canvas && <PaintingOptions {...canvas} />}</>,
               instrument: <>
-                <CursorControls />
+                {/* The machine is at its best when the paper moves and the line stays. */}
+                <CursorControls onCarriage={() => onFlowChange(true)} />
                 <label className="room-spelling-toggle" data-option="flow" onMouseDown={keepEditorFocus}>
                   <input type="checkbox" checked={flow} onChange={(event) => onFlowChange(event.currentTarget.checked)} />
-                  <span>Typewriter Flow: keep the line you write near the middle</span>
+                  <span>Typewriter Flow<small>Keep the line you write near the middle</small></span>
                 </label>
               </>,
               sound: <WritingSoundControls />,
@@ -255,7 +272,7 @@ export function WritingRoom({
       <RoomToolbar library={library} onReview={onReview} count={count} solitude={solitude}
         atmosphere={atmosphere} onAtmosphere={(value) => {
           draft.atmosphere = value;
-          setAtmosphere(value);
+          spread(() => setAtmosphere(draft.atmosphere));
           library?.remember({ atmosphere: value });
           library?.touch(false);
         }}

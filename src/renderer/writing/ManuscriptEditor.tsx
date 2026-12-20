@@ -4,6 +4,7 @@ import { readNativeSelection, readNativeText, restoreNativeSelection, seedNative
 import { findWritingScrollport } from './writingViewport';
 import { CaretDiagnostic } from './CaretDiagnostic';
 import { LiveEmber } from './LiveEmber';
+import { TypewriterCarriage } from './TypewriterCarriage';
 import { useTypewriterFlow } from './useTypewriterFlow';
 import type { ManuscriptLibrary } from '../library/ManuscriptLibrary';
 import { useNativeWritingSound } from './sound/WritingSound';
@@ -173,21 +174,24 @@ export function ManuscriptEditor({ draft, library, showEmber, diagnostic, spellC
   }
 
   return (
-    <article className="room-manuscript" ref={root}>
-      <div
-        className="room-title manuscript-field" data-manuscript-field="title" dir="auto"
-        ref={title} role="textbox" aria-label="Manuscript title" aria-multiline="true"
-        contentEditable="plaintext-only" spellCheck={spellCheck} data-placeholder="Untitled" onKeyDown={enterBody}
-      />
-      <div
-        className="room-prose manuscript-field" data-manuscript-field="body" dir="auto"
-        ref={body} role="textbox" aria-label="Manuscript body" aria-multiline="true"
-        contentEditable="plaintext-only" spellCheck={spellCheck} data-placeholder="Begin writing…"
-      />
-      {showEmber && <span className="room-ember" aria-hidden="true" />}
-      <LiveEmber root={root} composing={composing} />
-      {diagnostic && <CaretDiagnostic root={root} composing={composing} />}
-    </article>
+    <>
+      <TypewriterCarriage root={root} composing={composing} />
+      <article className="room-manuscript" ref={root}>
+        <div
+          className="room-title manuscript-field" data-manuscript-field="title" dir="auto"
+          ref={title} role="textbox" aria-label="Manuscript title" aria-multiline="true"
+          contentEditable="plaintext-only" spellCheck={spellCheck} data-placeholder="Untitled" onKeyDown={enterBody}
+        />
+        <div
+          className="room-prose manuscript-field" data-manuscript-field="body" dir="auto"
+          ref={body} role="textbox" aria-label="Manuscript body" aria-multiline="true"
+          contentEditable="plaintext-only" spellCheck={spellCheck} data-placeholder="Begin writing…"
+        />
+        {showEmber && <span className="room-ember" aria-hidden="true" />}
+        <LiveEmber root={root} composing={composing} />
+        {diagnostic && <CaretDiagnostic root={root} composing={composing} />}
+      </article>
+    </>
   );
 }
 

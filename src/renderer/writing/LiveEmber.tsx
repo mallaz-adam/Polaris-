@@ -5,7 +5,7 @@ import { useEmber } from './EmberSettings';
 
 // Blink exposes a logical boundary without upstream/downstream affinity.
 // At a wrap or bidi junction the neighboring glyphs may have no shared edge.
-function uncertain(selection: Selection, x: number, y: number) {
+export function uncertain(selection: Selection, x: number, y: number) {
   const node = selection.focusNode;
   if (!(node instanceof Text)) return true;
   const offset = selection.focusOffset;

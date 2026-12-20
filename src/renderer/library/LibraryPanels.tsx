@@ -120,7 +120,7 @@ export function ArchivePanel({ library, open, keepEditorFocus }: Props) {
       <strong>{setAside ? 'Recently deleted' : 'Archive'}</strong>
       {setAside
         ? <button type="button" className="review-link" onClick={() => turnTo(false)}>Back to Archive</button>
-        : <button type="button" className="review-link"
+        : <button type="button" className="review-link" data-primary
           onClick={() => void attempt(() => library.begin(), 'A new manuscript could not be started.')}>New manuscript</button>}
     </div>
     <input className="archive-field" type="text" data-archive="search" dir="auto" aria-label="Search titles and words"
@@ -166,8 +166,8 @@ export function ArchivePanel({ library, open, keepEditorFocus }: Props) {
       </li>)}
     </ul>
     {!setAside && <div className="archive-foot">
-      <button type="button" className="review-link" data-archive="backup" onClick={() => void backUp()}>Back up all writings…</button>
-      {Boolean(listing?.deleted.length) && <button type="button" className="review-link archive-aside"
+      <button type="button" className="review-link" data-quiet data-archive="backup" onClick={() => void backUp()}>Back up all writings…</button>
+      {Boolean(listing?.deleted.length) && <button type="button" className="review-link archive-aside" data-quiet
         onClick={() => turnTo(true)}>Recently deleted ({listing!.deleted.length})</button>}
     </div>}
     {notice && <p role="status">{notice}</p>}
@@ -219,7 +219,7 @@ export function SavePanel({ library, open, keepEditorFocus }: Props) {
     <strong>Save</strong>
     <p role="status" data-save-state={kind}>{status}</p>
     <div className="library-actions">
-      <button type="button" className="review-link" onClick={() => void library.save()}>Save now</button>
+      <button type="button" className="review-link" data-primary onClick={() => void library.save()}>Save now</button>
     </div>
     <div className="library-actions" role="group" aria-label="Export">
       <button type="button" className="review-link" data-export="txt" onClick={() => exportAs('txt')}>Export as text…</button>

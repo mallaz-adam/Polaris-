@@ -1,21 +1,26 @@
 export const personalities = [
-  { id: 'manuscript', name: 'Manuscript' },
-  { id: 'ivory', name: 'Ivory Key' },
-  { id: 'amber', name: 'Amber Resonance' },
+  { id: 'hush', name: 'Hush', note: 'Felt, low and calm' },
+  { id: 'manuscript', name: 'Manuscript', note: 'Pen on paper' },
+  { id: 'ivory', name: 'Ivory Key', note: 'A soft key press' },
+  { id: 'amber', name: 'Amber Resonance', note: 'Paper and warm wood' },
 ] as const;
 
 export type Personality = typeof personalities[number]['id'];
 export type SoundScope = 'writing' | 'studio';
-export type SoundSettings = { enabled: boolean; personality: Personality; volume: number };
+export type SoundSettings = { enabled: boolean; personality: Personality; volume: number; pace: boolean }; // pace: quick writing sounds softer
 export const soundActions = ['character', 'space', 'deletion', 'paragraph'] as const;
 export type SoundAction = typeof soundActions[number];
-export const defaultSound: SoundSettings = { enabled: false, personality: 'manuscript', volume: 32 };
+export const defaultSound: SoundSettings = { enabled: false, personality: 'hush', volume: 32, pace: true };
 
 const variants = 5;
 const slot = .12;
 const voiceLimit = 3;
 const maxGain = .55;
 const editSpacing = .013;
+// Writing speed, from the time between two touches: unhurried at .30 s, quick at .08 s.
+const unhurried = .30;
+const quick = .08;
+const openTone = 7200; // Hz. Quick writing is heard through a darker tone, so a fast passage becomes a murmur
 const graphemes = new Intl.Segmenter();
 const deletions = new Set(['deleteContentBackward', 'deleteContentForward', 'deleteWordBackward', 'deleteWordForward',
   'deleteSoftLineBackward', 'deleteSoftLineForward', 'deleteHardLineBackward', 'deleteHardLineForward']);
@@ -37,6 +42,10 @@ export class WritingAudio {
   private readonly subscribers = new Set<() => void>();
   private context?: AudioContext;
   private master?: GainNode;
+  private tone?: BiquadFilterNode;
+  private touch?: GainNode;
+  private pace = 0;
+  private lastTouch = -Infinity;
   private buffers?: Record<Personality, SoundBank>;
   private loading?: Promise<void>;
   private readonly voices = new Map<AudioBufferSourceNode, number>();
@@ -73,7 +82,11 @@ export class WritingAudio {
         const context = new AudioContext({ latencyHint: 'interactive' });
         const master = context.createGain();
         master.gain.value = 0;
-        master.connect(context.destination);
+        const touch = new GainNode(context);
+        const tone = new BiquadFilterNode(context, { type: 'lowpass', frequency: openTone, Q: .5 });
+        tone.connect(touch).connect(master).connect(context.destination);
+        this.tone = tone;
+        this.touch = touch;
         this.context = context;
         this.master = master;
       }
@@ -104,12 +117,13 @@ export class WritingAudio {
       });
       return { buffer, durations };
     };
-    const [manuscript, ivory, amber] = await Promise.all([
+    const [hush, manuscript, ivory, amber] = await Promise.all([
+      import('./assets/hush.wav?inline').then(decodeBank),
       import('./assets/manuscript.wav?inline').then(decodeBank),
       import('./assets/ivory.wav?inline').then(decodeBank),
       import('./assets/amber.wav?inline').then(decodeBank),
     ]);
-    if (this.context === context) this.buffers = { manuscript, ivory, amber };
+    if (this.context === context) this.buffers = { hush, manuscript, ivory, amber };
   }
 
   private setGain(volume: number) {
@@ -118,6 +132,17 @@ export class WritingAudio {
     const gain = this.master.gain;
     gain.cancelAndHoldAtTime(currentTime);
     gain.setTargetAtTime(volume / 100 * maxGain, currentTime, .003);
+  }
+
+  /** Every touch sounds at once. Only its weight and tone follow the pace, a little at a time. */
+  private follow(now: number, enabled: boolean) {
+    const interval = now - this.lastTouch;
+    this.lastTouch = now;
+    const speed = Math.min(1, Math.max(0, (unhurried - interval) / (unhurried - quick)));
+    // A pause for thought starts the next sentence gently again.
+    this.pace = !enabled || interval > 1.5 ? 0 : this.pace + (speed - this.pace) * .28;
+    this.touch!.gain.setTargetAtTime(1 - .45 * this.pace, now, .012);
+    this.tone!.frequency.setTargetAtTime(openTone * .28 ** this.pace, now, .012);
   }
 
   private play(settings: SoundSettings, action: SoundAction, editing: boolean) {
@@ -140,11 +165,13 @@ export class WritingAudio {
     const duration = sound.durations[sample]!;
     const source = context.createBufferSource();
     source.buffer = sound.buffer;
-    source.connect(master);
+    source.playbackRate.value = 1 + (Math.random() - .5) * .03; // No two touches are quite alike
+    source.connect(this.tone!);
     source.onended = () => this.release(source);
-    this.voices.set(source, now + duration);
+    this.voices.set(source, now + duration / source.playbackRate.value);
     try {
       this.setGain(settings.volume);
+      this.follow(now, settings.pace);
       source.start(now, sample * slot, duration);
       this.previous.set(key, variant);
       if (editing) this.lastEdit = now;
@@ -153,7 +180,7 @@ export class WritingAudio {
     }
   }
 
-  async preview(scope: SoundScope, actions: readonly SoundAction[], interval = 0) {
+  async preview(scope: SoundScope, actions: readonly SoundAction[], interval: number | ((index: number) => number) = 0) {
     this.stop();
     const revision = this.revision;
     await this.prepare();
@@ -161,7 +188,7 @@ export class WritingAudio {
       const action = actions[index];
       if (!action || this.revision !== revision) return;
       this.play(this.settings(scope), action, false);
-      this.auditionTimer = index + 1 < actions.length ? setTimeout(() => next(index + 1), interval) : undefined;
+      this.auditionTimer = index + 1 < actions.length ? setTimeout(() => next(index + 1), typeof interval === 'number' ? interval : interval(index)) : undefined;
     };
     next(0);
   }
@@ -192,6 +219,7 @@ export class WritingAudio {
     this.stop();
     void this.context?.close().catch(() => {});
     this.master?.disconnect();
+    this.tone = this.touch = undefined;
     this.context = this.master = this.buffers = this.loading = undefined;
     this.previous.clear();
   };

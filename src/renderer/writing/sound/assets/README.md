@@ -5,6 +5,7 @@ Each bank is original synthesis made for Polaris. No third-party recording, samp
 | Bank | Origin | Source sample range |
 | --- | --- | --- |
 | manuscript.wav | Filtered contact noise with a soft, irregular paper grain and a small impact | 16-bit mono PCM at 48 kHz |
+| hush.wav | Low, felted modes with a slow attack and almost no high contact noise | 16-bit mono PCM at 48 kHz |
 | ivory.wav | Short, damped, inharmonic modes and filtered impact noise | 16-bit mono PCM at 48 kHz |
 | amber.wav | Filtered paper grain with a muted wooden contact | 16-bit mono PCM at 48 kHz |
 
