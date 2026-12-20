@@ -1,12 +1,12 @@
 /* The typewriter cursor. It holds its place in the window, behind the words and in front of the page. */
-.writing-room:has(.carriage) { isolation: isolate; }
+.writing-room { isolation: isolate; }
 
 .carriage {
   --brass: var(--antique-gold);
   --brass-shade: color-mix(in srgb, var(--antique-gold) 46%, var(--page));
   --lamplight: color-mix(in srgb, var(--amber) 68%, #fff1d6);
   /* Even at full strength the words keep a contrast of at least 4.5 to 1. The tests measure it. */
-  --glow: calc(pow(var(--lamp) * 2, .3) * 25%);
+  --glow: calc(pow(var(--lamp) * 2, .3) * 22%);
   position: sticky;
   z-index: -1;
   block-size: 0;
@@ -22,7 +22,7 @@
 }
 
 /* Sepia's page is already warm, so the same lamp reads as brighter. */
-.writing-room[data-atmosphere='sepia'] .carriage { --glow: calc(pow(var(--lamp) * 2, .3) * 21%); }
+.writing-room[data-atmosphere='sepia'] .carriage { --glow: calc(pow(var(--lamp) * 2, .3) * 18%); }
 
 /* The fainter invitation to write needs a fainter light. */
 .writing-room:not([data-atmosphere='parchment']):has(.manuscript-field[data-empty]:focus) .carriage { --glow: calc(var(--lamp) * 20%); }
@@ -52,9 +52,46 @@
 .carriage path, .carriage circle { fill: none; stroke: var(--brass); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
 .carriage .carriage-guide { stroke-width: 1.1; }
 .carriage .carriage-body { fill: var(--brass-shade); }
-.carriage .carriage-roller { fill: var(--page); }
+.carriage .carriage-roller circle { fill: var(--page); }
 .carriage .carriage-engraving { stroke-width: .6; opacity: .55; }
 .carriage .carriage-star { fill: var(--amber); stroke: none; }
+
+/* A fine scale along the rail, and a stop at each margin. The far one lights up before the line ends. */
+.carriage-rail::after {
+  position: absolute;
+  inset: 11px 22px auto;
+  block-size: 4px;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--brass) 46%, transparent) 0 1px, transparent 1px 24px);
+  mask-image: linear-gradient(90deg, transparent, black 8% 92%, transparent);
+  content: '';
+}
+.carriage-stop {
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-start: 18px;
+  inline-size: 3px;
+  block-size: 10px;
+  border-radius: 1.5px;
+  background: color-mix(in srgb, var(--brass) 70%, var(--page));
+  transition: background-color 320ms ease-out, box-shadow 320ms ease-out;
+}
+.carriage-stop + .carriage-stop { inset-inline: auto 18px; }
+[data-near='right'] > .carriage-stop:last-child, [data-near='left'] > .carriage-stop:first-child { background: var(--amber); box-shadow: 0 0 9px 1px color-mix(in srgb, var(--amber) 60%, transparent); }
+
+/* Moving parts turn about their own joints. */
+.carriage g, .carriage path, .carriage circle { transform-box: fill-box; }
+.carriage-machine { transform-origin: 50% 75%; }
+.carriage-roller { transform-origin: center; }
+.carriage-roller path { opacity: .6; }
+.carriage-hammer { transform-origin: 0 100%; }
+.carriage-lever { transform-origin: 100% 100%; }
+.carriage .carriage-hammer { stroke: color-mix(in srgb, var(--primary-ink) 45%, var(--brass)); stroke-width: 1.4; }
+.carriage .carriage-lever circle { fill: var(--brass); }
+.carriage .carriage-bevel { stroke: color-mix(in srgb, var(--primary-ink) 60%, var(--brass)); stroke-width: .6; opacity: .7; }
+.carriage .carriage-flare { transform-origin: center; fill: var(--amber); stroke: none; opacity: 0; filter: blur(2.5px); }
+.carriage-light { transform-origin: 50% 100%; opacity: 1; transition: opacity 700ms ease-out; }
+/* During a longer pause the lamp is turned down. It returns with the next letter. */
+[data-resting] .carriage-light { opacity: .66; transition-duration: 2200ms; }
 
 /* A lamp beam with soft edges that rises behind the words, and a small pool where it begins. */
 .carriage-light { position: absolute; left: -230px; top: -238px; inline-size: 460px; block-size: 240px; }
@@ -82,5 +119,5 @@
 .carriage-stage[data-amid] :is(svg, .carriage-rail) { opacity: .5; }
 .carriage :is(svg, .carriage-rail) { transition: opacity 200ms ease-out; }
 
-@media (prefers-reduced-motion: reduce) { .carriage-stage, .carriage :is(svg, .carriage-rail) { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .carriage-stage, .carriage :is(svg, .carriage-rail), .carriage-light, .carriage-stop { transition: none; } }
 @media (forced-colors: active) { .carriage { display: none; } }

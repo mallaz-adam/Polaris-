@@ -14,7 +14,7 @@ export const defaultSound: SoundSettings = { enabled: false, personality: 'hush'
 
 const variants = 5;
 const slot = .12;
-const voiceLimit = 3;
+const voiceLimit = 6; // Enough that even a fast run of the longest sounds loses none
 const maxGain = .55;
 const editSpacing = .013;
 // Writing speed, from the time between two touches: unhurried at .30 s, quick at .08 s.

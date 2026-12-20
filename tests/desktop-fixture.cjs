@@ -215,7 +215,7 @@ function openingCheck(contents, steps) {
     const replay = () => document.querySelector('.replay-button').click();
     const escape = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     async function until(condition) {
-      const deadline = performance.now() + 3500;
+      const deadline = performance.now() + 6000;
       while (!condition()) {
         if (performance.now() > deadline) throw new Error('Opening did not reach the expected state');
         await new Promise(requestAnimationFrame);
@@ -435,7 +435,7 @@ async function verifyOpening(window) {
     };
   `);
   assert.equal(launch.startsCovered, true);
-  assert.equal(launch.duration, 2000);
+  assert.equal(launch.duration, 2900);
   assert.match(launch.title, /Original Refined/);
   assert.deepEqual(launch.layers.sort(), [
     'celestial-rings', 'decorative-marks', 'engraving-details', 'primary-star', 'secondary-rays',
@@ -453,7 +453,7 @@ async function verifyOpening(window) {
   console.log('Testing atmospheres');
   await require('./atmospheres.cjs').verifyAtmospheres(contents);
   await contents.executeJavaScript("document.querySelector('.writing-review nav button').click()");
-  for (const [index, expected] of [1500, 2000, 2500].entries()) {
+  for (const [index, expected] of [2200, 2900, 3600].entries()) {
     const result = await openingCheck(contents, `
       const option = document.querySelectorAll('.timing-options button')[${index}];
       option.click();
@@ -509,7 +509,7 @@ async function verifyOpening(window) {
 
   if (process.env.POLARIS_CAPTURE_DIR && (!process.env.POLARIS_CAPTURE_PREFIX || process.env.POLARIS_CAPTURE_PREFIX === 'entrance-')) {
     await contents.executeJavaScript("document.querySelectorAll('.timing-options button')[1].click()");
-    for (const [name, time] of [['awakening', 180], ['presence', 780], ['passage', 1250], ['dissolve', 1730]]) {
+    for (const [name, time] of [['awakening', 380], ['presence', 1500], ['passage', 2100], ['dissolve', 2500]]) {
       await captureEntranceFrame(contents, name, time);
     }
   }
@@ -527,7 +527,7 @@ async function verifyOpening(window) {
   assert.equal(fits, true);
   await openingCheck(contents, 'await until(() => !overlay());');
   if (process.env.POLARIS_CAPTURE_DIR && (!process.env.POLARIS_CAPTURE_PREFIX || process.env.POLARIS_CAPTURE_PREFIX === 'entrance-')) {
-    await captureEntranceFrame(contents, 'presence-narrow', 780, false);
+    await captureEntranceFrame(contents, 'presence-narrow', 1500, false);
   }
   window.setContentSize(...originalSize);
   await contents.executeJavaScript("document.querySelector('.motion-heading nav button').click()");

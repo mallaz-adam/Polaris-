@@ -8,6 +8,9 @@ import './carriage.css';
 const travel = 30; // Letter to letter: the carriage settles in about a seventh of a second
 const sweep = 17; // Back to the start of a line
 const overhang = 22; // How far the rail reaches past the column
+const roller = 3.1; // Radius in pixels, so the rollers turn exactly as far as the carriage travels
+const warning = 74; // Pixels before the margin where its stop lights up
+const resting = 2600; // After this pause the lamp is turned down
 const revealing = 200; // The browser may scroll to the caret just after an edit
 
 /** One step of a critically damped glide: it settles without overshooting. */
@@ -38,7 +41,10 @@ export function TypewriterCarriage({ root, composing }: Props) {
     if (!enabled || !article || !stage || !port || !toolbar) return;
     const rail = stage.querySelector<HTMLElement>('.carriage-rail')!;
     const slide = stage.querySelector<HTMLElement>('.carriage-slide')!;
-    const guide = stage.querySelector<SVGElement>('.carriage-guide')!;
+    const part = (name: string) => stage.querySelector<SVGElement>(`.carriage-${name}`)!;
+    const [machine, beam, hammer, lever, flare] = [part('machine'), part('light'), part('hammer'), part('lever'), part('flare')];
+    const rollers = stage.querySelectorAll<SVGElement>('.carriage-roller');
+    let dimming = 0;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0;
     let reading = 0;
@@ -63,6 +69,11 @@ export function TypewriterCarriage({ root, composing }: Props) {
     const draw = () => {
       slide.style.transform = `translate3d(${x}px,${y}px,0)`;
       rail.style.transform = `translate3d(0,${y}px,0)`;
+      // The body leans into its travel and the lamp hangs back, both by very little.
+      const lean = Math.max(-1, Math.min(1, vx / 1500));
+      machine.style.transform = `rotate(${lean * 1.8}deg)`;
+      beam.style.transform = `rotate(${lean * -7}deg)`;
+      for (const wheel of rollers) wheel.style.transform = `rotate(${x / roller}rad)`;
     };
     const glide = (now: number) => {
       const elapsed = Math.min(.034, Math.max(0, (now - last) / 1000));
@@ -98,6 +109,14 @@ export function TypewriterCarriage({ root, composing }: Props) {
       stage.toggleAttribute('data-amid', editor.getBoundingClientRect().bottom - bounds.bottom > bounds.height / 2 || field === 'title');
       rail.style.insetInlineStart = `${bounds.left - origin.left - overhang}px`;
       rail.style.inlineSize = `${bounds.right - bounds.left + overhang * 2}px`;
+      // The stop ahead lights up: on the right, or on the left for a page written from right to left.
+      const leftward = getComputedStyle(editor).direction === 'rtl';
+      const ahead = leftward ? caret.x - bounds.left : bounds.right - caret.x;
+      if (field === 'body' && ahead < warning) rail.dataset.near = leftward ? 'left' : 'right';
+      else delete rail.dataset.near;
+      if (turned && !jump && !reduced.matches) {
+        lever.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(38deg)', offset: .3 }, { transform: 'rotate(0)' }], { duration: 420, easing: 'ease-in-out' });
+      }
       if (turned) stiffness = sweep;
       else if (Math.abs(target - x) < 90) stiffness = travel;
       if (jump || reduced.matches) {
@@ -117,13 +136,36 @@ export function TypewriterCarriage({ root, composing }: Props) {
       reading = requestAnimationFrame(() => { reading = requestAnimationFrame(read); });
     };
 
+    let strike: Animation | undefined;
+    let spark: Animation | undefined;
+    let press: Animation | undefined;
+    const wake = () => {
+      delete stage.dataset.resting;
+      window.clearTimeout(dimming);
+      dimming = window.setTimeout(() => { stage.dataset.resting = ''; }, resting);
+    };
+    wake();
+
     const abort = new AbortController();
     const options = { signal: abort.signal, passive: true };
     article.addEventListener('input', (event) => {
       typed = performance.now();
       schedule();
-      if (!reduced.matches && event instanceof InputEvent && event.inputType === 'insertText') {
-        guide.animate([{ transform: 'translateY(-1.6px)' }, { transform: 'none' }], { duration: 110, easing: 'ease-out' });
+      wake();
+      if (reduced.matches || !(event instanceof InputEvent)) return;
+      if (event.inputType === 'insertText' && event.data?.trim()) {
+        // One hammer: a quicker letter restarts it, so it can never fall behind the hand.
+        strike?.cancel();
+        strike = hammer.animate([
+          { transform: 'rotate(0)', easing: 'cubic-bezier(.3,0,.9,.6)' },
+          { transform: 'rotate(-44deg)', offset: .3, easing: 'cubic-bezier(.2,.7,.4,1)' },
+          { transform: 'rotate(0)' },
+        ], { duration: 150 });
+        spark?.cancel();
+        spark = flare.animate([{ opacity: .85, scale: .7 }, { opacity: 0, scale: 1.25 }], { duration: 240, easing: 'ease-out' });
+      } else if (event.inputType === 'insertText' || event.inputType.startsWith('delete')) {
+        press?.cancel();
+        press = rail.animate([{ translate: '0 0' }, { translate: '0 1.2px', offset: .35 }, { translate: '0 0' }], { duration: 130, easing: 'ease-out' });
       }
     }, options);
     article.addEventListener('keydown', () => { typed = performance.now(); }, options);
@@ -158,6 +200,7 @@ export function TypewriterCarriage({ root, composing }: Props) {
       resize.disconnect();
       changes.disconnect();
       window.clearTimeout(returning);
+      window.clearTimeout(dimming);
       cancelAnimationFrame(reading);
       hide();
     };
@@ -166,17 +209,25 @@ export function TypewriterCarriage({ root, composing }: Props) {
   if (!enabled) return null;
   return <div className="carriage" ref={host} aria-hidden="true" style={{ '--lamp': light / 100 } as CSSProperties}>
     <div className="carriage-stage">
-      <div className="carriage-rail" />
+      <div className="carriage-rail"><span className="carriage-stop" /><span className="carriage-stop" /></div>
       <div className="carriage-slide">
         <div className="carriage-light" />
         <svg viewBox="-32 -8 64 24" width="76" height="28.5">
-          {/* The type guide holds the Ember; the slide, its two rollers and a small North Star ride the rail. */}
-          <path className="carriage-guide" d="M-8.5 4.5-6 -4.5M8.5 4.5 6 -4.5" />
-          <path className="carriage-arms" d="M-28 8.5h56" />
-          <circle className="carriage-roller" cx="-24.5" cy="8.5" r="2.6" /><circle className="carriage-roller" cx="24.5" cy="8.5" r="2.6" />
-          <path className="carriage-body" d="M-17 4h34l2.5 2.5v4L17 13h-34l-2.5-2.5v-4Z" />
-          <path className="carriage-engraving" d="M-14.5 6.2h8M-14.5 8.5h6.5M-14.5 10.8h8M14.5 6.2h-8M14.5 8.5H8M14.5 10.8h-8" />
-          <path className="carriage-star" d="M0 4.4.9 7.6 4.6 8.5.9 9.4 0 12.6-.9 9.4-4.6 8.5-.9 7.6Z" />
+          <g className="carriage-machine">
+            {/* The lamp cradle holds the Ember. The hammer rises to the letter just written; the lever turns the paper. */}
+            <circle className="carriage-flare" cx="-5" cy="-2" r="6" />
+            <path className="carriage-hammer" d="M-15.5 4.4-6 3.2M-7 1.6l1.4 3.1" />
+            <path className="carriage-guide" d="M-6.5 4.2-5 -3.6M6.5 4.2 5 -3.6" />
+            <g className="carriage-lever"><path d="M-17 7-25.5 .8" /><circle cx="-26.4" cy=".2" r="1.3" /></g>
+            <path className="carriage-arms" d="M-25 8.5h50" />
+            {[-24.5, 24.5].map((cx) => <g key={cx} className="carriage-roller">
+              <circle cx={cx} cy="8.5" r="2.8" /><path d={`M${cx - 2.8} 8.5h5.6M${cx} 5.7v5.6`} />
+            </g>)}
+            <path className="carriage-body" d="M-16.5 4h33l3 2.6v3.8l-3 2.6h-33l-3 -2.6v-3.8Z" />
+            <path className="carriage-bevel" d="M-15.6 5.2h31.2" />
+            <path className="carriage-engraving" d="M-15 7.2h7.5M-15 9h6M-15 10.8h7.5M15 7.2H7.5M15 9H9M15 10.8H7.5" />
+            <path className="carriage-star" d="M0 4.6.9 7.6 4.6 8.5.9 9.4 0 12.4-.9 9.4-4.6 8.5-.9 7.6Z" />
+          </g>
         </svg>
       </div>
     </div>

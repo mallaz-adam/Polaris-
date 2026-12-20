@@ -53,13 +53,22 @@ export function CursorControls({ onCarriage }: { onCarriage?: () => void }) {
           }}><span className="cursor-sample" data-cursor={label} aria-hidden="true" />{label}</button>;
       })}
     </div>
-    <button type="button" className="review-link" data-quiet aria-label="Reset cursor" onMouseDown={retainInsertion} onClick={() => change(defaults)}>Reset</button>
+    <button type="button" className="review-link" data-quiet aria-label="Reset cursor" onMouseDown={retainInsertion} onClick={() => change({ ...defaults, focus: value.focus })}>Reset</button>
     {!value.native && <label>Illumination
       <input type="range" min="0" max="50" value={value.light} style={{ '--filled': value.light * 2 + '%' } as CSSProperties}
         onChange={e => change({ ...value, light: e.currentTarget.valueAsNumber })} />
       {value.light}%
     </label>}
   </div>;
+}
+
+/** Earlier lines rest while new ones are written. */
+export function FocusOption() {
+  const { value, change } = useContext(CursorContext);
+  return <label className="room-spelling-toggle" data-option="focus" onMouseDown={retainInsertion}>
+    <input type="checkbox" checked={value.focus} onChange={(event) => change({ ...value, focus: event.currentTarget.checked })} />
+    <span>Soft focus<small>Earlier lines rest while you write</small></span>
+  </label>;
 }
 
 const studies = [

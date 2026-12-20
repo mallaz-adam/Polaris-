@@ -13,7 +13,8 @@ import './typography.css';
 import './atmospheres.css';
 import { ArchivePanel, SaveNote, SavePanel, useSaveState } from '../library/LibraryPanels';
 import type { ManuscriptLibrary } from '../library/ManuscriptLibrary';
-import { CursorControls } from './EmberSettings';
+import { CursorControls, FocusOption } from './EmberSettings';
+import { RoomLight } from './RoomLight';
 import { PaintingOptions, type CanvasChoice } from './canvas/LivingCanvas';
 import { WritingSoundControls } from './sound/WritingSound';
 import './interface.css';
@@ -226,6 +227,7 @@ function RoomToolbar({ library, onReview, count, solitude, toggleSolitude, resto
                   <input type="checkbox" checked={flow} onChange={(event) => onFlowChange(event.currentTarget.checked)} />
                   <span>Typewriter Flow<small>Keep the line you write near the middle</small></span>
                 </label>
+                <FocusOption />
               </>,
               sound: <WritingSoundControls />,
             }} /> : !library ? <><strong>{current.name}</strong><span role="status">Review samples are temporary.</span></>
@@ -269,6 +271,7 @@ export function WritingRoom({
       data-typography={typography.preset} style={{ '--text-scale': typography.textSize / 100 } as CSSProperties}
       data-flow={flow || undefined} data-solitude={solitude || undefined} data-preview={preview} aria-label="Writing room"
     >
+      <RoomLight room={room} />
       <RoomToolbar library={library} onReview={onReview} count={count} solitude={solitude}
         atmosphere={atmosphere} onAtmosphere={(value) => {
           draft.atmosphere = value;

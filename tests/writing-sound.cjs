@@ -142,7 +142,7 @@ async function verifyWritingSound(window) {
     const rapid = await changes();
     assert.ok(rapid.length > 0 && rapid.length <= 'quick red fox'.length);
     assert.match(await bodyText(contents), /quick red fox$/u);
-    assert.ok(await contents.executeJavaScript('audioProbe.peak <= 3'));
+    assert.ok(await contents.executeJavaScript('audioProbe.peak <= 6'));
 
     await delay(150);
     await run(`

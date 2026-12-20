@@ -1,0 +1,71 @@
+/* Both layers hold their place in the window while the page moves. */
+.room-light, .room-veil { position: sticky; inset-block-start: 0; flex: none; block-size: 0; pointer-events: none; }
+.room-light { z-index: -1; }
+.room-veil { z-index: 1; }
+
+/* A reading lamp over the desk. It stays faint enough to lower no word below its usual contrast class. */
+.room-light > div {
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: 100cqh;
+  opacity: .55;
+  background:
+    radial-gradient(ellipse min(620px, 62cqw) 46cqh at 50% 50%, color-mix(in srgb, var(--amber) 6%, transparent), transparent),
+    radial-gradient(ellipse 78cqw 82cqh at 50% 52%, transparent 52%, rgb(0 0 0 / .2));
+  mask-image: linear-gradient(transparent 70px, black 190px);
+  transition: opacity 2400ms cubic-bezier(.3, 0, .3, 1);
+}
+.writing-room[data-writing] .room-light > div { opacity: 1; transition-duration: 1400ms; }
+.writing-room[data-atmosphere='parchment'] .room-light > div {
+  background:
+    radial-gradient(ellipse min(620px, 62cqw) 46cqh at 50% 50%, rgb(255 251 238 / .6), transparent),
+    radial-gradient(ellipse 78cqw 82cqh at 50% 52%, transparent 52%, rgb(96 68 34 / .1));
+}
+
+/* Fine grain keeps so soft a gradient from showing rings. */
+.room-light > div::after {
+  position: absolute;
+  inset: 0;
+  background: url('./midnight-grain.png') repeat;
+  opacity: .1;
+  content: '';
+}
+
+.writing-room[data-atmosphere='parchment'] .room-light > div::after { opacity: .3; }
+
+/* Earlier lines rest while new ones are written. They keep a contrast of 4.5 to 1. */
+.room-veil > div {
+  --rest: 34%;
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 50%;
+  inline-size: min(100%, calc(var(--room-column) + 60px));
+  block-size: 100cqh;
+  background: linear-gradient(to top, transparent, color-mix(in srgb, var(--page) var(--rest), transparent) 250px);
+  opacity: 0;
+  transform: translate3d(-50%, 0, 0);
+  transition: opacity 900ms ease-out, transform 420ms cubic-bezier(.2, .7, .2, 1);
+}
+.writing-room[data-atmosphere='parchment'] .room-veil > div { --rest: 15%; }
+.writing-room[data-writing] .room-veil > div[data-ready] { opacity: 1; transition-duration: 1600ms, 420ms; }
+
+/* An engraved rule between the title and the first words. It takes no space of its own. */
+.writing-preview .room-title::after {
+  position: absolute;
+  inset-block-start: calc(100% + var(--room-title-gap) * .42);
+  inset-inline: max(0px, 50% - 92px);
+  block-size: 9px;
+  background:
+    radial-gradient(circle 2.5px at 50% 50%, var(--antique-gold) 2px, transparent),
+    linear-gradient(90deg, transparent, var(--antique-gold), transparent 46% 54%, var(--antique-gold), transparent) 50% 50% / 100% 1px no-repeat;
+  opacity: .5;
+  pointer-events: none;
+  transition: opacity 300ms ease-out;
+  content: '';
+}
+.writing-preview .room-title:is(:focus, [data-empty])::after { opacity: 0; }
+
+/* A painting brings its own light. The review keeps the plain page. */
+.living-canvas ~ .arrival-layer .room-light, .writing-review .room-light { display: none; }
+@media (prefers-reduced-motion: reduce) { .room-light > div, .room-veil > div, .writing-preview .room-title::after { transition: none; } }
+@media (forced-colors: active) { .room-light, .room-veil { display: none; } }

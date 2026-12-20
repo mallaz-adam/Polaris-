@@ -60,6 +60,19 @@ async function verifyCarriage(window) {
   await aligned('After typing');
   assert.deepEqual(await run(`const c = q('.carriage'); return [c.ariaHidden, getComputedStyle(c).pointerEvents];`), ['true', 'none']);
 
+  // The mechanism: one hammer that never queues, rollers that turn as far as they travel, a stop that warns of the margin.
+  const wheel = () => run(`await still(); const m = new DOMMatrix(getComputedStyle(q('.carriage-roller')).transform); return [at()[0], Math.atan2(m.b, m.a)];`);
+  const before = await wheel();
+  await type('abc', 5);
+  assert.equal(await run(`await frame(); return q('.carriage-hammer').getAnimations().length;`), 1);
+  const after = await wheel();
+  const turn = (after[0] - before[0]) / 3.1 - (after[1] - before[1]);
+  assert.ok(Math.abs(turn - Math.round(turn / (2 * Math.PI)) * 2 * Math.PI) < .06, `Rollers slipped ${turn}`);
+  assert.equal(await run(`return q('.carriage-rail').hasAttribute('data-near');`), false);
+  for (let i = 0; i < 90 && !await run(`await frame(); return q('.carriage-rail').hasAttribute('data-near');`); i++) await type('i', 0);
+  const left = await run(`await still(); return body.getBoundingClientRect().right - at()[0];`);
+  assert.ok(left > 0 && left < 74.5, `The stop lit ${left} px before the margin`);
+
   // A new line: the paper rises, the rail stays, and the carriage sweeps back without passing the margin.
   await type('\nOne more line so the page has somewhere to go\n', 12);
   await run(`await still(); window.path = []; window.watching = true;
@@ -99,8 +112,12 @@ async function verifyCarriage(window) {
   const measured = {};
   for (const [index, name] of ['midnight', 'parchment', 'forest', 'sepia'].entries()) {
     await run(`await open('atmosphere'); q('.atmospheres button:nth-child(${index + 1})').click(); await close(); end(); await pause(60); await until(shown, 'shown'); await still(); await pause(300);`);
-    const hidden = await contents.insertCSS('.manuscript-field, .manuscript-field * { color: transparent !important; caret-color: transparent !important; } .live-ember { visibility: hidden; }');
-    const spot = { at: await run('await frame(); return at();') };
+    await type('.');
+    await run('await pause(160); await still();');
+    const hidden = await contents.insertCSS('.room-veil > div, .room-light > div, .carriage-light { opacity: 1 !important; transition: none !important; } .manuscript-field, .manuscript-field * { color: transparent !important; caret-color: transparent !important; } .live-ember { visibility: hidden; }');
+    const spot = await run(`await frame(); const veil = q('.room-veil > div');
+      return { at: at(), veil: veil.getBoundingClientRect().bottom, rest: parseFloat(getComputedStyle(veil).getPropertyValue('--rest')) / 100, page: getComputedStyle(room).backgroundColor.match(/[\\d.]+/g).slice(0, 3).map(Number) };`);
+    assert.ok(spot.rest > 0 && spot.veil < spot.at[1] - 20, JSON.stringify(spot));
     const ink = (await run(`const p = document.createElement('i'); p.style.color = 'var(--prose)'; room.append(p); const c = getComputedStyle(p).color; p.remove(); return c;`)).match(/[\d.]+/g).slice(0, 3).map(Number);
     const picture = await contents.capturePage({ x: Math.max(0, Math.round(spot.at[0] - 200)), y: Math.round(spot.at[1] - 220), width: 400, height: 210 });
     const { width, height } = picture.getSize();
@@ -109,12 +126,14 @@ async function verifyCarriage(window) {
     let least = Infinity;
     for (let y = 0; y < height; y += 2) for (let x = 0; x < width; x += 2) {
       const p = Math.floor(y * row) + x * 4;
-      least = Math.min(least, contrast(luminance(ink), luminance([pixels[p + 2], pixels[p + 1], pixels[p]])));
+      // Earlier lines rest under the veil, so their ink is mixed with the page as much as the veil covers them.
+      const rest = spot.rest * Math.min(1, Math.max(0, (spot.veil - (spot.at[1] - 220 + y * 210 / height)) / 250));
+      least = Math.min(least, contrast(luminance(ink.map((v, i) => v * (1 - rest) + spot.page[i] * rest)), luminance([pixels[p + 2], pixels[p + 1], pixels[p]])));
     }
     measured[name] = Number(least.toFixed(2));
     await contents.removeInsertedCSS(hidden);
-    assert.ok(least >= 4.5, `${name}: ${least}`);
   }
+  assert.ok(Object.values(measured).every((least) => least >= 4.5), JSON.stringify(measured));
 
   // Reduced motion: the same place, at once.
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });

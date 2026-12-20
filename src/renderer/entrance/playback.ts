@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
 export const timings = [
-  { id: 'swift', name: 'Swift', duration: 1500 },
-  { id: 'balanced', name: 'Balanced', duration: 2000 },
-  { id: 'contemplative', name: 'Contemplative', duration: 2500 },
+  { id: 'swift', name: 'Swift', duration: 2200 },
+  { id: 'balanced', name: 'Balanced', duration: 2900 },
+  { id: 'contemplative', name: 'Contemplative', duration: 3600 },
 ] as const;
 
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -20,68 +20,113 @@ export function useReducedMotion() {
 const settle = 'cubic-bezier(.22,.61,.36,1)';
 const passage = 'cubic-bezier(.5,.05,.24,1)';
 
-function appear(from: number, until: number): Keyframe[] {
-  return [
-    { offset: 0, opacity: 0 },
-    { offset: from, opacity: 0, easing: settle },
-    { offset: until, opacity: 1 },
-    { offset: 1, opacity: 1 },
-  ];
-}
-
 const layers = [
-  { id: 'primary-star', from: 0, until: .175 },
-  { id: 'secondary-rays', from: .045, until: .25 },
-  { id: 'engraving-details', from: .065, until: .31 },
-  { id: 'celestial-rings', from: .075, until: .29 },
-  { id: 'decorative-marks', from: .105, until: .32 },
+  { id: 'primary-star', from: .04, until: .2, turn: 0, scale: .55 },
+  { id: 'secondary-rays', from: .09, until: .28, turn: -32, scale: .8 },
+  { id: 'engraving-details', from: .14, until: .33, turn: 0, scale: 1 },
+  { id: 'celestial-rings', from: .12, until: .38, turn: 46, scale: 1.09 },
+  { id: 'decorative-marks', from: .18, until: .4, turn: -20, scale: 1.04 },
 ] as const;
 
+/** Where the engraved star belongs once the room is open: its own button in the toolbar. */
+function destination(camera: Element, arrival: HTMLElement) {
+  const home = arrival.querySelector('.room-star .north-star')?.getBoundingClientRect();
+  const now = camera.getBoundingClientRect();
+  if (!home?.width || !now.width) return 'translate(0, 0) scale(.6)';
+  const x = home.x + home.width / 2 - now.x - now.width / 2;
+  const y = home.y + home.height / 2 - now.y - now.height / 2;
+  return `translate(${x}px, ${y}px) scale(${home.width / now.width})`;
+}
+
+/**
+ * First light. A lamp is lit, the engraving turns into alignment around it, and the name arrives along a rail.
+ * Then the star goes to its place in the toolbar while the light spreads and uncovers the page.
+ */
 export function animateEntrance(overlay: HTMLElement, arrival: HTMLElement, duration: number): Animation[] {
-  const camera = overlay.querySelector('.engraving-camera');
-  const wordmark = overlay.querySelector('.entrance-title');
-  const engravingLayers = layers.map((layer) => ({
-    ...layer,
-    element: overlay.querySelector(`#${layer.id}`),
-  }));
+  const find = (selector: string) => overlay.querySelector(selector);
+  const camera = find('.engraving-camera');
+  const letters = [...overlay.querySelectorAll('.entrance-letter')];
+  const engraving = layers.map((layer) => ({ ...layer, element: find(`#${layer.id}`) }));
+  if (!camera || !letters.length || engraving.some((layer) => !layer.element)) return [];
 
-  if (!camera || !wordmark || engravingLayers.some((layer) => !layer.element)) {
-    return [];
-  }
-
-  const tracks = [
-    ...engravingLayers.map(({ element, from, until }) => ({
+  const reach = Math.hypot(arrival.clientWidth / 2, arrival.clientHeight * .55) + 160;
+  const tracks: { element: Element | null; frames: Keyframe[] }[] = [
+    {
+      element: find('.entrance-light'),
+      frames: [
+        { offset: 0, opacity: 0, scale: .05, easing: settle },
+        { offset: .3, opacity: 1, scale: .72, easing: 'ease-in-out' },
+        { offset: .6, opacity: .9, scale: .8, easing: passage },
+        { offset: .95, opacity: 0, scale: 1.5 },
+        { offset: 1, opacity: 0, scale: 1.5 },
+      ],
+    },
+    ...engraving.map(({ element, from, until, turn, scale }) => ({
       element,
-      frames: appear(from, until),
+      frames: [
+        { offset: 0, opacity: 0, transform: `rotate(${turn}deg) scale(${scale})` },
+        { offset: from, opacity: 0, transform: `rotate(${turn}deg) scale(${scale})`, easing: settle },
+        { offset: until, opacity: 1, easing: settle },
+        { offset: Math.min(.56, until + .16), transform: 'none' },
+        { offset: 1, opacity: 1, transform: 'none' },
+      ],
     })),
     {
       element: camera,
       frames: [
-        { offset: 0, transform: 'scale(.985)', opacity: 1, easing: settle },
-        { offset: .19, transform: 'scale(1)', opacity: 1 },
-        { offset: .475, transform: 'scale(1)', opacity: 1, easing: passage },
-        { offset: .75, transform: 'scale(2.9)', opacity: .75, easing: settle },
-        { offset: .945, transform: 'scale(3.7)', opacity: 0 },
-        { offset: 1, transform: 'scale(3.7)', opacity: 0 },
+        { offset: 0, transform: 'translate(0, 0) scale(.96)', opacity: 1, easing: settle },
+        { offset: .4, transform: 'translate(0, 0) scale(1)', opacity: 1 },
+        { offset: .58, transform: 'translate(0, 0) scale(1)', opacity: 1, easing: passage },
+        { offset: .92, transform: destination(camera, arrival), opacity: 1 },
+        { offset: 1, transform: destination(camera, arrival), opacity: 0 },
+      ],
+    },
+    ...letters.map((element, index) => {
+      const from = .24 + index * .026;
+      return {
+        element,
+        frames: [
+          { offset: 0, opacity: 0, transform: 'translateY(9px)', filter: 'blur(5px)' },
+          { offset: from, opacity: 0, transform: 'translateY(9px)', filter: 'blur(5px)', easing: settle },
+          { offset: from + .13, opacity: 1, transform: 'none', filter: 'blur(0px)' },
+          { offset: .57 + index * .006, opacity: 1, transform: 'none', filter: 'blur(0px)', easing: 'ease-in' },
+          { offset: .68 + index * .006, opacity: 0, transform: 'translateY(-5px)', filter: 'blur(3px)' },
+          { offset: 1, opacity: 0, transform: 'translateY(-5px)', filter: 'blur(3px)' },
+        ],
+      };
+    }),
+    {
+      element: find('.entrance-rail'),
+      frames: [
+        { offset: 0, opacity: 0, clipPath: 'inset(-20px 100% -20px 0)' },
+        { offset: .22, opacity: 1, clipPath: 'inset(-20px 100% -20px 0)', easing: 'cubic-bezier(.4,0,.3,1)' },
+        { offset: .46, opacity: 1, clipPath: 'inset(-20px -20px -20px 0)' },
+        { offset: .58, opacity: 1, easing: 'ease-in' },
+        { offset: .7, opacity: 0, clipPath: 'inset(-20px -20px -20px 0)' },
+        { offset: 1, opacity: 0, clipPath: 'inset(-20px -20px -20px 0)' },
       ],
     },
     {
-      element: wordmark,
+      element: find('.entrance-spark'),
       frames: [
-        { offset: 0, transform: 'translateY(5px)', opacity: 0 },
-        { offset: .175, transform: 'translateY(5px)', opacity: 0, easing: settle },
-        { offset: .36, transform: 'translateY(0)', opacity: 1 },
-        { offset: .475, transform: 'translateY(0)', opacity: 1, easing: settle },
-        { offset: .665, transform: 'translateY(-3px)', opacity: 0 },
-        { offset: 1, transform: 'translateY(-3px)', opacity: 0 },
+        { offset: 0, transform: 'translateX(0)' },
+        { offset: .22, transform: 'translateX(0)', easing: 'cubic-bezier(.4,0,.3,1)' },
+        { offset: .46, transform: 'translateX(100%)' },
+        { offset: 1, transform: 'translateX(100%)' },
       ],
+    },
+    {
+      // There is only one star: the toolbar's own appears as the travelling one lands on it.
+      element: arrival.querySelector('.room-star .north-star'),
+      frames: [{ offset: 0, opacity: 0 }, { offset: .92, opacity: 0 }, { offset: 1, opacity: 1 }],
     },
     {
       element: arrival,
       frames: [
-        { offset: 0, transform: 'translateY(7px)', opacity: 0 },
-        { offset: .75, transform: 'translateY(7px)', opacity: 0, easing: settle },
-        { offset: 1, transform: 'translateY(0)', opacity: 1 },
+        { offset: 0, opacity: 0, '--arrival': '0px' },
+        { offset: .6, opacity: 0, '--arrival': '0px', easing: 'ease-out' },
+        { offset: .64, opacity: 1, '--arrival': '40px', easing: 'cubic-bezier(.45,.05,.35,1)' },
+        { offset: 1, opacity: 1, '--arrival': `${reach}px` },
       ],
     },
   ];

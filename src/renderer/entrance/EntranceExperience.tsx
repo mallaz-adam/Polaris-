@@ -78,11 +78,15 @@ export function EntranceExperience({ run, children, backdrop, review = false }: 
       <div className="arrival-layer" data-writing-scrollport ref={arrivalRef} inert={playing}>{children}</div>
       {playing && (
         <div className="entrance-overlay" ref={overlayRef}>
+          <div className="entrance-light" aria-hidden="true" />
           <div className="entrance-plate" aria-hidden="true">
             {/* The local, bundled SVG is embedded intact so its named layers can be animated. */}
             <div className="engraving-camera" dangerouslySetInnerHTML={{ __html: ceremonialArtwork }} />
             <div className="entrance-title">
-              <span className="wordmark" data-treatment="celestial" data-refined="true">POLARIS</span>
+              <span className="wordmark" data-treatment="celestial" data-refined="true">
+                {[...'POLARIS'].map((letter, index) => <span className="entrance-letter" key={index}>{letter}</span>)}
+              </span>
+              <span className="entrance-rail"><span className="entrance-spark" /></span>
             </div>
           </div>
           <button className="entrance-skip" type="button" onClick={() => setCompleted(run)}>

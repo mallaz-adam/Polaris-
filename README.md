@@ -4,20 +4,22 @@
 
 Polaris is a desktop app for essays, stories, memories and philosophical reflections. It brings the character of classical books to a modern editor: careful typography, calm color, and motion that never competes with the words.
 
-![The Writing Room in Midnight](docs/midnight.png)
+![The Writing Room in Midnight](docs/midnight.jpg)
 
 ## What it does
 
 - **Four literary typographies.** Manuscript, Philosopher, Novelist and Letter, each with its own typeface, measure and line height.
 - **Four atmospheres.** Midnight, Parchment, Forest and Sepia.
 - **The Amber Ember.** A small glowing cursor that follows your writing, with the native caret as a fallback.
+- **The Typewriter cursor.** Optional. A small brass carriage rolls along a rail under your line, strikes each letter, lights the words above it and returns on a new line.
 - **Typewriter Flow.** Optional. The line you are writing stays near the middle of the window, and scrolling by hand always wins.
-- **Writing Sound.** Three original, synthesized sound sets. Off by default.
+- **Soft focus.** Earlier lines rest while you write and return when you pause.
+- **Writing Sound.** Four original, synthesized sound sets. The calm one, Hush, can follow the pace of your writing. Off by default.
 - **Solitude.** Press F11 to leave only the page.
 - **Automatic saving and the Archive.** Your words are saved as you write, and your last manuscript reopens where you left it. The Archive searches, sorts, renames and restores manuscripts, and you can export as text or Markdown.
 - **Private by design.** No account, server or cloud. Each manuscript is a plain JSON file on your computer.
 
-![The Writing Room in Parchment](docs/parchment.png)
+![The Writing Room in Parchment](docs/parchment.jpg)
 
 ## Run it
 
@@ -31,7 +33,7 @@ npm run build
 npm start
 ```
 
-There is no installer yet.
+There is no installer to download yet, but you can build one with `npm run package`.
 
 | Command | Purpose |
 | --- | --- |
@@ -69,7 +71,7 @@ Electron, React, TypeScript and Vite, with custom CSS and the Canvas 2D API. Rea
 
 ## Status
 
-Polaris 1.0 is a complete personal writing app for Windows. There is no download yet, but you can build the installer yourself. It is not signed. Living Canvas cannot be distributed until the rights to its paintings are cleared.
+Polaris 1.1 is a complete personal writing app for Windows. There is no download yet, but you can build the installer yourself. It is not signed. Living Canvas cannot be distributed until the rights to its paintings are cleared.
 
 ## Credits and license
 

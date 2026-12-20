@@ -1,11 +1,11 @@
 POLARIS
-Project handover through Phase 08
-December 18, 2026
+Project handover through Polaris 1.1
+December 20, 2026
 
-INSTALL POLARIS 1.0
+INSTALL POLARIS 1.1
 
 Open the release folder of the project and double-click
-Polaris-Setup-1.0.0.exe. Windows may warn that the publisher is
+Polaris-Setup-1.1.0.exe. Windows may warn that the publisher is
 unknown, because the installer is not signed. Choose who it is for
 and where it goes, then Install. Tick the desktop shortcut on the last
 page if you want one. Afterwards open Polaris from the Start Menu.
@@ -61,8 +61,7 @@ the review tools are still temporary.
 CURRENT CHECKPOINT
 
 Strict TypeScript, the production build and all storage, saving and
-Windows Electron suites passed. Phases 07.3 and 08 are ready for
-review.
+Windows Electron suites passed for Polaris 1.1.
 
 Full Progress.md contains the complete phase history and evidence.
 Review Files contains the latest before/after clips and three sound
@@ -86,6 +85,20 @@ The Forgotten City Review folder shows the fifth scene.
 
 TYPEWRITER FLOW
 
-Open Appearance, choose Instrument and tick Typewriter Flow. The line
+Open Appearance, choose Instrument and switch on Typewriter Flow. The line
 you are writing then stays near the middle of the window. Scroll
 whenever you like: the page waits until you type again.
+
+THE TYPEWRITER CURSOR
+
+Open Appearance, choose Instrument and pick Typewriter. This also
+switches on Typewriter Flow. Soft focus, in the same place, lets
+earlier lines rest while you write. It starts on.
+
+SOUND
+
+Open Appearance and choose Sound. Hush is the calm set. Follow my
+pace makes it softer and deeper as you write faster.
+
+Typewriter Cursor Review shows the opening, the cursor and the
+change of atmosphere in one short video without sound.

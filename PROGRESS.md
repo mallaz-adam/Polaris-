@@ -780,3 +780,39 @@ Automatic saving, Ctrl+S, atomic writes, saving on close, text recovery after a 
 - There are no automatic updates or automatic backups, and no earlier versions of a manuscript. Restoring a backup means copying files by hand.
 - Tested on one Windows 11 computer.
 - Sharing Polaris needs cleared rights for the paintings, or a build without them, and a license.
+
+## Polaris 1.1 · The typewriter, the room and the opening (December 20, 2026)
+
+### The typewriter cursor
+
+- Optional, under Appearance > Instrument. A carriage rides a rail under the line being written. Choosing it also switches on Typewriter Flow.
+- A hammer strikes for each letter, the rollers turn as far as they travel, the body leans with its speed, and the return lever flips on a new line. The margin stop ahead lights up within 74 px of the end, on the left for right-to-left pages.
+- Its lamp brightens with writing and dims after a pause. With reduced motion, the mechanism stays still.
+
+### The writing room
+
+- A warm pool of light and a darker edge settle around the page while writing. They are hidden beside a painting.
+- Soft focus rests the lines above the current one while writing and restores them on a pause. On by default, and it can be switched off.
+- Controls were redrawn, and a new atmosphere spreads from the chosen swatch as a circle of light.
+
+### The opening
+
+- A lamp warms, the North Star turns into place, and the name is set letter by letter along a rail. The star then travels to its place in the toolbar while the page is uncovered. It lasts 2.2, 2.9 or 3.6 seconds and can be skipped.
+
+### Sound
+
+- Added Hush, a calm synthesized set, now the default choice. Writing Sound still starts off. Follow my pace makes it softer and deeper as writing speeds up.
+- Up to six sounds may overlap. The earlier limit of three could drop a keystroke in a fast run.
+
+### Verification
+
+- All 22 tests passed on the final code, with none skipped.
+- Lowest contrast under the carriage at full light, with Soft focus on: Midnight 4.87:1, Parchment 6.06:1, Forest 4.78:1, Sepia 5.11:1.
+- At 92,080 units, the second frame after a keystroke arrived after 24.2 ms (median) and 31.3 ms (p95) with the typewriter cursor.
+- The opening ran at a median of 16.7 ms per frame. On one cold launch, four frames were slower than 40 ms, the longest 102 ms as it began.
+- The 1.1.0 installer passed the isolated check: install, write offline, reopen, reinstall over a running copy, and uninstall with every writing kept.
+
+### Remaining limits
+
+- The installer is unsigned and contains the private paintings, so it must not be shared.
+- Sound was measured and tested, but its character needs the writer's own ear.

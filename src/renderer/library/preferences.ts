@@ -1,8 +1,8 @@
 import { defaultSound, personalities, type SoundSettings } from '../writing/sound/writingAudio';
 import { atmospheres, typographyPresets, type Atmosphere, type Typography } from '../writing/draft';
 
-export type CursorSettings = { native: boolean; carriage: boolean; light: number }; // The carriage is the typewriter around the Ember
-export const defaultCursor: CursorSettings = { native: false, carriage: false, light: 28 };
+export type CursorSettings = { native: boolean; carriage: boolean; light: number; focus: boolean }; // The carriage is the typewriter around the Ember
+export const defaultCursor: CursorSettings = { native: false, carriage: false, light: 28, focus: true };
 
 export const paintings = ['autumn', 'valley', 'winter', 'night', 'city'] as const;
 export const canvasModes = ['off', 'still', 'living'] as const;
@@ -64,7 +64,7 @@ export function readPreferences(value: unknown): Preferences {
     flow: stored.flow === true,
     canvas: readCanvas(stored.canvas),
     archiveOrder: archiveOrders.find((id) => id === stored.archiveOrder) ?? 'updatedAt',
-    cursor: { native: cursor.native === true, carriage: cursor.carriage === true, light: within(cursor.light, 0, 50, defaultCursor.light) },
+    cursor: { native: cursor.native === true, carriage: cursor.carriage === true, light: within(cursor.light, 0, 50, defaultCursor.light), focus: cursor.focus !== false },
     sound: {
       enabled: sound.enabled === true,
       personality: personalities.find(({ id }) => id === sound.personality)?.id ?? defaultSound.personality,

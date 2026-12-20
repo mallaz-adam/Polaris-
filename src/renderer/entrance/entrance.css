@@ -93,8 +93,63 @@
 }
 
 .engraving-camera :is(#primary-star, #secondary-rays, #engraving-details, #celestial-rings, #decorative-marks),
-.entrance-title {
+.entrance-light, .entrance-letter, .entrance-rail {
   opacity: 0;
+}
+
+/* Each ring and ray turns about the hub as it finds its place. */
+.engraving-camera :is(#primary-star, #secondary-rays, #engraving-details, #celestial-rings, #decorative-marks) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* First light: one lamp in a dark room. */
+.entrance-light {
+  position: absolute;
+  inset-block-start: 45%;
+  inset-inline-start: 50%;
+  inline-size: 130cqmax;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--amber, #e8a65a) 22%, transparent), color-mix(in srgb, var(--amber, #e8a65a) 7%, transparent) 30%, transparent 68%);
+  pointer-events: none;
+}
+.writing-preview:has([data-atmosphere='parchment']) .entrance-light {
+  background: radial-gradient(closest-side, rgb(255 252 242 / .95), rgb(255 252 242 / .4) 34%, transparent 70%);
+}
+
+.entrance-letter { display: inline-block; will-change: transform, opacity, filter; }
+
+/* The same rail the typewriter runs on. */
+.entrance-rail {
+  position: absolute;
+  inset: calc(100% + clamp(9px, 2cqh, 18px)) -8% auto;
+  block-size: 1px;
+  background: linear-gradient(90deg, transparent, var(--antique-gold) 18% 82%, transparent);
+}
+.entrance-spark {
+  position: absolute;
+  inset-block-start: -2px;
+  inset-inline-start: 0;
+  inline-size: 100%;
+  block-size: 5px;
+}
+.entrance-spark::before {
+  position: absolute;
+  inset-inline-start: 0;
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 1px;
+  background: var(--amber, #e8a65a);
+  box-shadow: 0 0 14px 3px color-mix(in srgb, var(--amber, #e8a65a) 55%, transparent);
+  content: '';
+}
+
+/* The page is uncovered by the same spreading light that changes an atmosphere. */
+@property --arrival { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.entrance-experience[data-playing='true'] .arrival-layer {
+  mask-image: radial-gradient(circle at 50% 45%, black calc(var(--arrival) - 160px), transparent var(--arrival));
 }
 
 .entrance-title {
