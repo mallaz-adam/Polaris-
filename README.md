@@ -36,6 +36,8 @@ npm run build
 npm start
 ```
 
+If PowerShell says that running scripts is disabled on this system, type `npm.cmd` instead of `npm` in every command. The first start also downloads Electron, so it needs the internet once and can take a minute.
+
 There is no installer to download yet, but you can build one with `npm run package`.
 
 | Command | Purpose |
