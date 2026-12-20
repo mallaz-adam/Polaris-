@@ -60,7 +60,7 @@ Manuscripts from Polaris 1.2 and earlier move into the database when it first op
 
 Living Canvas places a painting in the margins beside the page, where only natural details move, such as water, snow, mist or lamplight. The details answer your pointer: a leaf comes loose, water rings, snow shakes free. They rest while you write, and the page behind your words stays one plain color. There are five scenes, chosen from their pictures on the first visit or in Appearance: Autumn Reverie, Valley of Water, Silent Winter, Eternal Night and The Forgotten City.
 
-**The paintings are not in this repository.** Their reproduction rights have not been verified, so the originals, the layers made from them and the review captures are kept private. The scene code and preparation scripts are here. Without the images, the choice of paintings is hidden, their tests are skipped, and the rest of Polaris works normally.
+**About the paintings.** The pictures the app shows are included. Two are marked public domain: John Atkinson Grimshaw's *Reflections on the Thames, Westminster* and August Wilhelm Leu's *Obersee bei Berchtesgaden*. The sources of the other three have not been identified, so check their rights before reusing them. [ABOUT.md](src/renderer/writing/canvas/assets/ABOUT.md) says what is known about each. The original files are not here, so the preparation scripts cannot be run from this repository. If the pictures are removed, Polaris hides the scenes and everything else still works.
 
 ## How it is built
 
@@ -79,7 +79,7 @@ Electron, React, TypeScript and Vite, with custom CSS, the Canvas 2D API and the
 
 ## Status
 
-Polaris 1.3 is a complete personal writing app for Windows. There is no download yet, but you can build the installer yourself. It is not signed. Living Canvas cannot be distributed until the rights to its paintings are cleared.
+Polaris 1.3 is a complete personal writing app for Windows. There is no download yet, but you can build the installer yourself. It is not signed.
 
 ## Credits and license
 
@@ -87,4 +87,4 @@ Polaris is created and directed by [mallaz-adam](https://github.com/mallaz-adam)
 
 The bundled typefaces are licensed under the SIL Open Font License. Each font folder includes its license text.
 
-No license has been chosen for Polaris itself yet, so please ask before reusing its code or design.
+No license has been chosen for Polaris itself yet, so please ask before reusing its code or design. The paintings are separate from that: see [About the paintings](#living-canvas).

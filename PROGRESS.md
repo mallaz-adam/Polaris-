@@ -898,3 +898,7 @@ Automatic saving, Ctrl+S, atomic writes, saving on close, text recovery after a 
 - Finished pieces can be read in Polaris and exported as text, but not yet exported or printed with their design.
 - The installer is unsigned and contains the private paintings, so it must not be shared.
 - Tested on one Windows 11 computer.
+
+### The paintings on GitHub (December 20, 2026)
+
+- The project owner decided to publish the app's own pictures of all five scenes with the source. Two are marked public domain, and the sources of the other three are still unidentified. `src/renderer/writing/canvas/assets/ABOUT.md` says so for each. The supplied artworks, the review captures and the installer are still not published.

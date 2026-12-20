@@ -26,3 +26,5 @@ Two are photographs of the same works, downloaded with the owner's approval from
 - 14 Valley of Water, 2368 x 1904: August Wilhelm Leu, Obersee bei Berchtesgaden, Belvedere, Vienna. Commons file name: August Wilhelm Leu - Obersee bei Berchtesgaden - 12 - Österreichische Galerie Belvedere.jpg
 
 No sharper photograph was found for the other three. 06 Eternal Night, 07 Silent Winter and 11 Maple in the Wind were enlarged on this computer with Real-ESRGAN (v0.2.5.0, BSD 3-Clause), then given back the supplied file's own color and broad light, with 16% of the plain enlargement and a trace of grain. Reduced to the original size, they differ from the supplied files by 3 to 4 levels of 255 on average. Their finest strokes are therefore an interpretation, not a record. Their rights are still unverified.
+
+Later on December 20, 2026 the project owner decided to publish the app's pictures of the five scenes, knowing that three sources are unidentified. The supplied files stay private.
