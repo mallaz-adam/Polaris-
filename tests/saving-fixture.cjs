@@ -77,7 +77,8 @@ app.once('browser-window-created', (_event, window) => {
       await click('.atmospheres button:nth-child(3)');
       await pause(1100);
       assert.deepEqual(files(), []);
-      await click('.room-spelling-toggle input');
+      await click('[data-section="typography"]');
+      await click('[data-option="spelling"] input');
       await focusEnd('title');
       await contents.insertText('La nuit');
       await focusEnd('body');
@@ -152,7 +153,7 @@ app.once('browser-window-created', (_event, window) => {
       assert.equal(await page("return document.querySelector('.writing-room').dataset.typography"), 'manuscript');
       await openPanel('appearance');
       await click('[data-section="atmosphere"]');
-      if (paintings) assert.equal(await painting(), 'No painting');
+      if (paintings) assert.equal(await painting(), 'Plain page');
 
       // Search reads the text itself. Escape clears it and leaves the panel open.
       await openPanel('archive');

@@ -1,12 +1,12 @@
 import {
   advance, attachedSize, baseLine, between, canopyTop, cell, centerFrom, drift, ease, groundAt, hanging, restingTilt,
-  treeOrigin, trunk, windAt, type Bounds, type Leaf,
+  sealSize, treeOrigin, treeSize, trunk, windAt, type Bounds, type Leaf,
 } from './maple';
-import { breathing, narrowest, PaintedScene, picture, type Measure, type Tone } from './PaintedScene';
+import { breathing, forget, narrowest, PaintedScene, picture, type Measure, type Tone } from './PaintedScene';
 import { prune, readGuide, type Guide, type Silhouette } from './silhouette';
 
 type Layers = {
-  tree: HTMLImageElement; far: HTMLImageElement; near: HTMLImageElement; seal: HTMLImageElement; paper: HTMLImageElement;
+  tree: ImageBitmap; far: ImageBitmap; near: ImageBitmap; seal: ImageBitmap; paper: ImageBitmap;
   guide: Guide; leaves: HTMLCanvasElement; shaded: HTMLCanvasElement;
 };
 type Twig = { x: number; y: number; behind: boolean; open: number; specimen: number; lean: number; seed: number; grown: number; empty: number };
@@ -31,8 +31,8 @@ async function load(tone: Tone): Promise<Layers> {
   ]);
   const copy = () => {
     const canvas = document.createElement('canvas');
-    canvas.width = sheet.naturalWidth;
-    canvas.height = sheet.naturalHeight;
+    canvas.width = sheet.width;
+    canvas.height = sheet.height;
     canvas.getContext('2d')!.drawImage(sheet, 0, 0);
     return canvas;
   };
@@ -42,7 +42,9 @@ async function load(tone: Tone): Promise<Layers> {
   pen.globalCompositeOperation = 'source-atop';
   pen.fillStyle = tone === 'midnight' ? 'rgb(20 10 8 / .62)' : 'rgb(74 24 10 / .5)';
   pen.fillRect(0, 0, shaded.width, shaded.height);
-  return { tree, far, near, seal, paper, guide: readGuide(guide), leaves: copy(), shaded };
+  const leaves = copy();
+  forget(sheet);
+  return { tree, far, near, seal, paper, guide: readGuide(guide), leaves, shaded };
 }
 
 /** Autumn Reverie. Everything it animates stays inside the left margin. */
@@ -52,6 +54,7 @@ export class MapleScene extends PaintedScene<Layers> {
   private ranges: HTMLCanvasElement[] = [];
   private readonly moving = document.createElement('canvas');
   private twigs: Twig[] = [];
+  private readonly fitted = document.createElement('canvas'); // The pruned tree at the size of this window
   private silhouette?: Silhouette & { tone: Tone; limit: number };
   private leaves: Leaf[] = [];
   private lastTwig?: Twig;
@@ -77,6 +80,7 @@ export class MapleScene extends PaintedScene<Layers> {
   }
 
   protected override clear() {
+    forget(this.silhouette?.canvas, this.fitted, ...this.ranges);
     this.silhouette = undefined;
     this.ranges = [];
   }
@@ -150,8 +154,8 @@ export class MapleScene extends PaintedScene<Layers> {
 
     if (far > 130) {
       const size = Math.min(.62, unit * .56);
-      pen.drawImage(seal, width - 26 - seal.naturalWidth * size, height - 30 - seal.naturalHeight * size,
-        seal.naturalWidth * size, seal.naturalHeight * size);
+      pen.drawImage(seal, width - 26 - sealSize.width * size, height - 30 - sealSize.height * size,
+        sealSize.width * size, sealSize.height * size);
     }
     // Mist closes over everything before the manuscript begins. Inside its bounds nothing remains.
     this.drawMist(pen, left >= narrowest ? left : 0, right);
@@ -159,18 +163,20 @@ export class MapleScene extends PaintedScene<Layers> {
     if (left >= narrowest) {
       const limit = Math.round((left - 4 - originX) / unit - treeOrigin.x);
       if (this.silhouette?.limit !== limit || this.silhouette.tone !== tone) {
+        forget(this.silhouette?.canvas);
         this.silhouette = { ...prune(layers.tree, layers.leaves, layers.guide, limit), tone, limit };
         const former = this.twigs;
         this.twigs = this.silhouette.tips.map(({ x, y, behind, open }) => former.find((twig) => twig.x === x && twig.y === y) ?? {
           x, y, behind, open, specimen: (x * 7 + y * 3) % 9, lean: drift(x * .37, 5) * .45, seed: x + y * .61, grown: 1, empty: 0,
         });
       }
+      this.fitTree();
       pen.globalCompositeOperation = 'source-over';
       this.drawTree(pen);
       // Only the few pixels under the toolbar soften. The crown keeps its full outline.
       pen.globalCompositeOperation = 'destination-in';
-      const top = pen.createLinearGradient(0, 62, 0, 104);
-      top.addColorStop(0, 'rgb(0 0 0 / 0)');
+      const top = pen.createLinearGradient(0, 8, 0, 120);
+      top.addColorStop(0, 'rgb(0 0 0 / .8)');
       top.addColorStop(1, 'rgb(0 0 0 / 1)');
       pen.fillStyle = top;
       pen.fillRect(0, 0, width, height);
@@ -184,9 +190,10 @@ export class MapleScene extends PaintedScene<Layers> {
     const { width, height, right, ratio } = this.layout;
     const { far, near } = this.layers!;
     const space = width - right;
+    forget(...this.ranges);
     this.ranges = [];
     if (space <= 70) return;
-    const size = Math.min(1.05, Math.max(.52, space * 1.75 / far.naturalWidth));
+    const size = Math.min(1.05, Math.max(.52, space * 1.75 / far.width));
     for (const image of [far, near]) {
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(space * ratio);
@@ -194,7 +201,7 @@ export class MapleScene extends PaintedScene<Layers> {
       const pen = canvas.getContext('2d')!;
       pen.scale(ratio, ratio);
       pen.imageSmoothingQuality = 'high';
-      pen.drawImage(image, space - image.naturalWidth * size, height * .25, image.naturalWidth * size, image.naturalHeight * size);
+      pen.drawImage(image, space - image.width * size, height * .25, image.width * size, image.height * size);
       const veil = pen.createLinearGradient(Math.min(40, space * .12), 0, Math.min(300, space * .82), 0);
       for (let i = 0; i <= 7; i++) veil.addColorStop(i / 7, `rgb(0 0 0 / ${ease(i / 7)})`);
       pen.globalCompositeOperation = 'destination-in';
@@ -257,8 +264,8 @@ export class MapleScene extends PaintedScene<Layers> {
       mist.fillStyle = edge;
       mist.fillRect(0, row, width, 1);
     }
-    const lid = pen.createLinearGradient(0, 64, 0, 190);
-    for (let i = 0; i <= stops; i++) lid.addColorStop(i / stops, `rgb(0 0 0 / ${ease(i / stops)})`);
+    const lid = pen.createLinearGradient(0, 8, 0, 158);
+    for (let i = 0; i <= stops; i++) lid.addColorStop(i / stops, `rgb(0 0 0 / ${.8 + .2 * ease(i / stops)})`);
     pen.globalCompositeOperation = 'destination-in';
     pen.drawImage(veil, 0, 0, width, veil.height * band);
     pen.fillStyle = lid;
@@ -266,9 +273,24 @@ export class MapleScene extends PaintedScene<Layers> {
   }
 
   private drawTree(pen: CanvasRenderingContext2D) {
-    const { unit, originX, originY } = this.layout;
-    const tree = this.silhouette!.canvas;
-    pen.drawImage(tree, originX + treeOrigin.x * unit, originY + treeOrigin.y * unit, tree.width * unit, tree.height * unit);
+    pen.save();
+    pen.setTransform(1, 0, 0, 1, 0, 0);
+    pen.drawImage(this.fitted, 0, 0);
+    pen.restore();
+  }
+
+  /** Scales the fine picture to the window once, in ordinary memory. Only the finished copy goes to the graphics card. */
+  private fitTree() {
+    const { fitted, layout: { unit, ratio, originX, originY, left, height } } = this;
+    const draft = document.createElement('canvas');
+    draft.width = fitted.width = Math.round(left * ratio);
+    draft.height = fitted.height = Math.round(height * ratio);
+    const pen = draft.getContext('2d', { willReadFrequently: true })!;
+    pen.scale(ratio, ratio);
+    pen.imageSmoothingQuality = 'high';
+    pen.drawImage(this.silhouette!.canvas, originX + treeOrigin.x * unit, originY + treeOrigin.y * unit, treeSize.width * unit, treeSize.height * unit);
+    fitted.getContext('2d')!.drawImage(draft, 0, 0);
+    forget(draft);
   }
 
   private place({ x, y }: { x: number; y: number }) {
@@ -297,16 +319,22 @@ export class MapleScene extends PaintedScene<Layers> {
     return this.leaves.filter(({ phase }) => phase === 'falling' || phase === 'stirring').length;
   }
 
-  private loosen() {
-    const ready = this.twigs.filter((twig) => twig.grown === 1 && twig !== this.lastTwig && this.inView(twig));
+  /** Touched foliage lets go of the leaf nearest the hand. */
+  protected override touch(x: number, y: number) {
+    if (x < this.layout.left) this.loosen({ x, y });
+  }
+
+  private loosen(at?: { x: number; y: number }) {
+    const ready = this.twigs.filter((twig) => twig.grown === 1 && (at || twig !== this.lastTwig) && this.inView(twig));
     // Most leaves fall where there is paper behind them. Now and then one slips down behind the branches.
     const open = ready.filter(({ behind }) => !behind);
     const pool = open.length && Math.random() > .12 ? open : ready;
     // A leaf is only noticed against bare paper, so the longest clear falls are favored.
     const weight = (twig: Twig) => { const { x, y } = this.place(twig); return (Math.max(1, this.groundLine(x) - y) * twig.open ** 2) ** 2; };
     let chosen = Math.random() * pool.reduce((sum, twig) => sum + weight(twig), 0);
-    const twig = pool.find((candidate) => (chosen -= weight(candidate)) <= 0) ?? pool[0];
-    if (!twig || this.airborne >= 2) return;
+    const away = (twig: Twig) => { const { x, y } = this.place(twig); return Math.hypot(x - at!.x, y - at!.y); };
+    const twig = at ? ready.sort((a, b) => away(a) - away(b))[0] : pool.find((candidate) => (chosen -= weight(candidate)) <= 0) ?? pool[0];
+    if (!twig || this.airborne >= (at ? 5 : 2)) return;
     const { unit } = this.layout;
     const pivot = this.place(twig);
     const angle = hanging(twig.specimen, twig.lean);
@@ -315,7 +343,7 @@ export class MapleScene extends PaintedScene<Layers> {
     const depth = twig.behind ? 0 : (6 + (near - .94) * 70) * unit;
     const distance = this.groundLine(center.x) + depth - center.y;
     this.leaves.push({
-      specimen: twig.specimen, behind: twig.behind, phase: 'stirring', age: 0, hold: between(1.8, 2.8), pivot, ...center,
+      specimen: twig.specimen, behind: twig.behind, phase: 'stirring', age: 0, hold: at ? between(.35, .7) : between(1.8, 2.8), pivot, ...center,
       vx: 0, vy: 0, angle, spin: 0, tilt: restingTilt, roll: 0,
       // Average sink stays close to the terminal speed, so this sets how long the descent takes.
       speed: Math.min(38, Math.max(13, distance / between(10.5, 15) * (.86 + near * .14))),
@@ -357,11 +385,20 @@ export class MapleScene extends PaintedScene<Layers> {
     while (this.surplus >= step) {
       this.surplus -= step;
       this.time += step;
-      if (this.leaves.length) this.leaves = this.leaves.filter((leaf) => advance(leaf, step, this.time, breeze, bounds));
+      if (this.leaves.length) this.leaves = this.leaves.filter((leaf) => {
+        // A passing hand moves the air, and a falling leaf goes with it.
+        const felt = leaf.phase === 'falling' ? this.near(leaf.x, leaf.y, 150) : 0;
+        if (felt > .01) {
+          leaf.vx += this.hand.vx * 1.5 * felt * step;
+          leaf.vy += Math.max(-60, this.hand.vy) * .8 * felt * step;
+          leaf.roll += this.hand.vx * .012 * felt * step;
+        }
+        return advance(leaf, step, this.time, breeze, bounds);
+      });
     }
 
     this.draw();
-    return this.stir > .004 || this.leaves.some(({ phase, age }) => phase !== 'resting' || age < 3) ||
+    return this.stir > .004 || this.hand.warm > .02 || this.leaves.some(({ phase, age }) => phase !== 'resting' || age < 3) ||
       this.twigs.some(({ grown, empty }) => grown < 1 && empty >= regrowth);
   }
 
@@ -405,7 +442,7 @@ export class MapleScene extends PaintedScene<Layers> {
       pen.rotate(angle - axis);
       for (const [sheet, alpha] of [[layers.leaves, 1], [layers.shaded, Math.min(1, shade + turned)]] as const) {
         pen.globalAlpha = opacity * alpha;
-        pen.drawImage(sheet, specimen * cell, 0, cell, cell, -cell / 2, -cell / 2, cell, cell);
+        pen.drawImage(sheet, specimen * sheet.height, 0, sheet.height, sheet.height, -cell / 2, -cell / 2, cell, cell);
       }
     };
     const drawLeaf = (leaf: Leaf) => {
@@ -428,10 +465,12 @@ export class MapleScene extends PaintedScene<Layers> {
     }
     for (const twig of this.twigs) {
       if (twig.grown <= 0 || twig.behind || !this.inView(twig)) continue;
-      const sway = this.stir * (drift(this.time * 1.3, twig.seed) * .13 + windAt(this.time) * .08);
+      const at = this.place(twig);
+      const sway = this.stir * (drift(this.time * 1.3, twig.seed) * .13 + windAt(this.time) * .08)
+        + this.near(at.x, at.y, 130) * (drift(this.time * 2.2, twig.seed) * .3 + Math.max(-.4, Math.min(.4, this.hand.vx * .0012)));
       const angle = hanging(twig.specimen, twig.lean) + sway;
       const size = attachedSize * unit;
-      const { x, y } = centerFrom(this.place(twig), twig.specimen, angle, size);
+      const { x, y } = centerFrom(at, twig.specimen, angle, size);
       paint(twig.specimen, x, y, angle, restingTilt, size, ease(twig.grown));
     }
     for (const leaf of this.leaves) if (!leaf.behind) drawLeaf(leaf);

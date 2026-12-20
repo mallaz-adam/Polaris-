@@ -1,14 +1,14 @@
 import { between, drift, ease, windAt } from './maple';
-import { narrowest, PaintedScene, picture, type Measure, type Tone } from './PaintedScene';
+import { forget, narrowest, PaintedScene, picture, remains, type Measure, type Tone } from './PaintedScene';
 
-type Layers = { winter: HTMLImageElement; guide: HTMLImageElement };
+type Layers = { winter: ImageBitmap; guide: ImageBitmap };
 type Flake = {
   x: number; // Across the margin, 0 to 1
   fallen: number; // From the sky to where it lands, 0 to 1
   lands: number; // Painted height at which it meets the snow
   size: number; speed: number; light: number; shape: number; turn: number; seed: number;
 };
-type Side = { start: number; span: number; canvas: HTMLCanvasElement; snow: HTMLCanvasElement; near?: HTMLCanvasElement; edge?: HTMLCanvasElement; flakes: Flake[][] };
+type Side = { start: number; span: number; canvas: HTMLCanvasElement; snow: HTMLCanvasElement; near?: HTMLCanvasElement; edge?: HTMLCanvasElement; flakes: Flake[][]; loose: Flake[][] };
 
 const painting = { width: 920, height: 921 };
 const sky = 40; // Snow appears below the toolbar
@@ -38,6 +38,7 @@ export class WinterScene extends PaintedScene<Layers> {
     const side = (): Side => ({
       start: 0, span: 0, canvas: document.createElement('canvas'), snow: document.createElement('canvas'),
       flakes: depths.map((_, depth) => Array.from({ length: depths[depth]!.most }, () => this.flake(depth, Math.random()))),
+      loose: depths.map(() => []),
     });
     this.sides = [side(), side()];
     host.append(...this.surfaces());
@@ -53,15 +54,38 @@ export class WinterScene extends PaintedScene<Layers> {
   }
 
   override inspect() {
-    return { ...super.inspect(), time: this.time, snowing: this.snowing, flakes: this.sides.map((side) => depths.map((_, depth) => this.falling(side, depth).length)) };
+    return { ...super.inspect(), time: this.time, snowing: this.snowing, loose: this.sides.map((side) => side.loose.reduce((sum, { length }) => sum + length, 0)), flakes: this.sides.map((side) => depths.map((_, depth) => this.falling(side, depth).length)) };
   }
 
   protected override clear() {
-    for (const side of this.sides) Object.assign(side, { near: undefined, edge: undefined });
+    for (const side of this.sides) {
+      forget(side.near, side.edge);
+      Object.assign(side, { near: undefined, edge: undefined });
+    }
   }
 
   protected override settle() {
     if (this.reduced.matches) this.snowing = 0;
+    for (const side of this.sides) for (const loose of side.loose) loose.length = 0;
+  }
+
+  /** A touched branch lets go of a little snow. */
+  protected override touch(x: number, y: number) {
+    const { left, right, unit, originY, height } = this.layout;
+    const side = this.sides[x < left ? 0 : 1];
+    const inside = x - (x < left ? 0 : right);
+    for (const [depth, count] of [[0, 16], [1, 8]] as const) {
+      const loose = side.loose[depth]!;
+      for (let n = 0; n < count && loose.length < 48; n++) {
+        const flake = this.flake(depth, 0);
+        const ground = Math.min(height + 20, originY + flake.lands * unit);
+        flake.x = (inside + between(-1, 1) * between(0, 46)) / side.span;
+        flake.fallen = (y + between(-26, 18) - sky) / (ground - sky);
+        flake.speed *= between(1.1, 2.1);
+        flake.light *= between(.7, 1);
+        if (flake.fallen > 0 && flake.fallen < .96) loose.push(flake);
+      }
+    }
   }
 
   private flake(depth: number, fallen: number): Flake {
@@ -102,38 +126,36 @@ export class WinterScene extends PaintedScene<Layers> {
     this.draw();
   }
 
-  private paintSide(side: Side, mirrored: boolean, winter: HTMLImageElement, guide: HTMLImageElement) {
+  private paintSide(side: Side, mirrored: boolean, winter: ImageBitmap, guide: ImageBitmap) {
     const { unit, ratio, originY } = this.layout;
     const { canvas, span, start } = side;
     const { width, height } = canvas;
     const scale = unit * ratio;
-    const copy = (image: HTMLImageElement) => {
+    const copy = (image: ImageBitmap) => {
       const sheet = document.createElement('canvas');
       sheet.width = width;
       sheet.height = height;
       const pen = sheet.getContext('2d', { willReadFrequently: true })!;
       pen.imageSmoothingQuality = 'high';
       pen.setTransform(scale, 0, 0, scale, -start * scale, originY * ratio);
-      pen.drawImage(image, 0, 0);
+      pen.drawImage(image, 0, 0, painting.width, painting.height); // Pictures may be finer than the measurements
       return { sheet, pen, pixels: pen.getImageData(0, 0, width, height) };
     };
-    const { pixels } = copy(winter);
+    const { sheet: whole, pixels } = copy(winter);
+    forget(whole);
     const guided = copy(guide);
     const { data } = pixels;
     const marks = guided.pixels.data;
     const edge = new ImageData(width, height);
     const limit = span / unit;
-    const share = Math.min(1, Math.max(.5, limit / 360));
 
     for (let y = 0, i = 0; y < height; y++) {
-      const lid = (y / ratio - 62) / unit;
       const below = ease((y / ratio - sky) / 110);
       for (let x = 0; x < width; x++, i += 4) {
         const across = x / scale;
         const inner = mirrored ? across : limit - across;
-        const need = marks[i]! / 2;
-        // The wood lets go of the page branch by branch, pale light last.
-        data[i + 3] = data[i + 3]! * ease((inner - 3 - need * Math.sqrt(share)) / (92 * share)) * ease((lid - need * 1.3) / 120);
+        // The wood thins into its own light long before the page begins.
+        data[i + 3] = data[i + 3]! * remains(inner, limit, marks[i]! / 2);
         // Snow thins out before the words and never reaches them.
         edge.data[i + 3] = 255 * below * ease((inner * unit - 4) / 74);
         marks[i + 3] = marks[i + 1]!;
@@ -141,6 +163,7 @@ export class WinterScene extends PaintedScene<Layers> {
     }
     canvas.getContext('2d')!.putImageData(pixels, 0, 0);
     guided.pen.putImageData(guided.pixels, 0, 0);
+    forget(side.near, side.edge);
     side.near = guided.sheet;
     side.edge = document.createElement('canvas');
     side.edge.width = width;
@@ -160,9 +183,11 @@ export class WinterScene extends PaintedScene<Layers> {
     const { height, unit, originY } = this.layout;
     const wind = windAt(this.time * .6);
     const calm = .66 + .34 * this.activity; // Quieter beside a writer, never stopped
-    for (const side of this.sides) depths.forEach((depth, index) => {
-      const flakes = side.flakes[index]!;
-      for (let n = this.falling(side, index).length - 1; n >= 0; n--) {
+    const { hand } = this;
+    for (const side of this.sides) for (const loose of [false, true]) depths.forEach((depth, index) => {
+      const flakes = loose ? side.loose[index]! : side.flakes[index]!;
+      const from = side === this.sides[0] ? 0 : this.layout.right;
+      for (let n = (loose ? flakes : this.falling(side, index)).length - 1; n >= 0; n--) {
         const flake = flakes[n]!;
         const { seed, speed } = flake;
         const ground = Math.min(height + 20, originY + flake.lands * unit);
@@ -170,9 +195,19 @@ export class WinterScene extends PaintedScene<Layers> {
         flake.fallen += speed * (1 + drift(this.time * depth.rate * 1.7, seed) * .42) * calm * dt / (ground - sky);
         flake.x += (wind * depth.wind + drift(this.time * depth.rate, seed + 31) * depth.sway) * calm * dt / side.span;
         flake.turn += drift(this.time * .3, seed + 67) * .6 * dt;
+        // A passing hand carries the air with it, and the snow follows the air.
+        const felt = this.near(from + flake.x * side.span, sky + (ground - sky) * flake.fallen, 150);
+        if (felt > .01) {
+          flake.x += hand.vx * .34 * felt * dt / side.span;
+          flake.fallen = Math.max(0, flake.fallen + hand.vy * .2 * felt * dt / (ground - sky));
+          flake.turn += hand.vx * .006 * felt * dt;
+        }
         if (flake.x < -.05) flake.x += 1.1;
         else if (flake.x > 1.05) flake.x -= 1.1;
-        if (flake.fallen >= 1) flakes[n] = this.flake(index, 0);
+        if (flake.fallen >= 1) {
+          if (loose) flakes.splice(n, 1);
+          else flakes[n] = this.flake(index, 0);
+        }
       }
     });
     this.draw();
@@ -193,7 +228,7 @@ export class WinterScene extends PaintedScene<Layers> {
       if (!visible) continue;
       depths.forEach(({ quiet }, depth) => {
         const strength = visible * (quiet + (1 - quiet) * this.activity);
-        for (const flake of this.falling(side, depth)) {
+        for (const flake of [...this.falling(side, depth), ...side.loose[depth]!]) {
           const ground = Math.min(height + 20, originY + flake.lands * unit);
           const y = sky + (ground - sky) * flake.fallen;
           pen.globalAlpha = strength * flake.light * Math.min(1, (1 - flake.fallen) * 14);

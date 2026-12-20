@@ -19,6 +19,7 @@ export type Preferences = {
   flow: boolean; // Typewriter Flow
   canvas: CanvasPreference;
   archiveOrder: ArchiveOrder;
+  welcomed: boolean; // The first visit has been shown
   cursor: CursorSettings;
   sound: SoundSettings;
 };
@@ -64,6 +65,7 @@ export function readPreferences(value: unknown): Preferences {
     flow: stored.flow === true,
     canvas: readCanvas(stored.canvas),
     archiveOrder: archiveOrders.find((id) => id === stored.archiveOrder) ?? 'updatedAt',
+    welcomed: stored.welcomed === true,
     cursor: { native: cursor.native === true, carriage: cursor.carriage === true, light: within(cursor.light, 0, 50, defaultCursor.light), focus: cursor.focus !== false },
     sound: {
       enabled: sound.enabled === true,

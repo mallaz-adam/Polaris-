@@ -10,7 +10,7 @@ app.setPath('userData', process.argv[2]);
 app.setPath('sessionData', process.argv[2]);
 // The long canvas checks run beyond the edge of the display, where Windows would otherwise stop drawing them.
 // The other checks measure exact window geometry, which needs a real display.
-const offstage = ['--canvas-check', '--valley-check', '--winter-check', '--night-check', '--city-check', '--flow-check', '--carriage-check'].some((flag) => process.argv.includes(flag));
+const offstage = ['--canvas-check', '--valley-check', '--winter-check', '--night-check', '--city-check', '--flow-check', '--carriage-check', '--scenes-check'].some((flag) => process.argv.includes(flag));
 if (offstage) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
 function fail(error) {
@@ -72,7 +72,7 @@ async function verifyWindow(window) {
   assert.equal(preferences.contextIsolation, true);
   assert.equal(preferences.nodeIntegration, false);
   assert.equal(preferences.webSecurity, true);
-  assert.equal(contents.getURL(), 'polaris://app/index.html#writing-review');
+  assert.equal(contents.getURL(), `polaris://app/index.html${process.argv.includes('--scenes-check') ? '' : '#writing-review'}`);
   assert.equal(await contents.executeJavaScript(`
     (() => {
       const previous = localStorage.getItem('polaris-test-session');
@@ -84,6 +84,7 @@ async function verifyWindow(window) {
   if (process.argv.includes('--literary-check')) {
     return require('./literary-room.cjs').verifyLiteraryRoom(window);
   }
+  if (process.argv.includes('--scenes-check')) return require('./scenes.cjs').verifyScenes(window);
   if (process.argv.includes('--carriage-check')) return require('./carriage.cjs').verifyCarriage(window);
   if (process.argv.includes('--flow-check')) return require('./typewriter-flow.cjs').verifyFlow(window);
   if (offstage) {
@@ -254,7 +255,7 @@ async function verifyWritingRoom(window) {
   assert.deepEqual(controls.states.map(([name, expanded]) => [name, expanded]), [
     ['Appearance', 'true'], ['Archive', 'true'], ['Save', 'true'],
   ]);
-  assert.match(controls.states[0][2], /Typography.*Atmosphere/);
+  assert.match(controls.states[0][2], /Scene.*Text.*Cursor.*Sound/);
   assert.match(controls.states[1][2], /Archive.*New manuscript/);
   assert.match(controls.states[2][2], /Save.*Export as text/);
   assert.equal(controls.dismissed, true);
@@ -422,6 +423,7 @@ async function captureRoomViewport(contents, directory, name, width, height) {
 async function verifyOpening(window) {
   const contents = window.webContents;
   const launch = await openingCheck(contents, `
+    await until(() => document.querySelector('.arrival-layer')); // The very first thing drawn
     const startsCovered = Boolean(overlay()) && document.querySelector('.arrival-layer').inert;
     await until(cameraAnimation);
     const duration = cameraAnimation().effect.getTiming().duration;

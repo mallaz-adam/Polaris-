@@ -119,9 +119,9 @@ async function verifyLivingInterface(window, capture) {
   await inspect(contents, 'controls[0].focus();');
   await editorKeys(contents, [{ key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }]);
   await inspect(contents, 'await until(() => panel().dataset.open === "true" && panel().dataset.anchor === "appearance");');
-  assert.equal(await inspect(contents, "return document.activeElement.dataset.section;"), 'typography');
+  assert.equal(await inspect(contents, "return document.activeElement.dataset.section;"), 'atmosphere');
   for (const [key, windowsVirtualKeyCode, section] of [
-    ['ArrowRight', 39, 'atmosphere'], ['End', 35, 'sound'], ['ArrowLeft', 37, 'instrument'], ['Home', 36, 'typography'],
+    ['ArrowRight', 39, 'typography'], ['End', 35, 'sound'], ['ArrowLeft', 37, 'instrument'], ['Home', 36, 'atmosphere'],
   ]) {
     await editorKeys(contents, [{ key, code: key, windowsVirtualKeyCode }]);
     const tabState = await inspect(contents, `
@@ -279,12 +279,12 @@ async function verifyWritingRefinements(contents, capture) {
   await inspect(contents, `
     controls[0].click();
     await until(() => panel().dataset.open === 'true');
-    panel().querySelector('input').click();
+    panel().querySelector('[data-option="spelling"] input').click();
     await until(() => body.spellcheck);
   `);
   assert.equal(await inspect(contents, `${fields} return title.spellcheck;`), true);
   await inspect(contents, `
-    panel().querySelector('input').click();
+    panel().querySelector('[data-option="spelling"] input').click();
     await until(() => !body.spellcheck);
     escape();
     await until(() => panel().dataset.open === 'false');

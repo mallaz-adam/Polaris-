@@ -1,13 +1,15 @@
 import { drift, ease } from './maple';
-import { narrowest, PaintedScene, picture, type Measure, type Tone } from './PaintedScene';
+import { forget, narrowest, PaintedScene, picture, remains, type Measure, type Tone } from './PaintedScene';
 
-type Layers = { valley: HTMLImageElement; guide: HTMLImageElement };
+type Layers = { valley: ImageBitmap; guide: ImageBitmap };
 type Point = readonly [number, number];
 type Fall = {
   x: number; y: number; width: number; height: number; image: ImageData;
   pixels: Int32Array; delay: Float32Array; lane: Uint8Array; rock: Float32Array; water: Float32Array;
 };
 type Lake = { x: number; y: number; width: number; height: number; image: ImageData; source: Uint8ClampedArray; depth: Float32Array; from: Int32Array; to: Int32Array };
+/** A ring on the lake, in the painting's own pixels. */
+type Ring = { x: number; y: number; age: number; force: number };
 type Side = { start: number; span: number; canvas: HTMLCanvasElement; veil: HTMLCanvasElement; haze?: HTMLCanvasElement; falls: Fall[]; lake?: Lake };
 
 const painting = { width: 1080, height: 868 };
@@ -33,6 +35,8 @@ export class ValleyScene extends PaintedScene<Layers> {
   private flow = Math.random() * 900;
   private mistAge = 0;
   private pending = 0;
+  private rings: Ring[] = [];
+  private readonly surge = [0, 0]; // Each waterfall answers for itself
 
   constructor(host: HTMLElement) {
     super(host);
@@ -51,7 +55,7 @@ export class ValleyScene extends PaintedScene<Layers> {
   }
 
   override inspect() {
-    return { ...super.inspect(), flow: this.flow, water: this.sides.map(({ falls, lake }) => [falls.length, lake ? lake.width : 0]) };
+    return { ...super.inspect(), flow: this.flow, rings: this.rings.length, surge: [...this.surge], water: this.sides.map(({ falls, lake }) => [falls.length, lake ? lake.width : 0]) };
   }
 
   /** The painted water of one side as rectangles on its canvas, for the review checks. */
@@ -61,7 +65,36 @@ export class ValleyScene extends PaintedScene<Layers> {
   }
 
   protected override clear() {
-    for (const side of this.sides) Object.assign(side, { falls: [], lake: undefined, haze: undefined });
+    for (const side of this.sides) {
+      forget(side.haze);
+      Object.assign(side, { falls: [], lake: undefined, haze: undefined });
+    }
+  }
+
+  protected override settle() {
+    this.rings = [];
+    this.surge.fill(0);
+  }
+
+  /** Where the hand is: over the lake, beside a waterfall, or on the land. */
+  private under(x: number, y: number) {
+    const { unit, originY, left, right, ratio } = this.layout;
+    const index = x < left ? 0 : 1;
+    const { start, falls: [fall], lake } = this.sides[index];
+    const inside = x - (index ? right : 0);
+    const column = Math.round(inside * ratio) - (lake?.x ?? 0);
+    const row = Math.round(y * ratio) - (lake?.y ?? 0);
+    const wet = Boolean(lake && column >= 0 && column < lake.width && row >= 0 && row < lake.height && lake.depth[row * lake.width + column]! > .2);
+    const falling = Boolean(fall && inside * ratio > fall.x - 34 * ratio && inside * ratio < fall.x + fall.width + 34 * ratio
+      && y * ratio > fall.y - 20 * ratio && y * ratio < fall.y + fall.height + 34 * ratio);
+    return { x: start + inside / unit, y: (y - originY) / unit, index, wet, falling };
+  }
+
+  protected override touch(x: number, y: number) {
+    const at = this.under(x, y);
+    if (at.wet) this.rings.push({ x: at.x, y: at.y, age: 0, force: 1 });
+    else if (at.falling) this.surge[at.index] = 1;
+    if (this.rings.length > 5) this.rings.shift();
   }
 
   protected paint({ width, height, left, right, ratio }: Measure, { valley, guide }: Layers, tone: Tone) {
@@ -79,6 +112,7 @@ export class ValleyScene extends PaintedScene<Layers> {
       side.span = span;
       side.falls = [];
       side.lake = undefined;
+      forget(side.haze);
       side.haze = undefined;
       const shown = span >= narrowest;
       for (const surface of [canvas, veil]) {
@@ -94,37 +128,34 @@ export class ValleyScene extends PaintedScene<Layers> {
     this.draw();
   }
 
-  private paintSide(side: Side, mirrored: boolean, valley: HTMLImageElement, guide: HTMLImageElement, tone: Tone) {
+  private paintSide(side: Side, mirrored: boolean, valley: ImageBitmap, guide: ImageBitmap, tone: Tone) {
     const { unit, ratio, originY } = this.layout;
     const { canvas, span, start } = side;
     const { width, height } = canvas;
     const scale = unit * ratio;
-    const copy = (image: HTMLImageElement) => {
+    const copy = (image: ImageBitmap) => {
       const sheet = document.createElement('canvas');
       sheet.width = width;
       sheet.height = height;
       const pen = sheet.getContext('2d', { willReadFrequently: true })!;
       pen.imageSmoothingQuality = 'high';
       pen.setTransform(scale, 0, 0, scale, -start * scale, originY * ratio);
-      pen.drawImage(image, 0, 0);
+      pen.drawImage(image, 0, 0, painting.width, painting.height); // Pictures may be finer than the measurements
       return { sheet, pen, pixels: pen.getImageData(0, 0, width, height) };
     };
-    const { pixels } = copy(valley);
+    const { sheet: whole, pixels } = copy(valley);
+    forget(whole);
     const guided = copy(guide);
     const { data } = pixels;
     const marks = guided.pixels.data;
     const limit = span / unit;
-    // A narrow margin gives less of itself to the fade, so the lake is not lost in it.
-    const share = Math.min(1, Math.max(.5, limit / 360));
 
-    // The painting lets go of the page stroke by stroke: light reaches farthest, shadow sinks into the paper first.
+    // The painting thins into its own light long before the page begins.
     for (let y = 0, i = 0; y < height; y++) {
-      const lid = (y / ratio - 62) / unit;
       for (let x = 0; x < width; x++, i += 4) {
         const across = x / scale;
         const inner = mirrored ? across : limit - across;
-        const need = marks[i]! / 2;
-        const alpha = ease((inner - 3 - need * Math.sqrt(share)) / (92 * share)) * ease((lid - need * 1.3) / 120);
+        const alpha = remains(inner, limit, marks[i]! / 2);
         data[i + 3] = data[i + 3]! * alpha;
         // Mist lies only between the distant ridges, and only where there is painting beneath it.
         marks[i + 3] = marks[i + 1]! * alpha;
@@ -227,8 +258,19 @@ export class ValleyScene extends PaintedScene<Layers> {
     this.mistAge += elapsed;
     if (this.pending < pace) return true;
     // Water never stops, but it runs more quietly beside a writer. Lost time is never made up in a rush.
-    this.flow += Math.min(.1, this.pending) * (.62 + .38 * this.activity);
+    const passed = Math.min(.1, this.pending);
+    this.flow += passed * (.62 + .38 * this.activity);
     this.pending = 0;
+    for (const ring of this.rings) ring.age += passed;
+    if (this.rings[0] && this.rings[0].age > 4) this.rings.shift();
+    const { hand } = this;
+    const at = hand.warm > .2 ? this.under(hand.x, hand.y) : undefined;
+    // A hand over the lake leaves small rings. Beside a waterfall, the water catches more light.
+    if (at?.wet && Math.hypot(hand.vx, hand.vy) > 40 && !this.rings.some(({ age }) => age < .5)) this.rings.push({ x: at.x, y: at.y, age: 0, force: .45 });
+    for (const index of [0, 1] as const) {
+      const held = at?.falling && at.index === index ? .5 * hand.warm : 0;
+      this.surge[index] = Math.max(held, this.surge[index]! * Math.exp(-passed / 1.8));
+    }
     if (this.mistAge >= mistStep) this.drawMist();
     this.draw();
     return true;
@@ -236,27 +278,27 @@ export class ValleyScene extends PaintedScene<Layers> {
 
   protected draw() {
     const strength = .5 + .5 * this.activity;
-    for (const { canvas, falls, lake } of this.sides) {
+    for (const [index, { canvas, falls, lake, start }] of this.sides.entries()) {
       if (!canvas.width) continue;
       const pen = canvas.getContext('2d')!;
       for (const fall of falls) {
-        this.drawFall(fall, strength);
+        this.drawFall(fall, strength, this.surge[index]!);
         pen.putImageData(fall.image, fall.x, fall.y);
       }
       if (lake) {
-        this.drawLake(lake, strength);
+        this.drawLake(lake, strength, start);
         pen.putImageData(lake.image, lake.x, lake.y);
       }
     }
   }
 
   /** Brightens and thins the painted water itself. Where the painter left bare rock, nothing appears. */
-  private drawFall({ image: { data }, pixels, delay, lane, rock, water }: Fall, strength: number) {
+  private drawFall({ image: { data }, pixels, delay, lane, rock, water }: Fall, strength: number, surge: number) {
     const steps = 160;
     const light = new Float32Array((steps + 1) * lanes);
     for (let row = 0; row <= steps; row++) for (let side = 0; side < lanes; side++) {
       const moment = this.flow - row / steps * 5.4 + side * .13;
-      light[row * lanes + side] = strength * (drift(moment * 2.3, 11) * .52 + drift(moment * 5.1, 47 + side * 9) * .4 + drift(this.flow * .21, 5) * .1);
+      light[row * lanes + side] = surge * .75 + (strength + surge * .5) * (drift(moment * 2.3, 11) * .52 + drift(moment * 5.1, 47 + side * 9) * .4 + drift(this.flow * .21, 5) * .1);
     }
     for (let n = 0; n < pixels.length; n++) {
       const at = delay[n]! / 5.4 * steps;
@@ -269,7 +311,7 @@ export class ValleyScene extends PaintedScene<Layers> {
   }
 
   /** Each pixel of the lake looks at the painted reflection through a slope that travels over the surface. */
-  private drawLake({ image: { data }, source, depth, from, to, width, height, x: left, y: top }: Lake, strength: number) {
+  private drawLake({ image: { data }, source, depth, from, to, width, height, x: left, y: top }: Lake, strength: number, start: number) {
     const { unit, ratio, originY } = this.layout;
     const scale = unit * ratio;
     const t = this.flow;
@@ -278,6 +320,12 @@ export class ValleyScene extends PaintedScene<Layers> {
     const [dc0, dc1, dc2, dc3] = turns.map(Math.cos) as [number, number, number, number];
     const [ds0, ds1, ds2, ds3] = turns.map(Math.sin) as [number, number, number, number];
     const phases = [0, 0, 0, 0] as [number, number, number, number];
+    // Rings from a hand, as places on this canvas. Each is flattened by distance, like the water it crosses.
+    const rings = this.rings.map(({ x, y, age, force }) => {
+      const away = Math.max(8, y - shore.horizon);
+      const wide = scale * Math.min(1, .4 + away / 160);
+      return { x: (x - start) * scale - left, y: (originY + y * unit) * ratio - top, flat: 1 / (.17 + away / 1400), reach: (4 + age * 22) * wide, band: (5 + age * 4) * wide, force: force * ease(age / .2) * (1 - ease(age / 4)) };
+    }).filter(({ x, reach, band }) => x + reach + band * 2 > 0 && x - reach - band * 2 < width);
     for (let row = 0; row < height; row++) {
       if (!to[row]) continue;
       const first = from[row]!;
@@ -295,6 +343,7 @@ export class ValleyScene extends PaintedScene<Layers> {
       const swayX = 3 * scale * near * calm;
       const swayY = 3.6 * scale * near * calm;
       const line = row * width;
+      const crossed = rings.filter((ring) => Math.abs(row - ring.y) * ring.flat < ring.reach + ring.band * 2);
       for (let x = first, end = to[row]!; x < end; x++) {
         const slope = s0 * w0 + s1 * w1 + s2 * w2 + s3 * w3;
         const lean = c0 * w0 + c1 * w1 + c2 * w2 + c3 * w3;
@@ -304,9 +353,14 @@ export class ValleyScene extends PaintedScene<Layers> {
         next = s3 * dc3 + c3 * ds3; c3 = c3 * dc3 - s3 * ds3; s3 = next;
         const inside = depth[line + x]!;
         if (inside === 0) continue;
+        let ring = 0;
+        for (const { x: cx, y: cy, flat, reach, band, force } of crossed) {
+          const off = (Math.hypot(x - cx, (row - cy) * flat) - reach) / band;
+          if (off > -2 && off < 2) ring += force * Math.cos(off * 3.1) * Math.exp(-off * off);
+        }
         const i = (line + x) * 4;
         const fromX = Math.min(width - 1.01, Math.max(0, x + lean * swayX * inside));
-        const fromY = Math.min(height - 1.01, Math.max(0, row + slope * swayY * inside));
+        const fromY = Math.min(height - 1.01, Math.max(0, row + (slope * swayY + ring * 3.4 * scale) * inside));
         const column = fromX | 0;
         const level = fromY | 0;
         const u = fromX - column;
@@ -316,7 +370,7 @@ export class ValleyScene extends PaintedScene<Layers> {
         const b = a + width * 4;
         // Never let the bank or a branch smear into the water.
         const same = Math.min(depth[cell]!, depth[cell + 1]!, depth[cell + width]!) * inside;
-        const light = 1 + (slope * .13 + (lean > .5 ? (lean - .5) * .3 : 0)) * calm * inside;
+        const light = 1 + (slope * .13 + (lean > .5 ? (lean - .5) * .3 : 0)) * calm * inside + ring * .34 * inside;
         const p = (1 - u) * (1 - v) * same;
         const q = u * (1 - v) * same;
         const r = (1 - u) * v * same;

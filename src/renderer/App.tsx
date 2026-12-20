@@ -1,14 +1,12 @@
-import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { EntranceExperience, type OpeningRun } from './entrance/EntranceExperience';
 import { timings, useReducedMotion } from './entrance/playback';
-import { IdentityStudio } from './studio/IdentityStudio';
 import { WritingRoom } from './writing/WritingRoom';
-import { createReviewDrafts, WritingReview } from './writing/WritingReview';
-import { initialCanvas, LivingCanvas } from './writing/canvas/LivingCanvas';
 import type { CanvasPreference } from './library/preferences';
 import type { ManuscriptLibrary } from './library/ManuscriptLibrary';
 
-const reviewEnabled = window.location.hash === '#writing-review';
+// Everyday writing never waits for the scenes. They are read when one is first chosen.
+const LivingCanvas = lazy(() => import('./writing/canvas/LivingCanvas').then((module) => ({ default: module.LivingCanvas })));
 
 function WritingComposition() {
   return (
@@ -58,11 +56,10 @@ function MotionReview({ onClose, onIdentity }: { onClose: () => void; onIdentity
   );
 }
 
-export function App({ library }: { library: ManuscriptLibrary }) {
+export function App({ library, review }: { library: ManuscriptLibrary; review?: typeof import('./review') }) {
   const [view, setView] = useState<'writing' | 'review' | 'motion' | 'identity'>('writing');
   const [launch, setLaunch] = useState<OpeningRun | undefined>({ duration: timings[1].duration });
   const draft = useSyncExternalStore(library.subscribe, library.draft);
-  const [reviewDrafts] = useState(createReviewDrafts);
   const [spellCheck, changeSpellCheck] = useState(library.preferences.spellCheck);
 
   const [flow, changeFlow] = useState(library.preferences.flow);
@@ -99,16 +96,16 @@ export function App({ library }: { library: ManuscriptLibrary }) {
     return () => document.removeEventListener('keydown', saveOnShortcut);
   }, [library]);
 
-  if (view === 'identity') {
-    return <IdentityStudio onBack={() => setView('motion')} />;
+  if (review && view === 'identity') {
+    return <review.IdentityStudio onBack={() => setView('motion')} />;
   }
 
   if (view === 'motion') {
     return <MotionReview onClose={() => setView('review')} onIdentity={() => setView('identity')} />;
   }
 
-  if (view === 'review') {
-    return <WritingReview drafts={reviewDrafts} spellCheck={spellCheck} onSpellCheckChange={setSpellCheck} flow={flow} onFlowChange={setFlow} onClose={() => setView('writing')}
+  if (review && view === 'review') {
+    return <review.WritingReview drafts={review.drafts} spellCheck={spellCheck} onSpellCheckChange={setSpellCheck} flow={flow} onFlowChange={setFlow} onClose={() => setView('writing')}
       onMotion={() => setView('motion')} onIdentity={() => setView('identity')} />;
   }
 
@@ -119,10 +116,10 @@ export function App({ library }: { library: ManuscriptLibrary }) {
 
   return (
     <main className="writing-preview">
-      <EntranceExperience run={launch} backdrop={painted.current && <LivingCanvas settings={{ ...initialCanvas, ...canvas }} sample={draft.id} />}>
+      <EntranceExperience run={launch} backdrop={painted.current && <Suspense><LivingCanvas settings={canvas} sample={draft.id} /></Suspense>}>
         <WritingRoom key={draft.id} draft={draft} library={library} spellCheck={spellCheck} onSpellCheckChange={setSpellCheck}
           flow={flow} onFlowChange={setFlow} canvas={{ value: canvas, change: setCanvas }}
-          onReview={reviewEnabled ? openReview : undefined} />
+          onReview={review ? openReview : undefined} />
       </EntranceExperience>
     </main>
   );

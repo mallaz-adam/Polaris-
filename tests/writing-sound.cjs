@@ -73,7 +73,7 @@ async function verifyWritingSound(window) {
     await play('Character');
     for (let i = 0; i < 25 && !await contents.executeJavaScript('audioProbe.starts.length'); i++) await delay(80);
     assert.deepEqual(await changes(), [0]);
-    assert.equal(await contents.executeJavaScript('audioProbe.decoded'), 4);
+    assert.equal(await contents.executeJavaScript('audioProbe.decoded'), 1); // Only the chosen voice is read
     await play('Rapid sample');
     await delay(650);
     assert.deepEqual(await changes(), [0,0,1,0,0,2,0,3,0]);
@@ -152,6 +152,7 @@ async function verifyWritingSound(window) {
         select.dispatchEvent(new Event('change', { bubbles: true }));
         await frame();
       }
+      while (audioProbe.decoded < 4) await frame();
       body.focus();
     `);
     await contents.insertText('!');

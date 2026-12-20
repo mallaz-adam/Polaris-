@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './identity/tokens.css';
+import './base.css';
 import './identity/symbols/symbols.css';
 import './identity/type/type.css';
 import { App } from './App';
@@ -20,6 +21,7 @@ const opened = await window.polarisDesktop?.openLibrary().catch((error: unknown)
   return undefined;
 });
 const library = new ManuscriptLibrary(opened);
+const review = window.location.hash === '#writing-review' ? await import('./review') : undefined;
 
 window.addEventListener('beforeunload', (event) => {
   if (!library.close()) event.preventDefault();
@@ -29,7 +31,7 @@ createRoot(root).render(
   <StrictMode>
     <WritingSoundProvider initial={library.preferences.sound} onChange={(sound) => library.remember({ sound })}>
       <CursorPreferences initial={library.preferences.cursor} onChange={(cursor) => library.remember({ cursor })}>
-        <App library={library} />
+        <App library={library} review={review} />
       </CursorPreferences>
     </WritingSoundProvider>
   </StrictMode>,

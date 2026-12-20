@@ -51,7 +51,7 @@ They live in `%APPDATA%\Polaris\Manuscripts`. Back up that folder: files are not
 
 ## Living Canvas
 
-Living Canvas places a still painting in the margins beside the page, where only natural details move, such as water, snow, mist or lamplight. There are five scenes, chosen in Appearance: Autumn Reverie, Valley of Water, Silent Winter, Eternal Night and The Forgotten City.
+Living Canvas places a painting in the margins beside the page, where only natural details move, such as water, snow, mist or lamplight. The details answer your pointer: a leaf comes loose, water rings, snow shakes free. They rest while you write, and the page behind your words stays one plain color. There are five scenes, chosen from their pictures on the first visit or in Appearance: Autumn Reverie, Valley of Water, Silent Winter, Eternal Night and The Forgotten City.
 
 **The paintings are not in this repository.** Their reproduction rights have not been verified, so the originals, the layers made from them and the review captures are kept private. The scene code and preparation scripts are here. Without the images, the choice of paintings is hidden, their tests are skipped, and the rest of Polaris works normally.
 
@@ -71,7 +71,7 @@ Electron, React, TypeScript and Vite, with custom CSS and the Canvas 2D API. Rea
 
 ## Status
 
-Polaris 1.1 is a complete personal writing app for Windows. There is no download yet, but you can build the installer yourself. It is not signed. Living Canvas cannot be distributed until the rights to its paintings are cleared.
+Polaris 1.2 is a complete personal writing app for Windows. There is no download yet, but you can build the installer yourself. It is not signed. Living Canvas cannot be distributed until the rights to its paintings are cleared.
 
 ## Credits and license
 

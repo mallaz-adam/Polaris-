@@ -1,11 +1,11 @@
 POLARIS
-Project handover through Polaris 1.1
+Project handover through Polaris 1.2
 December 20, 2026
 
-INSTALL POLARIS 1.1
+INSTALL POLARIS 1.2
 
 Open the release folder of the project and double-click
-Polaris-Setup-1.1.0.exe. Windows may warn that the publisher is
+Polaris-Setup-1.2.0.exe. Windows may warn that the publisher is
 unknown, because the installer is not signed. Choose who it is for
 and where it goes, then Install. Tick the desktop shortcut on the last
 page if you want one. Afterwards open Polaris from the Start Menu.
@@ -23,8 +23,8 @@ review mode. Keep the terminal open while you write. There is nothing
 to type. Keep this folder inside the Polaris project so the launcher
 can reach the local build.
 
-Once Polaris opens, use Appearance to explore Typography, Atmosphere,
-Instrument and Sound. F11 toggles Solitude. The North Star opens the
+Once Polaris opens, use Appearance to explore Scene, Text, Cursor and
+Sound. F11 toggles Solitude. The North Star opens the
 review tools, including the Amber Ember and Amber Resonance studios.
 
 WHAT WE BUILT
@@ -61,7 +61,7 @@ the review tools are still temporary.
 CURRENT CHECKPOINT
 
 Strict TypeScript, the production build and all storage, saving and
-Windows Electron suites passed for Polaris 1.1.
+Windows Electron suites passed for Polaris 1.2.
 
 Full Progress.md contains the complete phase history and evidence.
 Review Files contains the latest before/after clips and three sound
@@ -74,9 +74,10 @@ Living Canvas\artworks and choose a scene folder to see its JPEG
 and motion notes. The scene manifest, motion brief and artwork
 source notes are alongside the artwork folders.
 
-To write beside a painting, open Appearance, choose Atmosphere and
-pick one of the five. It appears in Midnight and Parchment, and
-Polaris remembers it. The review folders show each scene.
+To write beside a painting, open Appearance and pick its picture under
+Scene. It works with every page color, and Polaris remembers it. Move
+the pointer over the painting, or click it, and it answers. It rests
+while you write. The review folders show each scene.
 Files 4 and 5 in Autumn Reverie Review show the refined version.
 The Valley of Water Review folder shows the second scene.
 The Silent Winter Review folder shows the third scene.
@@ -85,13 +86,13 @@ The Forgotten City Review folder shows the fifth scene.
 
 TYPEWRITER FLOW
 
-Open Appearance, choose Instrument and switch on Typewriter Flow. The line
+Open Appearance, choose Cursor and switch on Typewriter Flow. The line
 you are writing then stays near the middle of the window. Scroll
 whenever you like: the page waits until you type again.
 
 THE TYPEWRITER CURSOR
 
-Open Appearance, choose Instrument and pick Typewriter. This also
+Open Appearance, choose Cursor and pick Typewriter. This also
 switches on Typewriter Flow. Soft focus, in the same place, lets
 earlier lines rest while you write. It starts on.
 

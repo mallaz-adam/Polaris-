@@ -1,7 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 
-const sections = ['typography', 'atmosphere', 'instrument', 'sound'] as const;
+const sections = ['atmosphere', 'typography', 'instrument', 'sound'] as const;
 type Section = typeof sections[number];
+const labels: Record<Section, string> = { atmosphere: 'Scene', typography: 'Text', instrument: 'Cursor', sound: 'Sound' };
 
 export function AppearanceTabs({ panels, keepEditorFocus }: {
   panels: Record<Section, ReactNode>;
@@ -46,7 +47,7 @@ export function AppearanceTabs({ panels, keepEditorFocus }: {
         aria-selected={position === index} tabIndex={position === index ? 0 : -1}
         onMouseDown={keepEditorFocus} onKeyDown={event => navigate(event, position)}
         onClick={() => select(position)}
-      >{section[0]!.toUpperCase() + section.slice(1)}</button>)}
+      >{labels[section]}</button>)}
     </div>
     <div ref={content} className="appearance-content" style={{ '--section-direction': direction } as CSSProperties}>
       {sections.map((section, position) => <div

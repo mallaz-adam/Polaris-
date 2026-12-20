@@ -15,3 +15,14 @@ Scene parameters and quality targets in this package are proposed experiments, n
 
 ## Additional artwork references (11–15)
 The maple tree with airborne leaves, two songbirds in maple branches, mounted pheasant scroll, waterfall valley and alpine village are user-supplied references only. Artist, title, age, origin, historical authenticity and reuse rights remain unverified. Do not interpret decorative seals as proof of authenticity. All five originals are retained byte-for-byte.
+
+## Sharper versions (December 20, 2026)
+
+Every `original.jpeg` is untouched. Beside five of them, `sharp.jpg` is the same painting at a higher resolution. `scripts/restore-paintings.py` makes the app's pictures from it.
+
+Two are photographs of the same works, downloaded with the owner's approval from Wikimedia Commons, where both are marked public domain. They line up with the supplied files without any shift.
+
+- 03 London Nocturne, 5181 x 3076: John Atkinson Grimshaw, Reflections on the Thames, Westminster (1880), Leeds Art Gallery. https://commons.wikimedia.org/wiki/File:Reflections_on_the_Thames,_Westminster_-_Grimshaw,_John_Atkinson.jpg
+- 14 Valley of Water, 2368 x 1904: August Wilhelm Leu, Obersee bei Berchtesgaden, Belvedere, Vienna. Commons file name: August Wilhelm Leu - Obersee bei Berchtesgaden - 12 - Österreichische Galerie Belvedere.jpg
+
+No sharper photograph was found for the other three. 06 Eternal Night, 07 Silent Winter and 11 Maple in the Wind were enlarged on this computer with Real-ESRGAN (v0.2.5.0, BSD 3-Clause), then given back the supplied file's own color and broad light, with 16% of the plain enlargement and a trace of grain. Reduced to the original size, they differ from the supplied files by 3 to 4 levels of 255 on average. Their finest strokes are therefore an interpretation, not a record. Their rights are still unverified.

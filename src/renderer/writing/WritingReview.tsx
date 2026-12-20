@@ -4,7 +4,8 @@ import { createDraft } from './draft';
 import { anchorReadingLine } from './typography';
 import { WritingRoom } from './WritingRoom';
 import { EmberStudio, StudyContext, initialStudy } from './EmberSettings';
-import { CanvasControls, initialCanvas, LivingCanvas } from './canvas/LivingCanvas';
+import { CanvasControls, LivingCanvas } from './canvas/LivingCanvas';
+import { initialCanvas } from './canvas/SceneGallery';
 import type { InteractionState } from './useWritingChrome';
 import { SoundReviewScope, WritingSoundControls } from './sound/WritingSound';
 

@@ -1,5 +1,7 @@
 /** The painting's own measurements, in pixels of the original 1000 × 1500 sheet. */
 export const treeOrigin = { x: 40, y: 580 };
+export const treeSize = { width: 800, height: 920 };
+export const sealSize = { width: 78, height: 114 };
 export const baseLine = 1470; // Painted ground that meets the lower edge of the window
 export const canopyTop = 590;
 export const trunk = 325;

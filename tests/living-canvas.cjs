@@ -96,12 +96,13 @@ async function verifyLivingCanvas(window, other) {
   [true, 40, 'true', 'none', 0, false]);
   assert.ok(await protectedSpace('1106') > 20_000);
 
-  // Atmospheres: Midnight has its own paint, Forest none yet.
+  // Atmospheres: Midnight has its own paint, and every other dark page shares it.
   await appearance('atmosphere', '.atmospheres button:nth-child(1)');
   await run(`await until(() => scene.inspect().shown && scene.inspect().tone === 'midnight');`);
   await protectedSpace('midnight');
   await appearance('atmosphere', '.atmospheres button:nth-child(3)');
-  await run(`await settled(); if (getComputedStyle(host).opacity !== '0' || scene.inspect().running) throw new Error('A scene remained in ' + room.dataset.atmosphere);`);
+  await run(`await until(() => room.dataset.atmosphere === 'forest' && scene.inspect().shown && scene.inspect().tone === 'midnight');`);
+  await protectedSpace('forest');
   await appearance('atmosphere', '.atmospheres button:nth-child(2)');
   await run(`await until(() => scene.inspect().shown);`);
 

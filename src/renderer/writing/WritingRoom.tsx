@@ -15,12 +15,13 @@ import { ArchivePanel, SaveNote, SavePanel, useSaveState } from '../library/Libr
 import type { ManuscriptLibrary } from '../library/ManuscriptLibrary';
 import { CursorControls, FocusOption } from './EmberSettings';
 import { RoomLight } from './RoomLight';
-import { PaintingOptions, type CanvasChoice } from './canvas/LivingCanvas';
+import { PaintingOptions, type CanvasChoice } from './canvas/SceneGallery';
+import { Welcome } from './Welcome';
 import { WritingSoundControls } from './sound/WritingSound';
 import './interface.css';
 
 const tools = [
-  { id: 'appearance', name: 'Appearance', note: 'Writing display preferences.' },
+  { id: 'appearance', name: 'Appearance', note: 'Scenes, text, cursor and sound.' },
   { id: 'archive', name: 'Archive', note: 'Your manuscripts.' },
   { id: 'save', name: 'Save', note: 'Automatic saving and export.' },
 ] as const;
@@ -206,20 +207,19 @@ function RoomToolbar({ library, onReview, count, solitude, toggleSolitude, resto
             {current.id === 'appearance' ? <AppearanceTabs keepEditorFocus={keepEditorFocus} panels={{
               typography: <>
                 <TypographyOptions {...typeControls} />
-                <label className="room-spelling-toggle">
+                <label className="room-spelling-toggle" data-option="spelling">
                   <input type="checkbox" checked={spellCheck} onChange={(event) => onSpellCheckChange(event.currentTarget.checked)} />
                   <span>Spelling marks<small>Underline words that may be misspelled</small></span>
                 </label>
               </>,
-              atmosphere: <><div className="atmospheres" role="group" aria-label="Atmosphere" onMouseDown={keepEditorFocus}>
+              atmosphere: <>{canvas && <PaintingOptions {...canvas} />}<div className="page-color"><strong>Page color</strong><div className="atmospheres" role="group" aria-label="Atmosphere" onMouseDown={keepEditorFocus}>
                 {atmospheres.map((id) => (
                   <button type="button" key={id} aria-pressed={atmosphere === id} onClick={() => onAtmosphere(id)}>
                     <span data-swatch={id} aria-hidden="true">Aa</span>
                     {id[0]!.toUpperCase() + id.slice(1)}
                   </button>
                 ))}
-              </div>
-              {canvas && <PaintingOptions {...canvas} />}</>,
+              </div></div></>,
               instrument: <>
                 {/* The machine is at its best when the paper moves and the line stays. */}
                 <CursorControls onCarriage={() => onFlowChange(true)} />
@@ -263,6 +263,12 @@ export function WritingRoom({
   const { room, count, solitude, toggleSolitude, restoreEditorFocus } = useWritingChrome(draft, preview, clearPreview);
   const { typography, changeTypography } = useTypography(room, draft);
   const [atmosphere, setAtmosphere] = useState(draft.atmosphere);
+  function chooseAtmosphere(value: Atmosphere) {
+    draft.atmosphere = value;
+    spread(() => setAtmosphere(draft.atmosphere));
+    library?.remember({ atmosphere: value });
+    library?.touch(false);
+  }
 
   return (
     <section
@@ -273,12 +279,7 @@ export function WritingRoom({
     >
       <RoomLight room={room} />
       <RoomToolbar library={library} onReview={onReview} count={count} solitude={solitude}
-        atmosphere={atmosphere} onAtmosphere={(value) => {
-          draft.atmosphere = value;
-          spread(() => setAtmosphere(draft.atmosphere));
-          library?.remember({ atmosphere: value });
-          library?.touch(false);
-        }}
+        atmosphere={atmosphere} onAtmosphere={chooseAtmosphere}
         typography={typography} changeTypography={(value) => {
           changeTypography(value);
           library?.remember({ typography: value });
@@ -287,6 +288,7 @@ export function WritingRoom({
         toggleSolitude={toggleSolitude} restoreEditorFocus={restoreEditorFocus}
         spellCheck={spellCheck} onSpellCheckChange={onSpellCheckChange} flow={flow} onFlowChange={onFlowChange} canvas={canvas} />
       <ManuscriptEditor draft={draft} library={library} diagnostic={diagnostic} showEmber={showEmber} spellCheck={spellCheck} flow={flow} />
+      {library && canvas && !onReview && <Welcome library={library} room={room} canvas={canvas} />}
     </section>
   );
 }

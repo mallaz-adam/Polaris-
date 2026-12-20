@@ -17,6 +17,7 @@ test('the built Electron window supports the writing instrument and review tools
 test('Amber Ember follows the native writing surface', context => desktop(context, '--ember-check'));
 test('the Literary Room comparison keeps the writing position', context => desktop(context, '--literary-check'));
 test('the Living Canvas stays outside the manuscript and quiet while writing', paintings, context => desktop(context, '--canvas-check'));
+test('scenes are chosen by picture, answer a touch and stay silent while writing', paintings, context => desktop(context, '--scenes-check'));
 test('the Valley of Water moves only its water', paintings, context => desktop(context, '--valley-check'));
 test('Silent Winter lets only snow move, and only in the margins', paintings, context => desktop(context, '--winter-check'));
 test('Eternal Night keeps its landscape still', paintings, context => desktop(context, '--night-check'));
@@ -29,9 +30,9 @@ async function desktop(context, ...args) {
   const fixture = fileURLToPath(new URL('./desktop-fixture.cjs', import.meta.url));
 
   try {
-    const { stdout } = await run(electron, [fixture, profile, '--writing-review', ...args], {
+    const { stdout } = await run(electron, [fixture, profile, ...(args.includes('--scenes-check') ? [] : ['--writing-review']), ...args], {
       env: { ...process.env, POLARIS_DEV: '0' },
-      timeout: 85_000,
+      timeout: 110_000,
     });
     assert.match(stdout, /Polaris desktop smoke check passed/);
     for (const line of stdout.split(/\r?\n/).filter((line) => line.startsWith('Writing '))) {

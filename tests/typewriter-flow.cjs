@@ -57,7 +57,7 @@ async function verifyFlow(window) {
   if (paintings) {
     const before = await run(`return ${layout};`);
     await run(`[...document.querySelectorAll('.painting-options button')].find((b) => b.textContent === 'The Forgotten City').click();
-      await until(() => q('[data-scene="city"]')?.scene.inspect().shown);`);
+      await until(() => q('[data-scene="city"]')?.scene?.inspect().shown);`);
     assert.equal(await run(`return ${layout};`), before);
     assert.deepEqual(await run(`const c = q('[data-scene="city"]'); await until(() => getComputedStyle(c).opacity === '1');
       return [c.scene.inspect().running, c.ariaHidden, getComputedStyle(room).backgroundColor];`), [true, 'true', 'rgba(0, 0, 0, 0)']);
@@ -202,7 +202,7 @@ async function verifyFlow(window) {
   await run(`await until(() => { q('.entrance-skip')?.click(); return !q('.entrance-overlay') && q('.room-prose'); });`);
   assert.ok(JSON.stringify(await run(`await document.fonts.ready; ${kept}`)) === JSON.stringify(stored), 'The manuscript changed across a restart');
   assert.equal(await run(`return room.dataset.flow;`), 'true');
-  if (paintings) await run(`await until(() => q('[data-scene="city"]')?.scene.inspect().shown);`);
+  if (paintings) await run(`await until(() => q('[data-scene="city"]')?.scene?.inspect().shown);`);
 }
 
 module.exports = { verifyFlow };

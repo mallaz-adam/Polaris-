@@ -280,4 +280,5 @@ def main():
         save(f'paper-{name}.webp', tone, np.clip(np.abs(relief) * gain, 0, .5))
 
 
-main()
+if __name__ == '__main__':
+    main()

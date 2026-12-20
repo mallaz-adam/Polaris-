@@ -111,6 +111,12 @@ async function verifyAtmospheres(contents) {
         const a=luminance(foreground), b=luminance(background);
         return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
       };
+      // The panel is glass, so its color is what it makes of the page beneath it.
+      const pane = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const through = (glass, beneath) => {
+        for (const color of [beneath, glass]) { pane.fillStyle = color; pane.fillRect(0, 0, 1, 1); }
+        return 'rgb(' + [...pane.getImageData(0, 0, 1, 1).data].slice(0, 3).join() + ')';
+      };
       let minimum = [Infinity,Infinity,Infinity], samples=0;
       for (const from of stops) for (const to of stops) {
         if (from === to) continue;
@@ -126,7 +132,7 @@ async function verifyAtmospheres(contents) {
           const ratios = [
             ratio(getComputedStyle(body).color,surface),
             ratio(getComputedStyle(title).color,surface),
-            ratio(getComputedStyle(label).color,getComputedStyle(panel).backgroundColor),
+            ratio(getComputedStyle(label).color,through(getComputedStyle(panel).backgroundColor,surface)),
           ];
           minimum = minimum.map((value,i)=>Math.min(value,ratios[i]));
           samples++;

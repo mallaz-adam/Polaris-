@@ -6,6 +6,12 @@ export const personalities = [
 ] as const;
 
 export type Personality = typeof personalities[number]['id'];
+const recordings: Record<Personality, () => Promise<{ default: string }>> = {
+  hush: () => import('./assets/hush.wav?inline'),
+  manuscript: () => import('./assets/manuscript.wav?inline'),
+  ivory: () => import('./assets/ivory.wav?inline'),
+  amber: () => import('./assets/amber.wav?inline'),
+};
 export type SoundScope = 'writing' | 'studio';
 export type SoundSettings = { enabled: boolean; personality: Personality; volume: number; pace: boolean }; // pace: quick writing sounds softer
 export const soundActions = ['character', 'space', 'deletion', 'paragraph'] as const;
@@ -46,8 +52,8 @@ export class WritingAudio {
   private touch?: GainNode;
   private pace = 0;
   private lastTouch = -Infinity;
-  private buffers?: Record<Personality, SoundBank>;
-  private loading?: Promise<void>;
+  private readonly banks = new Map<Personality, SoundBank>(); // Only the voices that have been chosen
+  private readonly loading = new Map<Personality, Promise<void>>();
   private readonly voices = new Map<AudioBufferSourceNode, number>();
   private readonly previous = new Map<number, number>();
   private lastEdit = -Infinity;
@@ -70,13 +76,13 @@ export class WritingAudio {
     this.preferences[scope] = next;
     if (!next.enabled || next.personality !== prior.personality || next.volume === 0) this.stop();
     if (next.enabled && next.volume > 0) {
-      void this.prepare();
+      void this.prepare(next.personality);
       this.setGain(next.volume);
     }
     for (const listener of this.subscribers) listener();
   }
 
-  private async prepare() {
+  private async prepare(personality: Personality) {
     try {
       if (!this.context) {
         const context = new AudioContext({ latencyHint: 'interactive' });
@@ -92,38 +98,30 @@ export class WritingAudio {
       }
       const context = this.context;
       const resume = context.state === 'running' ? Promise.resolve() : context.resume();
-      this.loading ??= this.decode(context);
-      await Promise.all([resume, this.loading]);
+      if (!this.loading.has(personality)) this.loading.set(personality, this.decode(context, personality));
+      await Promise.all([resume, this.loading.get(personality)]);
     } catch {
       // Stale edits are never queued. The next explicit audition can retry.
-      if (!this.buffers) this.loading = undefined;
+      if (!this.banks.has(personality)) this.loading.delete(personality);
     }
   }
 
-  private async decode(context: AudioContext) {
-    const decodeBank = async ({ default: encoded }: { default: string }): Promise<SoundBank> => {
-      const bytes = atob(encoded.slice(encoded.indexOf(',') + 1));
-      const pcm = new Uint8Array(bytes.length);
-      for (let index = 0; index < bytes.length; index++) pcm[index] = bytes.charCodeAt(index);
-      const buffer = await context.decodeAudioData(pcm.buffer);
-      const samples = buffer.getChannelData(0);
-      // A bank slot contains silence after the contact. Release the voice
-      // when that contact ends so the padding doesn't steal the next sound.
-      const durations = Array.from({ length: variants * soundActions.length }, (_, index) => {
-        const start = Math.round(index * slot * buffer.sampleRate);
-        let end = Math.round((index + 1) * slot * buffer.sampleRate);
-        while (end > start && Math.abs(samples[end - 1] ?? 0) < 1 / 32768) end--;
-        return Math.min(slot, (end - start) / buffer.sampleRate + .002);
-      });
-      return { buffer, durations };
-    };
-    const [hush, manuscript, ivory, amber] = await Promise.all([
-      import('./assets/hush.wav?inline').then(decodeBank),
-      import('./assets/manuscript.wav?inline').then(decodeBank),
-      import('./assets/ivory.wav?inline').then(decodeBank),
-      import('./assets/amber.wav?inline').then(decodeBank),
-    ]);
-    if (this.context === context) this.buffers = { hush, manuscript, ivory, amber };
+  private async decode(context: AudioContext, personality: Personality) {
+    const { default: encoded } = await recordings[personality]();
+    const bytes = atob(encoded.slice(encoded.indexOf(',') + 1));
+    const pcm = new Uint8Array(bytes.length);
+    for (let index = 0; index < bytes.length; index++) pcm[index] = bytes.charCodeAt(index);
+    const buffer = await context.decodeAudioData(pcm.buffer);
+    const samples = buffer.getChannelData(0);
+    // A bank slot contains silence after the contact. Release the voice
+    // when that contact ends so the padding doesn't steal the next sound.
+    const durations = Array.from({ length: variants * soundActions.length }, (_, index) => {
+      const start = Math.round(index * slot * buffer.sampleRate);
+      let end = Math.round((index + 1) * slot * buffer.sampleRate);
+      while (end > start && Math.abs(samples[end - 1] ?? 0) < 1 / 32768) end--;
+      return Math.min(slot, (end - start) / buffer.sampleRate + .002);
+    });
+    if (this.context === context) this.banks.set(personality, { buffer, durations });
   }
 
   private setGain(volume: number) {
@@ -146,8 +144,9 @@ export class WritingAudio {
   }
 
   private play(settings: SoundSettings, action: SoundAction, editing: boolean) {
-    const { context, master, buffers } = this;
-    if (!context || context.state !== 'running' || !master || !buffers || !settings.volume) return;
+    const { context, master } = this;
+    const sound = this.banks.get(settings.personality);
+    if (!context || context.state !== 'running' || !master || !sound || !settings.volume) return;
     const now = context.currentTime;
     for (const [source, end] of this.voices) {
       if (end <= now) this.release(source);
@@ -161,7 +160,6 @@ export class WritingAudio {
     const variant = last === undefined ? Math.floor(Math.random() * variants)
       : (last + 1 + Math.floor(Math.random() * (variants - 1))) % variants;
     const sample = actionIndex * variants + variant;
-    const sound = buffers[settings.personality];
     const duration = sound.durations[sample]!;
     const source = context.createBufferSource();
     source.buffer = sound.buffer;
@@ -183,7 +181,7 @@ export class WritingAudio {
   async preview(scope: SoundScope, actions: readonly SoundAction[], interval: number | ((index: number) => number) = 0) {
     this.stop();
     const revision = this.revision;
-    await this.prepare();
+    await this.prepare(this.settings(scope).personality);
     const next = (index: number) => {
       const action = actions[index];
       if (!action || this.revision !== revision) return;
@@ -220,7 +218,9 @@ export class WritingAudio {
     void this.context?.close().catch(() => {});
     this.master?.disconnect();
     this.tone = this.touch = undefined;
-    this.context = this.master = this.buffers = this.loading = undefined;
+    this.context = this.master = undefined;
+    this.banks.clear();
+    this.loading.clear();
     this.previous.clear();
   };
 

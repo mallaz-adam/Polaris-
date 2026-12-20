@@ -816,3 +816,42 @@ Automatic saving, Ctrl+S, atomic writes, saving on close, text recovery after a 
 
 - The installer is unsigned and contains the private paintings, so it must not be shared.
 - Sound was measured and tested, but its character needs the writer's own ear.
+
+## Polaris 1.2 · Sharper paintings, scenes that answer, and a clearer interface (December 20, 2026)
+
+### The paintings
+
+- City and Valley now come from public domain photographs of the same works on Wikimedia Commons. Night, Winter and Autumn were enlarged on this computer with Real-ESRGAN and blended with the supplied originals. The app's pictures are 2 to 2.5 times finer. Sources are in `Living Canvas/ARTWORK-SOURCES.md`, and the supplied files are untouched.
+- Forest and Sepia show the paintings too.
+- Paint fades out completely before the text column, so the page behind the words is one plain color.
+
+### Scenes that answer
+
+- A click loosens a leaf, rings the water, shakes snow free, or brightens the waterfall, stars and lamps. Moving the pointer over a margin does the same more gently.
+- Nothing new begins while writing. Let the scene move turns all movement off.
+
+### The interface
+
+- Appearance is now Scene, Text, Cursor and Sound. Scenes are chosen from their pictures, with the page color below them.
+- A first visit shows the same pictures in one card, which leaves with the first word typed.
+- Controls are flat and transparent: icons rest on the page, tabs are words over a thin gold line, and panels are glass with small corners.
+
+### A lighter start
+
+- Scenes and review tools load only when used, and only the chosen sound set is read.
+- Pictures are held as bitmaps that are closed when a scene leaves. Before this, memory grew with every painting visited, to 413 MB on a walk through all five. The same walk now ends at 238 MB.
+
+### Verification
+
+- All 23 tests passed in one run on the final code, with none skipped.
+- Panel text over the paintings, measured from real pixels in all 20 combinations of scene and page color at 1760 x 990: at least 4.61:1.
+- Page memory with a painting open: 165 to 214 MB, against 151 to 200 MB in 1.1, with pictures of 4 to 6 times as many pixels.
+- Autumn with a leaf falling, both versions at 60 frames a second: 1.0% page and 3.8% graphics processor time, against 1.0% and 3.4% in 1.1.
+- The 1.2.0 installer passed the isolated check: install, write offline, reopen, reinstall over a running copy, and uninstall with every writing kept. No network attempts were recorded.
+
+### Remaining limits
+
+- The installer is unsigned and contains the private paintings, so it must not be shared.
+- The finest strokes in Night, Winter and Autumn are an interpretation made by the enlargement.
+- Autumn holds about 130 to 170 MB more graphics memory than in 1.1. Its cause was not found.
+- Tested on one Windows 11 computer.
