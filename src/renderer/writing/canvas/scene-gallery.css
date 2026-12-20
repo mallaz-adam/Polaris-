@@ -76,6 +76,12 @@
 .welcome nav button:is(:hover, [aria-current]) { color: var(--primary-ink); }
 .welcome nav button[aria-current]::after { scale: 1 1; }
 .welcome .cursor-options { margin: 0; padding: 0; border: 0; }
+.welcome-about p { margin: 0 0 10px; color: var(--secondary-ink); font-size: 13px; line-height: 1.55; }
+.welcome-about p:last-child { margin: 10px 0 0; }
+.welcome-about ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.5; }
+.welcome-about li { padding-inline-start: 14px; border-inline-start: 1px solid var(--antique-gold); color: var(--secondary-ink); }
+.welcome-about b { color: var(--primary-ink); font-weight: 600; }
+.welcome .type-options > [aria-label='Typography'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .welcome-places { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px 22px; margin: 0; padding: 0; list-style: none; }
 .welcome-places li { display: flex; gap: 11px; }
 .welcome-places i { display: grid; flex: none; inline-size: 22px; block-size: 22px; place-items: center; color: var(--antique-gold); --symbol-size: 22px; }

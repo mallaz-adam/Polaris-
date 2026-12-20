@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -23,6 +23,7 @@ function launch(profile, phase) {
 
 test('writing survives closing, a crash, switching manuscripts and a failed disk', async (context) => {
   const profile = await mkdtemp(join(tmpdir(), 'polaris-saving-'));
+  await writeFile(join(profile, 'polaris-preferences.json'), JSON.stringify({ welcomed: false })); // The classic settings
   const stored = () => {
     const db = new DatabaseSync(join(profile, 'Polaris.db'), { readOnly: true });
     try {

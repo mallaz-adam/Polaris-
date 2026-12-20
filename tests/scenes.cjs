@@ -42,7 +42,8 @@ async function verifyScenes(window) {
     }
     const slider = q('.welcome input[type="range"]'); slider.dispatchEvent(new Event('input', { bubbles: true })); await frame();
     return { sizes, usable, stays: !q('.welcome').hasAttribute('data-leaving') };`);
-  assert.deepEqual([new Set(steps.sizes).size, steps.usable, steps.stays], [1, [1, 1, 1], true], JSON.stringify(steps));
+  assert.deepEqual([new Set(steps.sizes).size, steps.usable, steps.stays], [1, steps.sizes.map(() => 1), true], JSON.stringify(steps));
+  assert.equal(steps.sizes.length, 5);
   await run(`q('.room-prose').focus();`);
   await send('Input.insertText', { text: 'It left a little after midnight.' });
   await run(`await until(() => !q('.welcome'), 'the welcome left with the first word');`);

@@ -947,3 +947,11 @@ The owner found two scenes static, "just painting from behind", and the cursor w
 - A single frame of the opening can still come late while the app itself is loading.
 - Autumn Reverie and Silent Winter still come from paintings whose sources are not identified.
 - Tested on one Windows 11 computer.
+
+## Polaris 1.4.1 · A first start for someone new (December 20, 2026)
+
+The owner wanted to give Polaris to a friend, and for that friend to find it at its best.
+
+- A library that has never kept a setting now starts with the Typewriter cursor, Typewriter Flow, and Silent Winter alive beside the Midnight page. A library that has kept settings, such as the owner's, keeps every choice it made, and the old defaults for anything it never chose.
+- The introduction has five steps on one card: Welcome, which says what Polaris is and that it stays offline, then Place, Cursor, Text with the four typefaces and the text size, and Tools. It still takes no focus, and the first word sends it away.
+- The earlier tests now start from the classic settings on purpose. A new test opens Polaris as a new writer, checks the typewriter, the moving snow, the black page and the five steps, chooses a typeface in the introduction, and finds it kept after a restart.

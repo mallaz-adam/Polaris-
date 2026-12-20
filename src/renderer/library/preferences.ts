@@ -53,8 +53,13 @@ export function readCanvas(value: unknown, fallback: CanvasPreference = { scene:
   };
 }
 
+/** What a writer finds the very first time: the typewriter, and Silent Winter alive beside a midnight page. */
+const firstStart = { flow: true, canvas: { scene: 'winter', mode: 'living' } as CanvasPreference, carriage: true };
+
 export function readPreferences(value: unknown): Preferences {
   const stored = fields(value);
+  // A library that has never kept a setting is new. One that has keeps every choice it made, and the old defaults for the rest.
+  const fresh = Object.keys(stored).length === 0;
   const cursor = fields(stored.cursor);
   const sound = fields(stored.sound);
   return {
@@ -62,11 +67,11 @@ export function readPreferences(value: unknown): Preferences {
     typography: readTypography(stored.typography),
     atmosphere: readAtmosphere(stored.atmosphere),
     spellCheck: stored.spellCheck === true,
-    flow: stored.flow === true,
-    canvas: readCanvas(stored.canvas),
+    flow: fresh ? firstStart.flow : stored.flow === true,
+    canvas: fresh ? firstStart.canvas : readCanvas(stored.canvas),
     archiveOrder: archiveOrders.find((id) => id === stored.archiveOrder) ?? 'updatedAt',
     welcomed: stored.welcomed === true,
-    cursor: { native: cursor.native === true, carriage: cursor.carriage === true, light: within(cursor.light, 0, 50, defaultCursor.light), focus: cursor.focus !== false },
+    cursor: { native: cursor.native === true, carriage: fresh ? firstStart.carriage : cursor.carriage === true, light: within(cursor.light, 0, 50, defaultCursor.light), focus: cursor.focus !== false },
     sound: {
       enabled: sound.enabled === true,
       personality: personalities.find(({ id }) => id === sound.personality)?.id ?? defaultSound.personality,

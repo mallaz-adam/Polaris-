@@ -266,6 +266,11 @@ export function WritingRoom({
   const { room, count, solitude, toggleSolitude, restoreEditorFocus } = useWritingChrome(draft, preview, clearPreview);
   const { typography, changeTypography } = useTypography(room, draft);
   const [atmosphere, setAtmosphere] = useState(draft.atmosphere);
+  function chooseTypography(value: Typography) {
+    changeTypography(value);
+    library?.remember({ typography: value });
+    library?.touch(false);
+  }
   function chooseAtmosphere(value: Atmosphere) {
     draft.atmosphere = value;
     spread(() => setAtmosphere(draft.atmosphere));
@@ -284,15 +289,12 @@ export function WritingRoom({
       {library && <NotesDock library={library} words={() => room.current?.querySelector('.room-prose')} leave={restoreEditorFocus} />}
       <RoomToolbar library={library} onReview={onReview} count={count} solitude={solitude}
         atmosphere={atmosphere} onAtmosphere={chooseAtmosphere}
-        typography={typography} changeTypography={(value) => {
-          changeTypography(value);
-          library?.remember({ typography: value });
-          library?.touch(false);
-        }} allowStudy={study !== undefined}
+        typography={typography} changeTypography={chooseTypography} allowStudy={study !== undefined}
         toggleSolitude={toggleSolitude} restoreEditorFocus={restoreEditorFocus}
         spellCheck={spellCheck} onSpellCheckChange={onSpellCheckChange} flow={flow} onFlowChange={onFlowChange} canvas={canvas} />
       <ManuscriptEditor draft={draft} library={library} diagnostic={diagnostic} showEmber={showEmber} spellCheck={spellCheck} flow={flow} />
-      {library && canvas && !onReview && <Welcome library={library} room={room} canvas={canvas} onCarriage={() => onFlowChange(true)} />}
+      {library && canvas && !onReview && <Welcome library={library} room={room} canvas={canvas} onCarriage={() => onFlowChange(true)}
+        text={<TypographyOptions typography={typography} changeTypography={chooseTypography} allowStudy={false} />} />}
     </section>
   );
 }

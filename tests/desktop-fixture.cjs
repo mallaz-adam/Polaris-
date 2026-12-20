@@ -10,7 +10,7 @@ app.setPath('userData', process.argv[2]);
 app.setPath('sessionData', process.argv[2]);
 // The long canvas checks run beyond the edge of the display, where Windows would otherwise stop drawing them.
 // The other checks measure exact window geometry, which needs a real display.
-const offstage = ['--canvas-check', '--valley-check', '--winter-check', '--night-check', '--city-check', '--flow-check', '--carriage-check', '--scenes-check'].some((flag) => process.argv.includes(flag));
+const offstage = ['--canvas-check', '--valley-check', '--winter-check', '--night-check', '--city-check', '--flow-check', '--carriage-check', '--scenes-check', '--first-start-check'].some((flag) => process.argv.includes(flag));
 if (offstage) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
 function fail(error) {
@@ -72,7 +72,8 @@ async function verifyWindow(window) {
   assert.equal(preferences.contextIsolation, true);
   assert.equal(preferences.nodeIntegration, false);
   assert.equal(preferences.webSecurity, true);
-  assert.equal(contents.getURL(), `polaris://app/index.html${process.argv.includes('--scenes-check') ? '' : '#writing-review'}`);
+  const everyday = ['--scenes-check', '--first-start-check'].some((flag) => process.argv.includes(flag)); // Polaris as a writer opens it
+  assert.equal(contents.getURL(), `polaris://app/index.html${everyday ? '' : '#writing-review'}`);
   assert.equal(await contents.executeJavaScript(`
     (() => {
       const previous = localStorage.getItem('polaris-test-session');
@@ -85,6 +86,7 @@ async function verifyWindow(window) {
     return require('./literary-room.cjs').verifyLiteraryRoom(window);
   }
   if (process.argv.includes('--scenes-check')) return require('./scenes.cjs').verifyScenes(window);
+  if (process.argv.includes('--first-start-check')) return require('./first-start.cjs').verifyFirstStart(window);
   if (process.argv.includes('--carriage-check')) return require('./carriage.cjs').verifyCarriage(window);
   if (process.argv.includes('--flow-check')) return require('./typewriter-flow.cjs').verifyFlow(window);
   if (offstage) {

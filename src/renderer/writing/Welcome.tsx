@@ -14,12 +14,13 @@ const places = [
   { icon: star, name: 'Solitude', note: <>The star leaves only you and the page. <kbd>F11</kbd></> },
 ];
 
-/** Three short steps for a writer's first visit. It takes no focus, and the first word sends it away. */
-export function Welcome({ library, room, canvas, onCarriage }: {
+/** A few short steps for a writer's first visit. It takes no focus, and the first word sends it away. */
+export function Welcome({ library, room, canvas, onCarriage, text }: {
   library: ManuscriptLibrary;
   room: RefObject<HTMLElement | null>;
   canvas: CanvasChoice;
   onCarriage: () => void;
+  text: ReactNode; // The same typefaces as in Appearance
 }) {
   const [stage, setStage] = useState<'open' | 'leaving' | 'gone'>(hasPaintings && !library.preferences.welcomed ? 'open' : 'gone');
   const [step, setStep] = useState(0);
@@ -46,9 +47,19 @@ export function Welcome({ library, room, canvas, onCarriage }: {
 
   if (stage === 'gone') return null;
   const steps: { name: string; title: string; content: ReactNode }[] = [
+    { name: 'Welcome', title: 'A quiet room for your writing', content: <div className="welcome-about">
+      <p>Polaris is a place to write essays, stories and thoughts, and nothing else. Your words stay on this computer and are saved as you write. Polaris never goes online.</p>
+      <ul>
+        <li><b>A place beside the page.</b> A scene lives in the margins and rests while you type.</li>
+        <li><b>Your own way of writing.</b> Choose the cursor, the typeface, the page color and a quiet sound.</li>
+        <li><b>Finished pieces.</b> When something is done, Polaris sets it as an article you can read.</li>
+      </ul>
+      <p>Everything here can be changed later in Appearance. Start writing whenever you like.</p>
+    </div> },
     { name: 'Place', title: 'Where would you like to write?', content: <SceneCards {...canvas} /> },
     { name: 'Cursor', title: 'What should follow your words?', content: <CursorControls onCarriage={onCarriage} /> },
-    { name: 'Finding things', title: 'Everything has its place', content: <ul className="welcome-places">
+    { name: 'Text', title: 'Choose how your words look', content: text },
+    { name: 'Tools', title: 'Everything has its place', content: <ul className="welcome-places">
       {places.map(({ icon, name, note }) => <li key={name}><i aria-hidden="true">{icon}</i><span><b>{name}</b><small>{note}</small></span></li>)}
     </ul> },
   ];
