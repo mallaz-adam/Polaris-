@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from 'react';
 import type { Design } from '../library/design';
 import type { ManuscriptLibrary } from '../library/ManuscriptLibrary';
 import { cover } from '../writing/canvas/pictures';
@@ -6,6 +6,7 @@ import { titles } from '../writing/canvas/SceneGallery';
 import type { ManuscriptDraft } from '../writing/draft';
 import { findWords } from '../writing/notes/findWords';
 import { NotesDock } from '../writing/notes/NotesDock';
+import { arriveFromCover, turnPage } from '../writing/turnPage';
 import { Ornament } from './Ornament';
 import './article.css';
 
@@ -38,6 +39,7 @@ export function ArticleView({ library, draft, finished }: { library: ManuscriptL
   const measured = useMemo(() => measure(body), [body]);
   const art = scene ? cover(scene) : undefined;
 
+  useLayoutEffect(() => arriveFromCover(view.current!), []);
   useEffect(() => { view.current?.focus({ preventScroll: true }); }, []);
 
   // Words with a note beside them carry a thin line. Only the line is drawn; the text itself is untouched.
@@ -50,16 +52,16 @@ export function ArticleView({ library, draft, finished }: { library: ManuscriptL
   function leaveOnEscape(event: KeyboardEvent) {
     if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return;
     event.preventDefault();
-    library.write();
+    turnPage(() => library.write());
   }
 
   return <article className="article-view" data-writing-scrollport data-dress={scene ?? 'plain'} data-swatch={atmosphere} data-typography={typography.preset}
     data-art={art ? '' : undefined} style={{ '--text-scale': typography.textSize / 100 } as CSSProperties} ref={view} tabIndex={-1}
     aria-label={draft.title.trim() || 'Untitled'} onKeyDown={leaveOnEscape}>
     <nav className="article-bar" aria-label="Article">
-      <button type="button" data-article="archive" onClick={() => library.write(true)}>
+      <button type="button" data-article="archive" onClick={() => turnPage(() => library.write(true))}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>Archive</button>
-      <button type="button" data-article="edit" onClick={() => library.write()}>
+      <button type="button" data-article="edit" onClick={() => turnPage(() => library.write())}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 19 1-4L16.5 4.5l3 3L9 18Z" /></svg>Edit</button>
     </nav>
     <NotesDock library={library} words={() => text.current} leave={() => view.current?.focus({ preventScroll: true })} />

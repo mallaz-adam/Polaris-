@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { EntranceExperience, type OpeningRun } from './entrance/EntranceExperience';
-import { timings, useReducedMotion } from './entrance/playback';
+import { opening, timings, useReducedMotion } from './entrance/playback';
 import { WritingRoom } from './writing/WritingRoom';
 import type { CanvasPreference } from './library/preferences';
 import type { ManuscriptLibrary } from './library/ManuscriptLibrary';
@@ -21,7 +21,7 @@ function WritingComposition() {
 }
 
 function MotionReview({ onClose, onIdentity }: { onClose: () => void; onIdentity: () => void }) {
-  const [timing, setTiming] = useState<typeof timings[number]>(timings[1]);
+  const [timing, setTiming] = useState<typeof timings[number]>(opening);
   const [run, setRun] = useState<OpeningRun>();
   const reduced = useReducedMotion();
 
@@ -59,7 +59,7 @@ function MotionReview({ onClose, onIdentity }: { onClose: () => void; onIdentity
 
 export function App({ library, review }: { library: ManuscriptLibrary; review?: typeof import('./review') }) {
   const [view, setView] = useState<'writing' | 'review' | 'motion' | 'identity'>('writing');
-  const [launch, setLaunch] = useState<OpeningRun | undefined>({ duration: timings[1].duration });
+  const [launch, setLaunch] = useState<OpeningRun | undefined>({ duration: opening.duration });
   const draft = useSyncExternalStore(library.subscribe, library.draft);
   const { reading, visit } = useSyncExternalStore(library.subscribe, library.place);
   const [spellCheck, changeSpellCheck] = useState(library.preferences.spellCheck);

@@ -3,6 +3,7 @@ import type { ArchiveEntry, ArchiveListing, ExportFormat } from '../../shared/li
 import { Ornament } from '../article/Ornament';
 import { preview } from '../writing/canvas/pictures';
 import { titles } from '../writing/canvas/SceneGallery';
+import { carryCover } from '../writing/turnPage';
 import { designOf, readDesign, sameDesign, type Design } from './design';
 import type { ManuscriptLibrary } from './ManuscriptLibrary';
 import type { ArchiveOrder } from './preferences';
@@ -191,7 +192,10 @@ export function ArchivePanel({ library, open, keepEditorFocus }: Props) {
             <span dir="auto">{nameOf(entry)}</span>
             <small>Last changed {dateFormat.format(entry.updatedAt)}</small>
           </div> : <button type="button" className="archive-open" aria-current={entry.id === current || undefined}
-            onClick={() => void attempt(() => library.reopen(entry.id), 'This manuscript could not be opened.')}>
+            onClick={(event) => {
+              carryCover(event.currentTarget);
+              void attempt(() => library.reopen(entry.id), 'This manuscript could not be opened.');
+            }}>
             <Cover design={readDesign(entry.design ?? entry)} excerpt={entry.finishedAt === null ? entry.excerpt : undefined} />
             <span dir="auto">{nameOf(entry)}</span>
             <small>{meta(entry)}</small>
@@ -291,10 +295,10 @@ export function SavePanel({ library, open, keepEditorFocus }: Props) {
       </div>
       <div className="library-actions">
         {finished ? <>
-          <button type="button" className="review-link" data-primary data-finish="read" onClick={() => library.read()}>Read it</button>
+          <button type="button" className="review-link" data-primary data-finish="read" onClick={(event) => { carryCover(event.currentTarget.closest<HTMLElement>('.finish')!); library.read(); }}>Read it</button>
           {!sameDesign(finished.design, design) && <button type="button" className="review-link" data-finish="again" onClick={() => void act(() => library.finish())}>Use its current look</button>}
           <button type="button" className="review-link" data-quiet data-finish="undo" onClick={() => void act(() => library.returnToDrafts())}>Return to drafts</button>
-        </> : <button type="button" className="review-link" data-primary data-finish="finish" onClick={() => void act(() => library.finish())}>Finish and read it</button>}
+        </> : <button type="button" className="review-link" data-primary data-finish="finish" onClick={(event) => { carryCover(event.currentTarget.closest<HTMLElement>('.finish')!); void act(() => library.finish()); }}>Finish and read it</button>}
       </div>
     </section>
     <div className="library-actions" role="group" aria-label="Export">

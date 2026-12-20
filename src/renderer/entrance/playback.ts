@@ -1,10 +1,13 @@
 import { useSyncExternalStore } from 'react';
 
 export const timings = [
-  { id: 'swift', name: 'Swift', duration: 2200 },
-  { id: 'balanced', name: 'Balanced', duration: 2900 },
-  { id: 'contemplative', name: 'Contemplative', duration: 3600 },
+  { id: 'swift', name: 'Swift', duration: 2400 },
+  { id: 'balanced', name: 'Balanced', duration: 3400 },
+  { id: 'contemplative', name: 'Contemplative', duration: 4200 },
 ] as const;
+
+/** The pace Polaris opens with. */
+export const opening = timings[2];
 
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -39,8 +42,8 @@ function destination(camera: Element, arrival: HTMLElement) {
 }
 
 /**
- * First light. A lamp is lit, the engraving turns into alignment around it, and the name arrives along a rail.
- * Then the star goes to its place in the toolbar while the light spreads and uncovers the page.
+ * The night turns around one star. The engraving finds its alignment, the name arrives along a rail, and the sky leaves its trails.
+ * Then every trail gathers back into its star, Polaris goes to its place in the toolbar, and its light uncovers the page.
  */
 export function animateEntrance(overlay: HTMLElement, arrival: HTMLElement, duration: number): Animation[] {
   const find = (selector: string) => overlay.querySelector(selector);
@@ -55,8 +58,8 @@ export function animateEntrance(overlay: HTMLElement, arrival: HTMLElement, dura
       element: find('.entrance-light'),
       frames: [
         { offset: 0, opacity: 0, scale: .05, easing: settle },
-        { offset: .3, opacity: 1, scale: .72, easing: 'ease-in-out' },
-        { offset: .6, opacity: .9, scale: .8, easing: passage },
+        { offset: .3, opacity: .8, scale: .5, easing: 'ease-in-out' },
+        { offset: .6, opacity: .9, scale: .62, easing: passage },
         { offset: .95, opacity: 0, scale: 1.5 },
         { offset: 1, opacity: 0, scale: 1.5 },
       ],
@@ -120,6 +123,15 @@ export function animateEntrance(overlay: HTMLElement, arrival: HTMLElement, dura
       element: arrival.querySelector('.room-star .north-star'),
       frames: [{ offset: 0, opacity: 0 }, { offset: .92, opacity: 0 }, { offset: 1, opacity: 1 }],
     },
+    ...['.room-title', '.room-prose'].map((field, index) => ({
+      element: arrival.querySelector(field),
+      frames: [
+        { offset: 0, translate: '0 18px' },
+        { offset: .64 + index * .03, translate: '0 18px', easing: settle },
+        { offset: .95 + index * .03, translate: '0 0' },
+        { offset: 1, translate: '0 0' },
+      ],
+    })),
     {
       element: arrival,
       frames: [

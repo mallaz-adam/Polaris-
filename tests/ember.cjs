@@ -90,7 +90,7 @@ async function verifyEmber(window) {
     } finally { await run("document.activeElement.style.removeProperty('caret-color')"); }
   }
   async function verify(label, visible=true) {
-    const m = await run('await frame();await frame(); await Promise.all(cube.getAnimations().map(a=>a.finished));return check()');
+    const m = await run('await frame();await frame(); await Promise.all(cube.getAnimations().map(a=>a.finished));const late=performance.now()+350;while(!check().hidden&&Math.abs(check().dx??0)>=.1&&performance.now()<late)await frame();return check()'); // Words taken back glide, briefly
     assert.equal(m.hidden,!visible,label+' '+JSON.stringify(m));
     if (visible) {
       assert.deepEqual([m.w,m.h,m.color],[5,5,'rgba(0, 0, 0, 0)']);

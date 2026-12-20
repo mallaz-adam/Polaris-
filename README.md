@@ -62,9 +62,11 @@ Manuscripts from Polaris 1.2 and earlier move into the database when it first op
 
 ## Living Canvas
 
-Living Canvas places a painting in the margins beside the page, where only natural details move, such as water, snow, mist or lamplight. The details answer your pointer: a leaf comes loose, water rings, snow shakes free. They rest while you write, and the page behind your words stays one plain color. There are five scenes, chosen from their pictures on the first visit or in Appearance: Autumn Reverie, Valley of Water, Silent Winter, Eternal Night and The Forgotten City.
+Living Canvas places a landscape in the margins beside the page, where only natural details move, such as water, snow, mist or lamplight. The details answer your pointer: a leaf comes loose, water rings, a paper lantern rises. They rest while you write, and the page behind your words stays one plain color. There are five scenes, chosen from their pictures on the first visit or in Appearance: Autumn Reverie, Valley of Water, Silent Winter, Eternal Night and The Forgotten City.
 
-**About the paintings.** The pictures the app shows are included. Two are marked public domain: John Atkinson Grimshaw's *Reflections on the Thames, Westminster* and August Wilhelm Leu's *Obersee bei Berchtesgaden*. The sources of the other three have not been identified, so check their rights before reusing them. [ABOUT.md](src/renderer/writing/canvas/assets/ABOUT.md) says what is known about each. The original files are not here, so the preparation scripts cannot be run from this repository. If the pictures are removed, Polaris hides the scenes and everything else still works.
+Eternal Night and The Forgotten City were made for Polaris. They are small worlds written in code and drawn by `scripts/art`, with real depth between their towers, trees and water.
+
+**About the paintings.** The other three scenes come from paintings, and the pictures the app shows are included. Valley of Water is August Wilhelm Leu's *Obersee bei Berchtesgaden*, which is marked public domain. The sources of Autumn Reverie and Silent Winter have not been identified, so check their rights before reusing them. [ABOUT.md](src/renderer/writing/canvas/assets/ABOUT.md) says what is known about each. The original files are not here, so the scripts that prepare those three cannot be run from this repository. If the pictures are removed, Polaris hides the scenes and everything else still works.
 
 ## How it is built
 
@@ -83,7 +85,7 @@ Electron, React, TypeScript and Vite, with custom CSS, the Canvas 2D API and the
 
 ## Status
 
-Polaris 1.3 is a complete personal writing app for Windows. There is no download yet, but you can build the installer yourself. It is not signed.
+Polaris 1.4 is a complete personal writing app for Windows. There is no download yet, but you can build the installer yourself. It is not signed.
 
 ## Credits and license
 

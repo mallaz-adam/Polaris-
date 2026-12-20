@@ -62,18 +62,33 @@
 }
 .welcome[data-leaving] > div { pointer-events: none; opacity: 0; translate: 0 10px; transition: opacity 420ms ease-out, translate 420ms ease-out; }
 .writing-room[data-solitude] .welcome { visibility: hidden; }
-.welcome header, .welcome footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.welcome strong { font: 500 22px/1.2 'Cormorant Garamond', serif; }
-.welcome p { margin: 0; color: var(--secondary-ink); }
+.welcome strong { display: block; margin-block-end: 14px; font: 500 24px/1.2 'Cormorant Garamond', serif; letter-spacing: -.01em; }
 .welcome .scene-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.welcome .welcome-start { flex: none; padding: 7px 14px; border: 1px solid color-mix(in srgb, var(--antique-gold) 62%, transparent); border-radius: var(--control-radius); color: var(--primary-ink); background: none; cursor: pointer; transition: background-color var(--motion-hover) var(--motion-ease); }
-.welcome .welcome-start:hover { background: var(--accent-fill); }
-.welcome .welcome-start:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* The steps lie on one another, so the card keeps its size from the first to the last. */
+.welcome-steps { display: grid; }
+.welcome-steps > section { grid-area: 1 / 1; min-inline-size: 0; transition: opacity 320ms var(--motion-ease), translate 420ms var(--motion-ease), visibility 0s; }
+.welcome-steps > [data-away] { opacity: 0; visibility: hidden; translate: 26px 0; transition-duration: 160ms, 260ms, 0s; transition-delay: 0s, 0s, 260ms; }
+.welcome-steps > [data-away='before'] { translate: -26px 0; }
+.welcome footer { display: flex; align-items: center; gap: 8px; padding-block-start: 12px; border-block-start: 1px solid var(--control-edge); }
+.welcome nav { display: flex; flex: 1; gap: 22px; }
+.welcome nav button { position: relative; padding: 6px 0; color: var(--secondary-ink); font-size: 12.5px; cursor: pointer; }
+.welcome nav button::after { position: absolute; inset: auto 0 0; block-size: 1px; background: var(--antique-gold); scale: 0 1; transition: scale var(--motion-indicator) var(--motion-ease); content: ''; }
+.welcome nav button:is(:hover, [aria-current]) { color: var(--primary-ink); }
+.welcome nav button[aria-current]::after { scale: 1 1; }
+.welcome .cursor-options { margin: 0; padding: 0; border: 0; }
+.welcome-places { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px 22px; margin: 0; padding: 0; list-style: none; }
+.welcome-places li { display: flex; gap: 11px; }
+.welcome-places i { display: grid; flex: none; inline-size: 22px; block-size: 22px; place-items: center; color: var(--antique-gold); --symbol-size: 22px; }
+.welcome-places svg { inline-size: 22px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }
+.welcome-places :is(b, small) { display: block; }
+.welcome-places b { font-weight: 600; }
+.welcome-places small { color: var(--secondary-ink); font-size: 12px; }
+.welcome-places kbd { color: var(--primary-ink); font: inherit; white-space: nowrap; }
 @keyframes welcome { from { opacity: 0; translate: 0 16px; } }
 @media (max-width: 640px) { .welcome .scene-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-height: 520px) { .welcome { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .welcome > div { animation: none; }
-  .welcome[data-leaving] > div, .scene-cards :is(img, .scene-plain) { transition: none; }
+  .welcome[data-leaving] > div, .welcome-steps > section, .welcome nav button::after, .scene-cards :is(img, .scene-plain) { transition: none; }
 }
 @media (forced-colors: active) { .scene-cards button[aria-pressed='true'] { color: Highlight; } }

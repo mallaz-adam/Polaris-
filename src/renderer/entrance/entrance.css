@@ -103,7 +103,10 @@
   transform-origin: center;
 }
 
-/* First light: one lamp in a dark room. */
+/* The long exposure around the star */
+.entrance-sky { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
+
+/* The glow of Polaris itself */
 .entrance-light {
   position: absolute;
   inset-block-start: 45%;

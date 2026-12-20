@@ -6,6 +6,9 @@
   user-select: none;
 }
 
+.lifted-ink { position: absolute; inset: 0 auto auto 0; inline-size: 0; block-size: 0; pointer-events: none; user-select: none; }
+.lifted-ink > span { position: absolute; white-space: pre; will-change: transform, opacity; }
+
 .live-ember, .room-manuscript .room-ember {
   width: 5px;
   height: 5px;

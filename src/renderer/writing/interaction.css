@@ -8,6 +8,7 @@
   --motion-panel-close: 160ms;
   --motion-indicator: 260ms;
   --motion-section: 240ms;
+  --motion-reshape: 340ms;
   --motion-turn: 520ms;
   --motion-atmosphere: 620ms;
   --motion-toolbar: 360ms;
@@ -36,6 +37,7 @@
     --motion-panel-close: 0ms;
     --motion-indicator: 0ms;
     --motion-section: 0ms;
+    --motion-reshape: 0ms;
     --motion-turn: 0ms;
     --motion-atmosphere: 0ms;
     --motion-toolbar: 0ms;

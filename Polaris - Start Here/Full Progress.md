@@ -902,3 +902,47 @@ Automatic saving, Ctrl+S, atomic writes, saving on close, text recovery after a 
 ### The paintings on GitHub (December 20, 2026)
 
 - The project owner decided to publish the app's own pictures of all five scenes with the source. Two are marked public domain, and the sources of the other three are still unidentified. `src/renderer/writing/canvas/assets/ABOUT.md` says so for each. The supplied artworks, the review captures and the installer are still not published.
+
+## Polaris 1.4 · Two original places, a new opening and a calmer hand (December 20, 2026)
+
+The owner found two scenes static, "just painting from behind", and the cursor wrong while words are removed. They praised Silent Winter and the feel of typing, so both were the measure for this work.
+
+### Eternal Night and The Forgotten City
+
+- Both paintings are gone. The scenes are now original places, described in code and drawn by `scripts/art` (`python scripts/art/build.py`, about five minutes on this computer). No painting or photograph is used.
+- Eternal Night is a frozen valley: mountains, spruces, a lake, a lit cabin and a moon. The aurora is woven live and reflected in the water. Stars twinkle, the chimney smokes, and touching the sky or the lake brings a meteor or a ring.
+- The Forgotten City is half drowned: towers, a broken aqueduct, a moored boat and a quay with one lamp. Paper lanterns rise at three depths, windows wake near the pointer, and a touch lets another lantern go.
+- Each landscape is four sheets that are drawn once. Weather passes between them, and they shift by at most 10 px with the pointer, which is what gives depth. Both have their own paper version for Parchment.
+- Scenes still stay in the margins, fade out completely before the page, rest while the writer writes, and begin nothing new then. `StillScene.ts` and the two scripts for the old paintings were removed.
+
+### The cursor
+
+- When words are taken back, the Ember, the typewriter's machine and the removed letters now move as one, in about a tenth of a second. Typing was not changed.
+- Unevenness of the movement, lower is smoother: single Backspace 0.94 to 1.00 before, 0.33 to 0.34 now. Held Backspace 1.74 before, 0.34 with the Ember and 0.60 with the typewriter. While deleting, the Ember used to drift up to 26.6 px from the machine. Now it does not leave it.
+
+### The opening and the introduction
+
+- The opening is a long exposure of the northern sky: every star draws its trail around Polaris, the name arrives, the trails gather back into their stars, and the North Star goes to its place in the toolbar as the page appears. It opens at the Contemplative pace the owner chose, 4.2 s, and can be skipped as before.
+- The first visit has three short steps on one card: the place, the cursor, and where things are. It takes no focus, and the first word sends it away.
+
+### Buttons and transitions
+
+- Buttons are transparent with one hairline. The main one has a gold hairline instead of a gold block. A thin gold line marks what is open.
+- In a wide window the tools show their names. In a smaller one they stay icons with their labels on hover.
+- Switching from one tool to another reshapes the open panel instead of closing it. A cover in the Archive grows into its article. Reduced motion turns all of this off.
+
+### Verification
+
+- The production build and the type check passed on the final code.
+- The last run of the 27 tests was stopped after eight. Those eight passed on the final code: the writing instrument, the Ember, the Literary Room, the Living Canvas, choosing scenes, Valley of Water, Silent Winter and Eternal Night.
+- The other 19 passed earlier the same day, before the panels became slightly more solid and the opening took its final pace: The Forgotten City, both typewriter tests, the library and saving. **All 27 have not yet passed in one run on the final code.**
+- Both new scenes: the measured landmarks did not change by a single pixel while light and weather moved. Drawing took 1.3 ms (p95) for Eternal Night and 1.4 ms for The Forgotten City, about 30 times a second, and typing in a text of 94,600 units stayed at 14 to 16 ms (p95).
+- Panel text over a moving scene once measured 4.52:1 on the Sepia page, too close to the 4.5:1 minimum, so the panels were made slightly more solid.
+- The scene test now checks more and takes 60 to 90 seconds. Its time limit was raised from 75 to 120 seconds, and no check was removed.
+
+### Remaining limits
+
+- The 1.4 installer has not been built or checked. The newest checked installer is 1.3.0.
+- The opening's smoothness was measured at its earlier pace of 3.4 s: mostly 60 frames a second, with single longer frames while the app itself is still loading. It was not measured again at 4.2 s.
+- Autumn Reverie and Silent Winter still come from paintings whose sources are not identified.
+- Tested on one Windows 11 computer.

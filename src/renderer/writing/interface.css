@@ -2,7 +2,7 @@
 :is(.writing-room, .article-view) {
   --control-radius: 6px;
   --surface-radius: 12px;
-  --glass: color-mix(in srgb, var(--panel) 80%, transparent);
+  --glass: color-mix(in srgb, var(--panel) 86%, transparent);
   --control-fill: color-mix(in srgb, var(--primary-ink) 4%, transparent);
   --control-fill-hover: color-mix(in srgb, var(--primary-ink) 8%, transparent);
   --control-edge: color-mix(in srgb, var(--primary-ink) 11%, transparent);
@@ -10,6 +10,7 @@
   --lift: 0 1px 2px rgb(0 0 0 / .18), 0 18px 44px -14px rgb(0 0 0 / .42);
 }
 :is(.writing-room[data-atmosphere='parchment'], .article-view[data-swatch='parchment']) {
+  --glass: color-mix(in srgb, var(--panel) 90%, transparent); /* Ink needs a little more paper behind it */
   --lift: 0 1px 2px rgb(73 52 26 / .08), 0 18px 44px -14px rgb(73 52 26 / .24);
 }
 
@@ -27,8 +28,27 @@
 }
 .room-word-count { margin-inline: 14px 8px; min-inline-size: 7ch; font-size: 12px; }
 .room-icon { border-radius: var(--control-radius); }
-.room-icon:is(:hover, :focus-visible) { background-color: var(--control-fill-hover); }
-.room-icon[aria-expanded='true'] { background-color: var(--accent-fill); }
+.room-icon:is(:hover, :focus-visible, [aria-expanded='true']) { background: none; }
+/* One thin line answers the hand and marks the open tool, here as in every list of choices. */
+.room-tools > .room-icon::after {
+  position: absolute;
+  inset: auto 11px 4px;
+  block-size: 1px;
+  background: var(--antique-gold);
+  scale: 0 1;
+  transition: scale var(--motion-indicator) var(--motion-ease);
+  content: '';
+}
+.room-tools > .room-icon:hover::after { scale: .45 1; }
+.room-tools > .room-icon[aria-expanded='true']::after { scale: 1 1; }
+.room-label { display: none; font: 500 12.5px/1 var(--ui-font); letter-spacing: .01em; }
+@container (width >= 1400px) {
+  /* With room to spare the tools say their names. */
+  .room-tools > .room-icon { display: flex; gap: 8px; align-items: center; inline-size: auto; padding-inline: 12px 14px; }
+  .room-tools > .room-icon::after { inset-inline: 12px 14px; }
+  .room-label { display: block; }
+  .room-tools .room-tooltip { display: none; }
+}
 .room-icon.room-star:hover .north-star { rotate: 45deg; }
 .room-star > .north-star {
   transition: scale var(--motion-release) var(--motion-ease), translate var(--motion-release) var(--motion-ease),
@@ -53,9 +73,19 @@
   transform: translateY(calc(-1 * var(--motion-panel-distance))) scale(var(--motion-panel-scale));
   transform-origin: calc(100% - 24px) 0;
 }
-.control-panel[data-anchor='appearance'] { transform-origin: calc(100% - 112px) 0; }
-.control-panel[data-anchor='archive'] { transform-origin: calc(100% - 68px) 0; }
+@container (width >= 1400px) { .control-panel[data-anchor='save'] { --from: 40px; } .control-panel[data-anchor='archive'] { --from: 138px; } .control-panel[data-anchor='appearance'] { --from: 252px; } }
+.control-panel[data-anchor='appearance'] { transform-origin: calc(100% - var(--from, 112px)) 0; }
+.control-panel[data-anchor='archive'] { transform-origin: calc(100% - var(--from, 68px)) 0; }
 .control-panel[data-open='true'] { transform: none; }
+/* From one tool to another the same sheet changes its size, and its contents follow. */
+.control-panel[data-open='true'][data-changed] {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  transition-property: opacity, transform, inline-size, block-size;
+  transition-duration: var(--motion-panel-open), var(--motion-panel-open), var(--motion-reshape), var(--motion-reshape);
+}
+.control-panel[data-changed] > * { animation: panel-content var(--motion-reshape) var(--motion-ease) both; }
+@keyframes panel-content { from { opacity: 0; translate: 0 6px; } }
 .control-panel[data-anchor='appearance'] {
   inline-size: min(432px, calc(100vw - 40px));
   block-size: max(110px, min(510px, calc(100cqh - 94px)));
@@ -79,29 +109,32 @@
 .appearance-content { padding: 14px 10px 14px 16px; }
 
 /* Buttons */
-.control-panel .review-link {
-  min-block-size: 32px;
-  padding: 6px 12px;
+:is(.control-panel, .welcome) .review-link {
+  min-block-size: 34px;
+  padding: 7px 14px;
+  border: 1px solid var(--control-edge);
   border-radius: var(--control-radius);
   color: var(--primary-ink);
-  background: var(--control-fill);
+  background: none;
   font-size: 12.5px;
+  cursor: pointer;
 }
 /* Text colors never fade: ink and paper must change together. */
-.control-panel :is(.review-link, .type-choice, .voice, .atmospheres button, .cursor-options button, .text-size button, .archive-action) {
+:is(.control-panel, .welcome) :is(.review-link, .type-choice, .voice, .atmospheres button, .cursor-options button, .text-size button, .archive-action) {
   transition: background-color var(--motion-hover) var(--motion-ease),
     border-color var(--motion-hover) var(--motion-ease);
 }
-.control-panel .review-link:enabled:hover { background: var(--control-fill-hover); }
-.control-panel .review-link:disabled { opacity: .45; cursor: default; }
-.control-panel .review-link[data-primary] { color: var(--page); background: var(--antique-gold); font-weight: 600; }
-.control-panel .review-link[data-primary]:hover { background: color-mix(in srgb, var(--antique-gold) 86%, var(--primary-ink)); }
-.control-panel .review-link[data-quiet] { color: var(--secondary-ink); background: none; }
-.control-panel .review-link[data-quiet]:hover { color: var(--primary-ink); background: var(--control-fill); }
-.control-panel :is(button, input, select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:is(.control-panel, .welcome) .review-link:enabled:hover { border-color: color-mix(in srgb, var(--primary-ink) 26%, transparent); background: var(--control-fill); }
+:is(.control-panel, .welcome) .review-link:enabled:active { background: var(--control-fill-hover); }
+:is(.control-panel, .welcome) .review-link:disabled { opacity: .45; cursor: default; }
+:is(.control-panel, .welcome) .review-link[data-primary] { border-color: color-mix(in srgb, var(--antique-gold) 72%, transparent); background: var(--accent-fill); font-weight: 600; }
+:is(.control-panel, .welcome) .review-link[data-primary]:enabled:hover { border-color: var(--antique-gold); background: color-mix(in srgb, var(--antique-gold) 20%, transparent); }
+:is(.control-panel, .welcome) .review-link[data-quiet] { border-color: transparent; color: var(--secondary-ink); }
+:is(.control-panel, .welcome) .review-link[data-quiet]:enabled:hover { color: var(--primary-ink); background: var(--control-fill); }
+:is(.control-panel, .welcome) :is(button, input, select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* Switches */
-.control-panel input[type='checkbox'] {
+:is(.control-panel, .welcome) input[type='checkbox'] {
   position: relative;
   order: 2;
   flex: none;
@@ -114,7 +147,7 @@
   cursor: pointer;
   transition: background-color var(--motion-indicator) var(--motion-ease);
 }
-.control-panel input[type='checkbox']::after {
+:is(.control-panel, .welcome) input[type='checkbox']::after {
   position: absolute;
   inset: 3px auto auto 3px;
   inline-size: 12px;
@@ -124,9 +157,9 @@
   transition: translate var(--motion-indicator) var(--motion-ease), background-color var(--motion-indicator) var(--motion-ease);
   content: '';
 }
-.control-panel input[type='checkbox']:checked { background: var(--antique-gold); }
-.control-panel input[type='checkbox']:checked::after { translate: 16px 0; background: var(--page); }
-.control-panel input[type='checkbox']:disabled { opacity: .4; cursor: default; }
+:is(.control-panel, .welcome) input[type='checkbox']:checked { background: var(--antique-gold); }
+:is(.control-panel, .welcome) input[type='checkbox']:checked::after { translate: 16px 0; background: var(--page); }
+:is(.control-panel, .welcome) input[type='checkbox']:disabled { opacity: .4; cursor: default; }
 .control-panel :is(.room-spelling-toggle, .writing-sound-toggle) {
   display: flex;
   flex-wrap: nowrap;
@@ -139,7 +172,7 @@
 .control-panel :is(.room-spelling-toggle, .writing-sound-toggle) small { display: block; color: var(--secondary-ink); font-size: 12px; }
 
 /* Sliders. The filled part is the value. */
-.control-panel input[type='range'] {
+:is(.control-panel, .welcome) input[type='range'] {
   block-size: 20px;
   margin: 0;
   border-radius: 3px;
@@ -147,12 +180,12 @@
   appearance: none;
   cursor: pointer;
 }
-.control-panel input[type='range']::-webkit-slider-runnable-track {
+:is(.control-panel, .welcome) input[type='range']::-webkit-slider-runnable-track {
   block-size: 2px;
   border-radius: 1px;
   background: linear-gradient(90deg, var(--antique-gold) var(--filled, 50%), color-mix(in srgb, var(--primary-ink) 20%, transparent) 0);
 }
-.control-panel input[type='range']::-webkit-slider-thumb {
+:is(.control-panel, .welcome) input[type='range']::-webkit-slider-thumb {
   inline-size: 6px;
   block-size: 14px;
   margin-block-start: -6px;
@@ -165,7 +198,7 @@
 /* Cards: typefaces, cursors, voices and paintings are chosen the same way. */
 .type-options > [aria-label='Typography'], .voices, .cursor-options .segmented { display: grid; gap: 8px; }
 .type-options > [aria-label='Typography'], .voices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.control-panel :is(.type-choice, .voice, .cursor-options .segmented button) {
+:is(.control-panel, .welcome) :is(.type-choice, .voice, .cursor-options .segmented button) {
   display: grid;
   align-content: center;
   justify-items: start;
@@ -177,8 +210,8 @@
   background: var(--control-fill);
   text-align: start;
 }
-.control-panel :is(.type-choice, .voice, .cursor-options .segmented button):hover { background: var(--control-fill-hover); }
-.control-panel :is(.type-choice, .voice, .cursor-options .segmented button)[aria-pressed='true'] {
+:is(.control-panel, .welcome) :is(.type-choice, .voice, .cursor-options .segmented button):hover { background: var(--control-fill-hover); }
+:is(.control-panel, .welcome) :is(.type-choice, .voice, .cursor-options .segmented button)[aria-pressed='true'] {
   border-color: color-mix(in srgb, var(--antique-gold) 62%, transparent);
   background: var(--accent-fill);
 }
@@ -192,13 +225,13 @@
 .text-size button:enabled:hover { background: var(--control-fill-hover); }
 
 .cursor-options { gap: 12px; }
-.control-panel .cursor-options .segmented {
+:is(.control-panel, .welcome) .cursor-options .segmented {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   inline-size: 100%;
   padding: 0;
   border: 0;
 }
-.control-panel .cursor-options .segmented button { justify-items: center; gap: 8px; padding: 12px 4px 10px; color: var(--primary-ink); font-size: 12px; text-align: center; }
+:is(.control-panel, .welcome) .cursor-options .segmented button { justify-items: center; gap: 8px; padding: 12px 4px 10px; color: var(--primary-ink); font-size: 12px; text-align: center; }
 /* A small drawing of each cursor */
 .cursor-sample { position: relative; display: block; inline-size: 46px; block-size: 26px; }
 .cursor-sample::before, .cursor-sample::after { position: absolute; content: ''; }
@@ -218,7 +251,7 @@
 .cursor-options { flex-wrap: wrap; }
 .cursor-options label { order: 2; flex: 1; inline-size: auto; gap: 14px; font-size: 13px; }
 .cursor-options input { min-inline-size: 0; }
-.control-panel .cursor-options > .review-link { order: 3; margin-inline-start: auto; }
+:is(.control-panel, .welcome) .cursor-options > .review-link { order: 3; margin-inline-start: auto; }
 .appearance-section .room-spelling-toggle { padding-block: 12px; border-block-start: 1px solid var(--control-edge); margin-block-start: 12px; }
 
 .atmospheres { gap: 10px; }
@@ -266,7 +299,7 @@
 .archive-shelves button:hover { color: var(--primary-ink); }
 .archive-shelves button[aria-pressed='true'] { border-color: var(--antique-gold); color: var(--primary-ink); font-weight: 600; }
 .archive-order { gap: 4px; margin: 0; padding: 3px; border-radius: 5px; background: var(--control-fill); }
-.control-panel .archive-order .review-link { flex: 1; white-space: nowrap; min-block-size: 30px; border-radius: 3px; color: var(--secondary-ink); background: none; text-decoration: none; }
+.control-panel .archive-order .review-link { flex: 1; border: 0; white-space: nowrap; min-block-size: 30px; border-radius: 3px; color: var(--secondary-ink); background: none; text-decoration: none; }
 .control-panel .archive-order .review-link[aria-pressed='true'] { color: var(--primary-ink); background: var(--control-fill-hover); font-weight: 600; }
 .archive-foot { gap: 8px; margin: 0; }
 .archive-confirm { flex-wrap: wrap; align-content: center; min-block-size: 150px; gap: 8px; padding: 14px; }
@@ -297,6 +330,10 @@
   mask-image: radial-gradient(circle at var(--spread-x) var(--spread-y), black calc(var(--spread) - 90px), transparent var(--spread));
   animation: spread var(--motion-atmosphere) cubic-bezier(.45, .05, .25, 1) both;
 }
+/* Between the page and an article the old sheet simply thins away. */
+:root[data-turn]::view-transition-new(root) { mask-image: none; animation: none; }
+:root[data-turn]::view-transition-old(root) { z-index: 1; animation: turned var(--motion-turn) cubic-bezier(.3, 0, .3, 1) both; }
+@keyframes turned { to { opacity: 0; } }
 @keyframes spread { to { --spread: calc(var(--spread-reach) + 90px); } }
 
 @container (width < 330px) {
@@ -306,15 +343,17 @@
   .room-word-count { margin-inline-start: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .room-tools::before, .room-star > .north-star, .control-panel :is(button, input, input[type='checkbox'])
+  .room-tools::before, .room-icon::after, .room-star > .north-star, :is(.control-panel, .welcome) :is(button, input, input[type='checkbox'])
     { transition-property: none; }
+  .control-panel[data-changed] > * { animation: none; }
+  .control-panel[data-open='true'][data-changed] { transition-property: none; }
   .control-panel input::after, .control-panel input::-webkit-slider-thumb { transition-property: none; }
   .room-icon.room-star:hover .north-star { rotate: none; }
 }
 @media (forced-colors: active) {
-  .control-panel input[type='checkbox'] { border: 1px solid ButtonText; }
-  .control-panel input[type='checkbox']:checked { background: Highlight; forced-color-adjust: none; }
-  .control-panel input[type='checkbox']::after { background: ButtonText; forced-color-adjust: none; }
-  .control-panel input[type='range'] { appearance: auto; }
+  :is(.control-panel, .welcome) input[type='checkbox'] { border: 1px solid ButtonText; }
+  :is(.control-panel, .welcome) input[type='checkbox']:checked { background: Highlight; forced-color-adjust: none; }
+  :is(.control-panel, .welcome) input[type='checkbox']::after { background: ButtonText; forced-color-adjust: none; }
+  :is(.control-panel, .welcome) input[type='range'] { appearance: auto; }
   .control-panel button[aria-pressed='true'] { border-color: Highlight; color: Highlight; }
 }

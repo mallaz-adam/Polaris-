@@ -2,6 +2,7 @@ import { useEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import { readCaretGeometry } from './caretGeometry';
 import { useEmber } from './EmberSettings';
 import { uncertain } from './LiveEmber';
+import { glideStep, machine as cradle, taking } from './glide';
 import { findWritingScrollport } from './writingViewport';
 import './carriage.css';
 
@@ -12,14 +13,6 @@ const roller = 3.1; // Radius in pixels, so the rollers turn exactly as far as t
 const warning = 74; // Pixels before the margin where its stop lights up
 const resting = 2600; // After this pause the lamp is turned down
 const revealing = 200; // The browser may scroll to the caret just after an edit
-
-/** One step of a critically damped glide: it settles without overshooting. */
-function ease(value: number, speed: number, target: number, stiffness: number, elapsed: number) {
-  const offset = value - target;
-  const change = (speed + stiffness * offset) * elapsed;
-  const fade = Math.exp(-stiffness * elapsed);
-  return [target + (offset + change) * fade, (speed - stiffness * change) * fade] as const;
-}
 
 type Props = { root: RefObject<HTMLElement | null>; composing: RefObject<boolean> };
 
@@ -56,10 +49,14 @@ export function TypewriterCarriage({ root, composing }: Props) {
     let line = 0; // The line's lower edge on the page
     let target = 0;
     let stiffness = travel;
+    let side = 0; // The stage's left edge in the window
+    let removing = false; // The latest edit took something away
     let [x, y, vx, vy] = [0, 0, 0, 0];
 
     const hide = () => {
       delete stage.dataset.shown;
+      cradle.x = undefined;
+      cradle.moved?.(undefined, true);
       cancelAnimationFrame(frame);
       frame = 0;
       jump = true;
@@ -74,15 +71,17 @@ export function TypewriterCarriage({ root, composing }: Props) {
       machine.style.transform = `rotate(${lean * 1.8}deg)`;
       beam.style.transform = `rotate(${lean * -7}deg)`;
       for (const wheel of rollers) wheel.style.transform = `rotate(${x / roller}rad)`;
+      cradle.x = side + x;
     };
     const glide = (now: number) => {
       const elapsed = Math.min(.034, Math.max(0, (now - last) / 1000));
       last = now;
-      [x, vx] = ease(x, vx, target, stiffness, elapsed);
-      [y, vy] = ease(y, vy, rest(), sweep, elapsed);
+      [x, vx] = glideStep(x, vx, target, stiffness, elapsed);
+      [y, vy] = glideStep(y, vy, rest(), sweep, elapsed);
       const settled = Math.abs(x - target) < .1 && Math.abs(y - rest()) < .1 && Math.abs(vx) + Math.abs(vy) < 4;
       if (settled) [x, y, vx, vy] = [target, rest(), 0, 0];
       draw();
+      cradle.moved?.(cradle.x, settled);
       frame = settled && port.dataset.flowing === undefined ? 0 : requestAnimationFrame(glide);
     };
 
@@ -104,6 +103,7 @@ export function TypewriterCarriage({ root, composing }: Props) {
       const turned = Math.abs(next - line) > 2;
       line = next;
       target = caret.x - origin.left;
+      side = origin.left;
       if (rest() < 0 || rest() > origin.height) return hide();
       // Lines below the caret stay easy to read.
       stage.toggleAttribute('data-amid', editor.getBoundingClientRect().bottom - bounds.bottom > bounds.height / 2 || field === 'title');
@@ -118,6 +118,7 @@ export function TypewriterCarriage({ root, composing }: Props) {
         lever.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(38deg)', offset: .3 }, { transform: 'rotate(0)' }], { duration: 420, easing: 'ease-in-out' });
       }
       if (turned) stiffness = sweep;
+      else if (removing) stiffness = taking;
       else if (Math.abs(target - x) < 90) stiffness = travel;
       if (jump || reduced.matches) {
         [x, y, vx, vy] = [target, rest(), 0, 0];
@@ -150,6 +151,7 @@ export function TypewriterCarriage({ root, composing }: Props) {
     const options = { signal: abort.signal, passive: true };
     article.addEventListener('input', (event) => {
       typed = performance.now();
+      removing = event instanceof InputEvent && event.inputType.startsWith('delete');
       schedule();
       wake();
       if (reduced.matches || !(event instanceof InputEvent)) return;

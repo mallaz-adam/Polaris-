@@ -3,6 +3,7 @@ import type { ManuscriptDraft, ManuscriptField } from './draft';
 import { readNativeSelection, readNativeText, restoreNativeSelection, seedNativeText, type NativeSelectionBoundary } from './nativeText';
 import { findWritingScrollport } from './writingViewport';
 import { CaretDiagnostic } from './CaretDiagnostic';
+import { LiftedInk } from './LiftedInk';
 import { LiveEmber } from './LiveEmber';
 import { TypewriterCarriage } from './TypewriterCarriage';
 import { useTypewriterFlow } from './useTypewriterFlow';
@@ -188,6 +189,7 @@ export function ManuscriptEditor({ draft, library, showEmber, diagnostic, spellC
           contentEditable="plaintext-only" spellCheck={spellCheck} data-placeholder="Begin writing…"
         />
         {showEmber && <span className="room-ember" aria-hidden="true" />}
+        <LiftedInk root={root} composing={composing} />
         <LiveEmber root={root} composing={composing} />
         {diagnostic && <CaretDiagnostic root={root} composing={composing} />}
       </article>

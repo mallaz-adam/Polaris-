@@ -21,6 +21,11 @@
   scrollbar-color: color-mix(in srgb, var(--secondary-ink) 70%, var(--page)) transparent;
   animation: article-arrives 620ms cubic-bezier(.2, .7, .2, 1) both;
 }
+.travelling-cover { position: fixed; z-index: 3; object-fit: cover; border-radius: var(--control-radius); pointer-events: none; }
+/* Title and words follow the picture, one after the other. */
+:is(.article-title, .article-body, .article-foot) { animation: article-rises 720ms 120ms cubic-bezier(.2, .7, .2, 1) both; }
+.article-body { animation-delay: 210ms; }
+@keyframes article-rises { from { opacity: 0; translate: 0 16px; } }
 @keyframes bar-paper { from { opacity: 0; } }
 @keyframes article-arrives { from { opacity: 0; } }
 .article-view::selection, .article-view ::selection { color: var(--selection-ink); background: var(--selection); }
@@ -105,7 +110,7 @@
 [data-dress='night'][data-art] :is(.article-art, .article-title) { grid-area: 1 / 1; }
 [data-dress='night'][data-art] .article-art { block-size: 84cqh; }
 [data-dress='night'][data-art] .article-art img { object-position: 50% 40%; }
-[data-dress='night'][data-art] .article-art::after { position: absolute; inset: 0 0 auto; block-size: 84cqh; background: linear-gradient(transparent 44%, rgb(17 12 12 / .6) 66%, rgb(17 12 12 / .93)); content: ''; }
+[data-dress='night'][data-art] .article-art::after { position: absolute; inset: 0 0 auto; block-size: 84cqh; background: linear-gradient(transparent 44%, rgb(7 14 20 / .62) 66%, rgb(7 14 20 / .93)); content: ''; }
 [data-dress='night'][data-art] .article-title { position: relative; align-self: end; padding-block: 0 clamp(34px, 6cqh, 62px); --accent: #e3bd72; }
 [data-dress='night'][data-art] .article-title h1 { color: #f6ecd9; }
 [data-dress='night'][data-art] .article-title p { color: #dccfb9; }
@@ -149,7 +154,7 @@
   .article-bar::before { position: absolute; z-index: -1; inset: 0 0 auto; block-size: 88px; background: linear-gradient(var(--page) 66%, transparent); content: ''; animation: bar-paper linear both; animation-timeline: scroll(); animation-range: 20cqh 46cqh; }
   .article-view .article-body { font-size: calc(var(--body-size) * .9 * var(--text-scale, 1)); }
 }
-@media (prefers-reduced-motion: reduce) { .article-view { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .article-view, .article-title, .article-body, .article-foot { animation: none; } }
 
 /* The same cover, small, wherever a finished piece is offered */
 .cover { position: relative; display: block; overflow: hidden; aspect-ratio: 440 / 282; border-radius: var(--control-radius); color: var(--prose); background: var(--page); box-shadow: inset 0 0 0 1px var(--control-edge); }

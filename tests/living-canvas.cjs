@@ -488,23 +488,17 @@ async function verifyWinter({ window, contents, run: inRoom, choose, appearance,
   await run(`await until(() => scene.inspect().shown); await until(() => [...wood.children].every((canvas) => !canvas.width));`);
 }
 
-/** The fourth painting is completely still. Cloud, stars and light on the water move on a layer above it. */
-const nightPlace = {
-  id: 'night', title: 'Eternal Night', least: 7,
-  marks: { moon: [588, 336, 18], abbey: [216, 230, 9], window: [145, 300, 9], horizon: [600, 393, 4], boat: [656, 428, 10], island: [570, 470, 4], castle: [815, 385, 9], bank: [560, 590, 8], path: [200, 520, 20], foreground: [200, 700, 25] },
-};
-const verifyCity = (tools) => verifyNight(tools, {
-  id: 'city', title: 'The Forgotten City', least: 6,
-  marks: { moon: [405, 210, 14], bridge: [425, 438, 3], spire: [930, 180, 8], roof: [872, 260, 6], palace: [850, 390, 8], woman: [862, 560, 16], wall: [890, 520, 8], dog: [950, 610, 14], lamppost: [894, 450, 3], barge: [355, 490, 4] },
-});
+/** Two places with real depth. Their landscape stands in four sheets that are never redrawn. Weather and light move between them. */
+const nightPlace = { id: 'night', title: 'Eternal Night', marks: { spruce: [60, 560, 26], roof: [1600, 650, 12], bank: [1690, 770, 14] } };
+const verifyCity = (tools) => verifyNight(tools, { id: 'city', title: 'The Forgotten City', marks: { quay: [1640, 850, 22], boat: [160, 835, 8], dome: [80, 330, 14] } });
 
-/** The same promises hold for every painting that is drawn once and stays still. */
-async function verifyNight({ window, contents, run: inRoom, choose, appearance, media }, { id, title, least, marks } = nightPlace) {
+async function verifyNight({ window, contents, run: inRoom, choose, appearance, media }, { id, title, marks } = nightPlace) {
   const run = (source) => inRoom(`
     const lake = document.querySelector('[data-scene="${id}"]');
     const night = lake.scene;
     const ready = (tone) => until(() => night.inspect().shown && night.inspect().tone === tone);
-    const read = (key) => night.sides.map((side) => side[key].getContext('2d').getImageData(0, 0, side[key].width, side[key].height).data);
+    const pixels = (canvas) => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    const read = () => night.sides.map(({ canvas }) => pixels(canvas));
     ${source}
   `);
   await run('body.focus(); move(body, text(body).length); await frame();');
@@ -523,14 +517,17 @@ async function verifyNight({ window, contents, run: inRoom, choose, appearance, 
       const box = canvas.getBoundingClientRect();
       if (canvas.width && box.right > page.left - 20 && box.left < page.right + 20) throw new Error('${label}: the night reaches the manuscript');
     }
-    return night.inspect().stars;
+    // Where the margin meets the page nothing is left of the scene, so the page keeps one color.
+    night.sides.forEach(({ canvas, index }) => {
+      if (!canvas.width) return;
+      const edge = canvas.getContext('2d').getImageData(index ? 0 : canvas.width - 1, 0, 1, canvas.height).data;
+      for (let i = 3; i < edge.length; i += 4) if (edge[i]) throw new Error('${label}: the scene does not fade out beside the page');
+    });
   `);
   for (const [width, height] of [[1600, 900], [900, 700], [560, 700], [1106, 900]]) {
     await contents.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await run(`await until(() => night.inspect().width === port.offsetWidth && night.inspect().height === port.clientHeight);`);
-    const seen = await apart(width);
-    // The review toolbar leaves little open sky here, so only a few stars show. They must never crowd.
-    if (width >= 1106) assert.ok(seen[0] + seen[1] > 0 && seen[0] + seen[1] < 60, JSON.stringify(seen));
+    await apart(width);
   }
   await run(`
     const tops = () => [...lake.children].map((canvas) => canvas.getBoundingClientRect().top).join();
@@ -541,30 +538,55 @@ async function verifyNight({ window, contents, run: inRoom, choose, appearance, 
   await apart('scrolled');
   await run('port.scrollTop = 0; await frame();');
 
-  // The painting itself is never redrawn, and nothing that moves ever touches a landmark.
+  // The landscape is never redrawn and never shifts by itself. Only what lives between its sheets moves.
+  const resize = (width, height) => contents.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  await resize(1600, 900);
+  await contents.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 800, y: 600 });
   const moved = await run(`
+    await until(() => night.inspect().width === port.offsetWidth && night.inspect().height === port.clientHeight && night.inspect().living === 1);
+    if (night.lanterns) night.lanterns = [[], []]; // They float in front of the stones, which are what is measured here
     const marks = ${JSON.stringify(marks)};
     const { unit, originY, ratio } = night.layout;
-    read('canvas'); await new Promise((resolve) => setTimeout(resolve, 200)); // The first reading settles how translucent paint is rounded
-    const first = read('canvas'), air = read('air'), touched = [], seen = new Set();
-    for (let sample = 0; sample < 6; sample++) {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      read('air').forEach((data, n) => {
+    const sheets = () => night.sides.map((side) => side.sheets.map((sheet) => pixels(sheet).reduce((sum, value, i) => (sum * 31 + value * (i % 7 + 1)) | 0, 7)));
+    sheets(); read(); await new Promise((resolve) => setTimeout(resolve, 200)); // The first reading settles how translucent paint is rounded
+    const before = sheets(), first = read(), steady = {};
+    for (let sample = 0; sample < 5; sample++) {
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      read().forEach((data, n) => {
         const { start, canvas } = night.sides[n];
         for (const [name, [x, y, reach]] of Object.entries(marks)) {
-          const at = [(x - start) * unit * ratio, (originY + y * unit) * ratio].map(Math.round);
-          if (at[0] < reach || at[0] >= canvas.width - reach || at[1] < reach || at[1] >= canvas.height - reach) continue;
-          seen.add(name);
-          for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++)
-            if (Math.hypot(dx, dy) <= reach * unit * ratio && data[((at[1] + dy) * canvas.width + at[0] + dx) * 4 + 3] > 1) touched.push(name);
+          const [cx, cy] = [(x - start) * unit * ratio, (originY + y * unit) * ratio].map(Math.round);
+          if (cx < reach || cx >= canvas.width - reach || cy < reach || cy >= canvas.height - reach) continue;
+          let other = 0, all = 0;
+          for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
+            const i = ((cy + dy) * canvas.width + cx + dx) * 4;
+            all++;
+            if (Math.max(...[0, 1, 2].map((of) => Math.abs(data[i + of] - first[n][i + of]))) > 26) other++;
+          }
+          (steady[name] ??= []).push(other / all);
         }
       });
     }
-    const changes = (a, b) => a.map((data, n) => { let count = 0; for (let i = 0; i < data.length; i += 4) count += [0, 1, 2, 3].some((of) => data[i + of] !== b[n][i + of]); return count; });
-    return { painting: changes(first, read('canvas')), air: changes(air, read('air')), touched: [...new Set(touched)], seen: [...seen] };
+    const last = read();
+    return {
+      redrawn: JSON.stringify(before) !== JSON.stringify(sheets()), look: night.inspect().look, marks: steady,
+      alive: first.map((data, n) => { let count = 0; for (let i = 0; i < data.length; i += 4) count += [0, 1, 2, 3].some((of) => data[i + of] !== last[n][i + of]); return count; }),
+    };
   `);
-  assert.deepEqual([moved.painting, moved.touched], [[0, 0], []], JSON.stringify(moved));
-  assert.ok(moved.air[0] > 20 && moved.air[1] > 200 && moved.seen.length >= least, JSON.stringify(moved));
+  assert.deepEqual([moved.redrawn, Math.abs(moved.look.x) < .002], [false, true], JSON.stringify(moved));
+  assert.deepEqual(Object.keys(moved.marks).sort(), Object.keys(marks).sort());
+  // A lantern or a glint may pass in front of a landmark. It is still there in most of the samples.
+  for (const [name, changes] of Object.entries(moved.marks)) assert.ok(changes.sort((a, b) => a - b)[2] < .04, `${name} moved: ${changes}`);
+  assert.ok(moved.alive.every((count) => count > 400), JSON.stringify(moved));
+
+  // A hand over the margin turns the view a little, and the writer's first words let it rest again.
+  await contents.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1560, y: 500 });
+  const turned = await run('await until(() => Math.abs(night.inspect().look.x) > .2); return night.inspect().look;');
+  assert.ok(Math.abs(turned.x) <= 1 && Math.abs(turned.y) <= 1, JSON.stringify(turned));
+  await contents.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 800, y: 600 });
+  await run('await until(() => Math.abs(night.inspect().look.x) < .02);');
+  await resize(1106, 900);
+  await run(`await until(() => night.inspect().width === port.offsetWidth);`);
 
   // Beside a writer the night quiets but never stops.
   await run('body.focus(); move(body, text(body).length); await frame();');

@@ -34,6 +34,15 @@ async function verifyScenes(window) {
   // The first visit offers the scenes without taking the page or the keyboard.
   assert.deepEqual(await run(`const card = q('.welcome > div').getBoundingClientRect(), page = q('.room-title').getBoundingClientRect();
     return [card.top > page.bottom, card.bottom <= innerHeight, q('.welcome').contains(document.activeElement), document.querySelectorAll('.welcome .scene-cards button').length];`), [true, true, false, 6]);
+  // Its three steps share one card, so nothing jumps, and only the step in front can be used.
+  const steps = await run(`const sizes = [], usable = [];
+    for (const button of document.querySelectorAll('.welcome nav button')) {
+      button.click(); await until(() => button.getAttribute('aria-current') === 'step', 'a step of the introduction');
+      sizes.push(Math.round(q('.welcome > div').getBoundingClientRect().height)); usable.push(document.querySelectorAll('.welcome-steps > section:not([inert])').length);
+    }
+    const slider = q('.welcome input[type="range"]'); slider.dispatchEvent(new Event('input', { bubbles: true })); await frame();
+    return { sizes, usable, stays: !q('.welcome').hasAttribute('data-leaving') };`);
+  assert.deepEqual([new Set(steps.sizes).size, steps.usable, steps.stays], [1, [1, 1, 1], true], JSON.stringify(steps));
   await run(`q('.room-prose').focus();`);
   await send('Input.insertText', { text: 'It left a little after midnight.' });
   await run(`await until(() => !q('.welcome'), 'the welcome left with the first word');`);
@@ -81,7 +90,7 @@ async function verifyScenes(window) {
       if (ratio < least[0]) least = [ratio, name, page, ink];
     }
   }
-  console.log(`Panel words over glass: least contrast ${least[0].toFixed(2)} (${least.slice(1).join(', ')}).`);
+  console.log(`Writing panel words over glass: least contrast ${least[0].toFixed(2)} (${least.slice(1).join(', ')}).`);
   assert.ok(least[0] >= 4.5, least.join(', '));
 
   // Behind the words there is one plain color, on every page, whatever the scene.

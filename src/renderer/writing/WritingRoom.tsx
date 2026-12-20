@@ -17,6 +17,7 @@ import { CursorControls, FocusOption } from './EmberSettings';
 import { RoomLight } from './RoomLight';
 import { PaintingOptions, type CanvasChoice } from './canvas/SceneGallery';
 import { NotesDock } from './notes/NotesDock';
+import { ToolIcon } from './ToolIcon';
 import { Welcome } from './Welcome';
 import { WritingSoundControls } from './sound/WritingSound';
 import './interface.css';
@@ -28,20 +29,6 @@ const tools = [
 ] as const;
 
 type RoomTool = typeof tools[number]['id'];
-
-function ToolIcon({ tool }: { tool: RoomTool }) {
-  const paths = {
-    appearance: <>
-      <path d="M12 4.6a7.4 7.4 0 0 1 0 14.8Z" fill="currentColor" fillOpacity=".24" stroke="none" />
-      <circle cx="12" cy="12" r="7.4" />
-      <path d="M12 4.6v14.8" />
-    </>,
-    archive: <><path d="M5.5 9.4v8.1a1.3 1.3 0 0 0 1.3 1.3h10.4a1.3 1.3 0 0 0 1.3-1.3V9.4" /><rect x="4.5" y="5.2" width="15" height="4.2" rx="1" /><path d="M10 13.2h4" /></>,
-    save: <><path d="M5 6.4A1.4 1.4 0 0 1 6.4 5h9.9l2.7 2.7v9.9a1.4 1.4 0 0 1-1.4 1.4H6.4A1.4 1.4 0 0 1 5 17.6Z" /><path d="M8.9 5v4.5h6.2V5m.85 14v-5.3h-7.9V19" /></>,
-  };
-
-  return <svg viewBox="0 0 24 24" aria-hidden="true">{paths[tool]}</svg>;
-}
 
 function keepEditorFocus(event: MouseEvent) {
   if (event.button === 0 && document.activeElement?.matches('.manuscript-field')) event.preventDefault();
@@ -128,7 +115,7 @@ function RoomToolbar({ library, onReview, count, solitude, toggleSolitude, resto
   onFlowChange: (enabled: boolean) => void;
   canvas?: CanvasChoice;
 }) {
-  const [panel, setPanel] = useState<{ tool: RoomTool; open: boolean }>();
+  const [panel, setPanel] = useState<{ tool: RoomTool; open: boolean; changed?: boolean }>();
   const toolsRef = useRef<HTMLDivElement>(null);
   const focusAppearance = useRef(false);
   const active = panel?.open ? panel.tool : undefined;
@@ -207,17 +194,18 @@ function RoomToolbar({ library, onReview, count, solitude, toggleSolitude, resto
             onClick={(event) => {
               focusAppearance.current = tool.id === 'appearance' && active !== tool.id
                 && event.detail === 0 && event.currentTarget === document.activeElement;
-              setPanel({ tool: tool.id, open: active !== tool.id });
+              setPanel({ tool: tool.id, open: active !== tool.id, changed: active !== undefined && active !== tool.id });
               if (active === tool.id) restoreEditorFocus();
             }}
           >
             <ToolIcon tool={tool.id} />
+            <span className="room-label" aria-hidden="true">{tool.name}</span>
             {tool.id === 'save' && library && <SaveAlert library={library} />}
             <span className="room-tooltip" aria-hidden="true">{tool.name}</span>
           </button>
         ))}
         {library && <SaveNote library={library} hidden={active === 'save'} />}
-        <ControlPanel id="room-tool-note" open={Boolean(active)} anchor={panel?.tool}>
+        <ControlPanel id="room-tool-note" open={Boolean(active)} anchor={panel?.tool} changed={panel?.changed}>
           {current && <>
             {current.id === 'appearance' ? <AppearanceTabs keepEditorFocus={keepEditorFocus} panels={{
               typography: <>
@@ -304,7 +292,7 @@ export function WritingRoom({
         toggleSolitude={toggleSolitude} restoreEditorFocus={restoreEditorFocus}
         spellCheck={spellCheck} onSpellCheckChange={onSpellCheckChange} flow={flow} onFlowChange={onFlowChange} canvas={canvas} />
       <ManuscriptEditor draft={draft} library={library} diagnostic={diagnostic} showEmber={showEmber} spellCheck={spellCheck} flow={flow} />
-      {library && canvas && !onReview && <Welcome library={library} room={room} canvas={canvas} />}
+      {library && canvas && !onReview && <Welcome library={library} room={room} canvas={canvas} onCarriage={() => onFlowChange(true)} />}
     </section>
   );
 }

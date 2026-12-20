@@ -2,6 +2,7 @@ import { useEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import { readCaretGeometry } from './caretGeometry';
 import { findWritingScrollport } from './writingViewport';
 import { useEmber } from './EmberSettings';
+import { glideStep, machine, taking } from './glide';
 
 // Blink exposes a logical boundary without upstream/downstream affinity.
 // At a wrap or bidi junction the neighboring glyphs may have no shared edge.
@@ -50,14 +51,60 @@ export function LiveEmber({ root, composing }: Props) {
     let lastInput = -Infinity;
     let interval = Infinity;
     let motion: Animation | undefined;
+    let previous: { x: number; y: number; field: HTMLElement } | undefined;
+    // A glide that deletions share. A new one only moves its end, so a held key is one unbroken movement.
+    const glide = { frame: 0, x: 0, speed: 0, last: 0, left: 0 };
+    const land = () => {
+      cancelAnimationFrame(glide.frame);
+      machine.moved = undefined;
+      if (glide.frame && previous) marker.style.transform = `translate3d(${previous.x}px,${previous.y}px,0)`;
+      glide.frame = glide.speed = 0;
+    };
+    const show = (x: number) => {
+      glide.x = x;
+      marker.style.transform = `translate3d(${x}px,${previous!.y}px,0)`;
+    };
+    const step = (now: number) => {
+      if (!previous) return land();
+      const elapsed = Math.min(.034, Math.max(0, (now - glide.last) / 1000));
+      glide.last = now;
+      const [x, speed] = glideStep(glide.x, glide.speed, previous.x, taking, elapsed);
+      if (Math.abs(x - previous.x) < .1 && Math.abs(speed) < 4) return land();
+      glide.speed = speed;
+      show(x);
+      glide.frame = requestAnimationFrame(step);
+    };
+    const takeBack = (from: number, left: number) => {
+      const moving = glide.frame !== 0;
+      glide.left = left;
+      if (!moving) glide.x = from;
+      if (machine.x !== undefined) {
+        // The machine carries the light.
+        cancelAnimationFrame(glide.frame);
+        glide.frame = -1;
+        machine.moved = (x, settled) => {
+          if (x === undefined || !previous) return land();
+          const here = x - glide.left - 2.5;
+          // It may still be finishing the movement before this one.
+          if (settled && Math.abs(here - previous.x) < 1) return land();
+          show(here);
+        };
+        show(machine.x - left - 2.5);
+      } else {
+        show(glide.x);
+        if (moving) return;
+        glide.last = performance.now();
+        glide.frame = requestAnimationFrame(step);
+      }
+    };
     const stop = () => {
       motion?.cancel();
       motion = undefined;
       edit = '';
     };
-    let previous: { x: number; y: number; field: HTMLElement } | undefined;
 
     const hide = () => {
+      land();
       previous?.field.removeAttribute('data-ember');
       previous = undefined;
       marker.hidden = true;
@@ -90,20 +137,25 @@ export function LiveEmber({ root, composing }: Props) {
       }
       if (previous?.field !== editor) hide();
       const destination = `translate3d(${x}px,${y}px,0)`;
+      const from = glide.frame ? glide.x : previous?.x ?? x;
+      const deleted = edit.startsWith('delete') && previous && Math.abs(y - previous.y) < 1 && movement !== 'Immediate' && !reduced.matches;
+      if (!deleted) land();
       marker.style.transform = destination;
       motion?.cancel();
-      if (previous && edit && !reduced.matches) {
-        const dx = previous.x - x;
+      if (deleted) {
+        previous = { x, y, field: editor };
+        takeBack(from, origin.left);
+      } else if (previous && edit && !reduced.matches) {
+        const dx = from - x;
         const dy = y - previous.y;
-        const deletion = edit.startsWith('delete');
-        if (Math.abs(dy) < 1 && Math.abs(dx) <= 38 && (deletion || edit === 'insertText')) {
-          const adaptive = interval < 40 ? 0 : interval < 70 ? 18 : deletion ? 26 : interval < 150 ? 35 : 52;
+        if (Math.abs(dy) < 1 && Math.abs(dx) <= 38 && edit === 'insertText') {
+          const adaptive = interval < 40 ? 0 : interval < 70 ? 18 : interval < 150 ? 35 : 52;
           const duration = movement === 'Immediate' ? 0 : movement === 'Fixed' ? timing : adaptive;
           if (duration) motion = marker.animate([
-            { transform: `translate3d(${previous.x}px,${previous.y}px,0)` },
+            { transform: `translate3d(${from}px,${previous.y}px,0)` },
             { transform: destination },
           ], { duration, easing: 'cubic-bezier(.2,.7,.35,1)' });
-        } else if (!deletion && field === 'body' && Math.abs(dy - line.height) < 3 &&
+        } else if (!edit.startsWith('delete') && field === 'body' && Math.abs(dy - line.height) < 3 &&
                    lineReturn !== 'Precision' && marker.firstElementChild) {
           // The core has already landed. Only the reflection can travel.
           const literary = lineReturn === 'Literary Return';
@@ -130,7 +182,7 @@ export function LiveEmber({ root, composing }: Props) {
       interval = now - lastInput;
       lastInput = now;
       if (!pending && event instanceof InputEvent && !event.isComposing &&
-          ['insertText', 'insertLineBreak', 'insertParagraph', 'deleteContentBackward', 'deleteContentForward'].includes(event.inputType)
+          (event.inputType.startsWith('delete') || ['insertText', 'insertLineBreak', 'insertParagraph'].includes(event.inputType))
           && (event.data?.length ?? 0) <= 2) edit = event.inputType;
       schedule();
     }, options);

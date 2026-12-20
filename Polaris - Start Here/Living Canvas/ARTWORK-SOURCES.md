@@ -28,3 +28,7 @@ Two are photographs of the same works, downloaded with the owner's approval from
 No sharper photograph was found for the other three. 06 Eternal Night, 07 Silent Winter and 11 Maple in the Wind were enlarged on this computer with Real-ESRGAN (v0.2.5.0, BSD 3-Clause), then given back the supplied file's own color and broad light, with 16% of the plain enlargement and a trace of grain. Reduced to the original size, they differ from the supplied files by 3 to 4 levels of 255 on average. Their finest strokes are therefore an interpretation, not a record. Their rights are still unverified.
 
 Later on December 20, 2026 the project owner decided to publish the app's pictures of the five scenes, knowing that three sources are unidentified. The supplied files stay private.
+
+## Two scenes without a painting (Polaris 1.4, December 20, 2026)
+
+Eternal Night and The Forgotten City no longer use 06 or 03. Both are now original places drawn by `scripts/art`. Of the app's scenes, only Autumn Reverie (11) and Silent Winter (07) still have unidentified sources. The supplied files are kept unchanged.

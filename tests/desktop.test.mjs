@@ -21,7 +21,7 @@ test('scenes are chosen by picture, answer a touch and stay silent while writing
 test('the Valley of Water moves only its water', paintings, context => desktop(context, '--valley-check'));
 test('Silent Winter lets only snow move, and only in the margins', paintings, context => desktop(context, '--winter-check'));
 test('Eternal Night keeps its landscape still', paintings, context => desktop(context, '--night-check'));
-test('The Forgotten City moves only mist, lamplight and water', paintings, context => desktop(context, '--city-check'));
+test('The Forgotten City keeps its stones still between mist, lanterns and water', paintings, context => desktop(context, '--city-check'));
 test('the typewriter cursor stays exact, still and readable', context => desktop(context, '--carriage-check'));
 test('Typewriter Flow keeps the line near the middle and yields to the writer', context => desktop(context, '--flow-check'));
 
@@ -32,7 +32,7 @@ async function desktop(context, ...args) {
   try {
     const { stdout } = await run(electron, [fixture, profile, ...(args.includes('--scenes-check') ? [] : ['--writing-review']), ...args], {
       env: { ...process.env, POLARIS_DEV: '0' },
-      timeout: 110_000,
+      timeout: args.includes('--scenes-check') ? 150_000 : 110_000,
     });
     assert.match(stdout, /Polaris desktop smoke check passed/);
     for (const line of stdout.split(/\r?\n/).filter((line) => line.startsWith('Writing '))) {
