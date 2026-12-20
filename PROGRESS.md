@@ -855,3 +855,46 @@ Automatic saving, Ctrl+S, atomic writes, saving on close, text recovery after a 
 - The finest strokes in Night, Winter and Autumn are an interpretation made by the enlargement.
 - Autumn holds about 130 to 170 MB more graphics memory than in 1.1. Its cause was not found.
 - Tested on one Windows 11 computer.
+
+## Polaris 1.3 · A real library, notes and finished articles (December 20, 2026)
+
+### One database
+
+- Every writing, note and setting now lives in one SQLite file, `%APPDATA%\Polaris\Polaris.db`. It uses the SQLite built into Electron (`node:sqlite`, 3.54.1), so nothing was added to the app. This replaces the one-file-per-manuscript decision of Phase 08: notes, finished pieces and search across them need to change together.
+- A save is one transaction that waits for the disk (write-ahead log, full synchronization). The test stops a process by force in the middle of constant saving: the last reported save is always whole.
+- Manuscripts from 1.2 move in when 1.3 first opens. Each is compared word for word before its file is set aside, unchanged, in `Manuscripts\Moved into Polaris.db`. Damaged files are left where they are and reported.
+- The first opening of a day keeps a copy of the library in `Backups`, and the last seven stay. If the database is ever damaged, it is kept beside the library, Polaris returns to its newest good copy and says so in the Archive.
+- Back up all writings makes the database plus a Markdown file of every writing. Bring back a backup adds what is missing. Words that differ from those already here arrive as a second piece, so nothing is replaced.
+- A writing leaves for the Recycle Bin as one complete file. Put back in `Manuscripts`, it returns with its notes.
+
+### Notes
+
+- A small button at the side of the page, or Ctrl+Shift+M, opens the notes over the margin. The page does not move. In a narrow window the button joins the controls at the top.
+- Notes written with words selected keep those words, and tapping them finds them again in the text. Notes are changed in place, save themselves, and a deleted one can be taken back.
+- They are the writer's own: exports leave them out unless they are included on purpose.
+
+### Finished pieces
+
+- Save > Finish and read it keeps a writing as an article in the scene, page color and typeface it was last written in. Each scene has its own arrangement: the maple stands beside the title, the valley dissolves into the page, the winter path leads into the text, the title waits in the dark under the moon, and the city hangs as a framed plate. A plain page has the north star.
+- The design stays when the page changes later, until the writer chooses to use the current look. Edit returns to the same place in the text. Return to drafts undoes finishing.
+- Copies without the private paintings use the same arrangement of color, type and a small drawing for each scene.
+
+### The Archive
+
+- Drafts show their first words on their own paper, and finished pieces show their scene. All, Drafts and Finished choose between them, and search also reads notes.
+
+### Verification
+
+- All 27 tests passed in one run on the final code, with none skipped.
+- With 1,000 writings of about 20,000 letters: list 29 ms, search 44 ms, one save 2.4 ms. A save of one million letters took 22 ms.
+- Text of finished pieces, measured from real pixels in ten combinations of scene, page color and typeface, at 1440 and 640 px: at least 5.1:1. Nothing scrolls sideways.
+- The 1.3.0 installer passed the isolated check: install, take in a 1.2 library word for word, write offline, reopen, finish and note a piece, reinstall over a running copy, and uninstall with every writing kept. No network attempts were recorded, and the real library was not touched.
+
+### Remaining limits
+
+- The library is not encrypted. The daily copies are on the same disk, so a backup elsewhere is still needed.
+- A writing sent to the Recycle Bin can remain in the last seven daily copies, and in its old 1.2 file if it had one.
+- Polaris 1.2 cannot read the database. Going back means using the files kept in `Manuscripts\Moved into Polaris.db`, without later changes.
+- Finished pieces can be read in Polaris and exported as text, but not yet exported or printed with their design.
+- The installer is unsigned and contains the private paintings, so it must not be shared.
+- Tested on one Windows 11 computer.

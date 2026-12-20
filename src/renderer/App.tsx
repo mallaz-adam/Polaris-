@@ -4,6 +4,7 @@ import { timings, useReducedMotion } from './entrance/playback';
 import { WritingRoom } from './writing/WritingRoom';
 import type { CanvasPreference } from './library/preferences';
 import type { ManuscriptLibrary } from './library/ManuscriptLibrary';
+import { ArticleView } from './article/ArticleView';
 
 // Everyday writing never waits for the scenes. They are read when one is first chosen.
 const LivingCanvas = lazy(() => import('./writing/canvas/LivingCanvas').then((module) => ({ default: module.LivingCanvas })));
@@ -60,6 +61,7 @@ export function App({ library, review }: { library: ManuscriptLibrary; review?: 
   const [view, setView] = useState<'writing' | 'review' | 'motion' | 'identity'>('writing');
   const [launch, setLaunch] = useState<OpeningRun | undefined>({ duration: timings[1].duration });
   const draft = useSyncExternalStore(library.subscribe, library.draft);
+  const { reading, visit } = useSyncExternalStore(library.subscribe, library.place);
   const [spellCheck, changeSpellCheck] = useState(library.preferences.spellCheck);
 
   const [flow, changeFlow] = useState(library.preferences.flow);
@@ -116,11 +118,15 @@ export function App({ library, review }: { library: ManuscriptLibrary; review?: 
 
   return (
     <main className="writing-preview">
-      <EntranceExperience run={launch} backdrop={painted.current && <Suspense><LivingCanvas settings={canvas} sample={draft.id} /></Suspense>}>
-        <WritingRoom key={draft.id} draft={draft} library={library} spellCheck={spellCheck} onSpellCheckChange={setSpellCheck}
+      {/* While a finished piece is read, the page waits underneath exactly where it was left. */}
+      <div className="writing-place" inert={reading}>
+      <EntranceExperience run={launch} backdrop={painted.current && <Suspense><LivingCanvas settings={{ ...canvas, paused: reading }} sample={`${draft.id} ${visit}`} /></Suspense>}>
+        <WritingRoom key={`${draft.id} ${visit}`} draft={draft} library={library} spellCheck={spellCheck} onSpellCheckChange={setSpellCheck}
           flow={flow} onFlowChange={setFlow} canvas={{ value: canvas, change: setCanvas }}
           onReview={review ? openReview : undefined} />
       </EntranceExperience>
+      </div>
+      {reading && draft.finished && <ArticleView key={draft.id} library={library} draft={draft} finished={draft.finished} />}
     </main>
   );
 }

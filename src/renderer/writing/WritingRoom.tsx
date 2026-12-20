@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type RefObject } from 'react';
 import type { RoomStudy } from './manuscripts';
 import { atmospheres, typographyPresets, type Atmosphere, type ManuscriptDraft, type Typography } from './draft';
 import { useTypography } from './typography';
@@ -16,14 +16,15 @@ import type { ManuscriptLibrary } from '../library/ManuscriptLibrary';
 import { CursorControls, FocusOption } from './EmberSettings';
 import { RoomLight } from './RoomLight';
 import { PaintingOptions, type CanvasChoice } from './canvas/SceneGallery';
+import { NotesDock } from './notes/NotesDock';
 import { Welcome } from './Welcome';
 import { WritingSoundControls } from './sound/WritingSound';
 import './interface.css';
 
 const tools = [
   { id: 'appearance', name: 'Appearance', note: 'Scenes, text, cursor and sound.' },
-  { id: 'archive', name: 'Archive', note: 'Your manuscripts.' },
-  { id: 'save', name: 'Save', note: 'Automatic saving and export.' },
+  { id: 'archive', name: 'Archive', note: 'Your drafts and finished pieces.' },
+  { id: 'save', name: 'Save', note: 'Saving, finishing and export.' },
 ] as const;
 
 type RoomTool = typeof tools[number]['id'];
@@ -98,6 +99,19 @@ function SaveAlert({ library }: { library: ManuscriptLibrary }) {
   return failed ? <span className="save-alert" role="alert" aria-label="Your latest words are not saved" /> : null;
 }
 
+const nowhere = () => () => {};
+
+/** Returning from an article can ask for the Archive it came from. */
+function useArchiveRequest(library: ManuscriptLibrary | undefined, show: () => void) {
+  const request = useSyncExternalStore(library?.subscribe ?? nowhere, () => library?.place().archive ?? 0);
+  const answered = useRef(request);
+  useEffect(() => {
+    if (request === answered.current) return;
+    answered.current = request;
+    show();
+  }, [request]);
+}
+
 function RoomToolbar({ library, onReview, count, solitude, toggleSolitude, restoreEditorFocus, spellCheck, onSpellCheckChange, flow, onFlowChange, canvas,
   atmosphere, onAtmosphere, ...typeControls }: TypographyControls & {
   library?: ManuscriptLibrary;
@@ -119,6 +133,7 @@ function RoomToolbar({ library, onReview, count, solitude, toggleSolitude, resto
   const focusAppearance = useRef(false);
   const active = panel?.open ? panel.tool : undefined;
   const current = tools.find((tool) => tool.id === panel?.tool);
+  useArchiveRequest(library, () => setPanel({ tool: 'archive', open: true }));
 
   useLayoutEffect(() => {
     if (active === 'appearance' && focusAppearance.current) {
@@ -278,6 +293,7 @@ export function WritingRoom({
       data-flow={flow || undefined} data-solitude={solitude || undefined} data-preview={preview} aria-label="Writing room"
     >
       <RoomLight room={room} />
+      {library && <NotesDock library={library} words={() => room.current?.querySelector('.room-prose')} leave={restoreEditorFocus} />}
       <RoomToolbar library={library} onReview={onReview} count={count} solitude={solitude}
         atmosphere={atmosphere} onAtmosphere={chooseAtmosphere}
         typography={typography} changeTypography={(value) => {

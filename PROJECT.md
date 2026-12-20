@@ -21,7 +21,7 @@ Polaris is intended to work entirely offline, with no required server, cloud ser
 
 TypeScript checks the main and preload processes, renderer and Vite configuration in strict mode. TypeScript emits CommonJS for Electron and Vite builds the renderer. The production window serves bundled assets from the secure `polaris://app` origin. Development uses a loopback-only Vite server. Electron enables sandboxing and context isolation and denies permissions, page-initiated navigation, pop-ups and webviews. A Content Security Policy limits asset sources in each mode. See the [Electron security checklist](https://www.electronjs.org/docs/latest/tutorial/security/) and [protocol API](https://www.electronjs.org/docs/latest/api/protocol).
 
-Phase 01 uses Electron, React, TypeScript, Vite and custom CSS. SVG is the intended format for custom icons and artistic assets. Manuscripts are stored locally as one JSON file each. Motion remains a candidate for a later approved phase.
+Phase 01 uses Electron, React, TypeScript, Vite and custom CSS. SVG is the intended format for custom icons and artistic assets. Writings, notes and settings are stored locally in one SQLite database, built into Electron (one JSON file per manuscript before 1.3). Motion remains a candidate for a later approved phase.
 
 ## Development principles
 

@@ -5,6 +5,9 @@ export const hasPaintings = Object.keys(files).length > 0;
 /** The small picture of a scene, for choosing it. */
 export const preview = (name: string) => files[`./assets/gallery-${name}.webp`];
 
+/** The large picture above a finished piece. */
+export const cover = (name: string) => files[`./assets/cover-${name}.webp`];
+
 /** Gives back the memory of used sheets and pictures at once, instead of whenever the browser next tidies up. */
 export function forget(...used: unknown[]) {
   for (const item of used) {

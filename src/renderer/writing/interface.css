@@ -1,5 +1,5 @@
 /* One vocabulary for every control around the page: the toolbar, its panels, buttons, switches and sliders. */
-.writing-room {
+:is(.writing-room, .article-view) {
   --control-radius: 6px;
   --surface-radius: 12px;
   --glass: color-mix(in srgb, var(--panel) 80%, transparent);
@@ -9,7 +9,7 @@
   --accent-fill: color-mix(in srgb, var(--antique-gold) 10%, transparent);
   --lift: 0 1px 2px rgb(0 0 0 / .18), 0 18px 44px -14px rgb(0 0 0 / .42);
 }
-.writing-room[data-atmosphere='parchment'] {
+:is(.writing-room[data-atmosphere='parchment'], .article-view[data-swatch='parchment']) {
   --lift: 0 1px 2px rgb(73 52 26 / .08), 0 18px 44px -14px rgb(73 52 26 / .24);
 }
 
@@ -63,7 +63,7 @@
   gap: 0;
 }
 .control-panel[data-anchor='save'] { inline-size: min(348px, calc(100vw - 40px)); }
-.control-panel[data-anchor='archive'] { inline-size: min(384px, calc(100vw - 40px)); }
+.control-panel[data-anchor='archive'] { inline-size: min(792px, calc(100vw - 40px)); }
 .control-panel strong { font-size: 13px; font-weight: 600; letter-spacing: 0; }
 :is(.library-heading, .save-panel) > strong { font-size: 15px; }
 
@@ -238,19 +238,42 @@
 :is(.archive, .save-panel) { gap: 12px; }
 .archive-field { padding: 9px 13px; border: 1px solid var(--control-edge); border-radius: var(--control-radius); background: var(--control-fill); font-size: 16px; }
 .control-panel .archive-field:focus { border-color: var(--focus); outline: none; }
-.archive ul { max-block-size: max(88px, min(300px, calc(100dvh - 372px))); margin-inline: -8px; }
-.archive li { align-items: center; min-block-size: 56px; border-radius: 5px; }
+.archive ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(216px, 100%), 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 8px;
+  max-block-size: max(120px, calc(100cqh - 360px));
+  margin-inline: -8px;
+}
+.archive ul:empty { display: none; }
+.archive li { position: relative; align-items: stretch; min-block-size: 0; border-radius: 8px; }
 .archive li[data-current] { background: var(--accent-fill); }
-.archive-open { padding: 7px 10px; }
+.archive-open { align-content: start; gap: 2px; padding: 8px 8px 10px; }
+.archive-open .cover { margin-block-end: 8px; }
 .archive-open small { font-size: 12px; }
 .archive-action { block-size: 32px; border-radius: var(--control-radius); }
 .archive-action:hover { background: var(--control-fill-hover); }
-.archive-action:last-child { margin-inline-end: 8px; }
+/* They lie on the cover and come forward with the card. */
+.archive li > :is(.archive-action, .archive-restore) { position: absolute; inset: 14px 14px auto auto; color: var(--primary-ink); background: var(--glass); backdrop-filter: blur(12px); }
+.archive li > .archive-rename { inset-inline-end: 50px; }
+.archive li > .archive-restore { inset-inline-end: 50px; }
+.archive li:not(:hover, :focus-within) > .archive-action { opacity: 0; }
+.archive-sorting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.archive-shelves { display: flex; gap: 20px; }
+.archive-shelves button { padding: 6px 1px; border: 0; border-block-end: 1px solid transparent; border-radius: 0; color: var(--secondary-ink); font-size: 13px; }
+.archive-shelves button:hover { color: var(--primary-ink); }
+.archive-shelves button[aria-pressed='true'] { border-color: var(--antique-gold); color: var(--primary-ink); font-weight: 600; }
 .archive-order { gap: 4px; margin: 0; padding: 3px; border-radius: 5px; background: var(--control-fill); }
-.control-panel .archive-order .review-link { flex: 1; min-block-size: 30px; border-radius: 3px; color: var(--secondary-ink); background: none; text-decoration: none; }
+.control-panel .archive-order .review-link { flex: 1; white-space: nowrap; min-block-size: 30px; border-radius: 3px; color: var(--secondary-ink); background: none; text-decoration: none; }
 .control-panel .archive-order .review-link[aria-pressed='true'] { color: var(--primary-ink); background: var(--control-fill-hover); font-weight: 600; }
 .archive-foot { gap: 8px; margin: 0; }
-.archive-confirm { gap: 8px; padding-inline: 10px; }
+.archive-confirm { flex-wrap: wrap; align-content: center; min-block-size: 150px; gap: 8px; padding: 14px; }
+.archive-confirm :is(span, .archive-field) { flex: 1 0 100%; }
+.finish { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: start; gap: 12px 14px; padding-block: 14px; border-block: 1px solid var(--control-edge); }
+.finish > .library-actions { grid-column: 1 / -1; flex-wrap: wrap; }
+.finish .cover .ornament { inline-size: 30px; }
 .library-actions { gap: 8px; margin: 0; }
 .library-actions .review-link { flex: 1; }
 .save-panel [data-save-state]::before {

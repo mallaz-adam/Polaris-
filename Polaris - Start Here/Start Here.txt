@@ -1,11 +1,11 @@
 POLARIS
-Project handover through Polaris 1.2
+Project handover through Polaris 1.3
 December 20, 2026
 
-INSTALL POLARIS 1.2
+INSTALL POLARIS 1.3
 
 Open the release folder of the project and double-click
-Polaris-Setup-1.2.0.exe. Windows may warn that the publisher is
+Polaris-Setup-1.3.0.exe. Windows may warn that the publisher is
 unknown, because the installer is not signed. Choose who it is for
 and where it goes, then Install. Tick the desktop shortcut on the last
 page if you want one. Afterwards open Polaris from the Start Menu.
@@ -54,14 +54,34 @@ them to the Recycle Bin. Save stores your words and exports text or
 Markdown. Ctrl+S saves at once. An amber dot on Save means the latest words are
 not stored yet.
 
-Manuscripts live in %APPDATA%\Polaris\Manuscripts on this computer.
-There is no online copy, so back up that folder. The sample pages in
-the review tools are still temporary.
+Everything lives in one database on this computer:
+%APPDATA%\Polaris\Polaris.db. Polaris keeps a copy from each of the
+last seven days you opened it, but on the same disk. There is no
+online copy, so also use Archive > Back up all writings. Bring back a
+backup, beside it, adds those writings again and replaces nothing.
+
+The first time 1.3 opens, your earlier manuscripts move into the
+database. Their old files stay in Manuscripts\Moved into Polaris.db.
+The sample pages in the review tools are still temporary.
+
+FINISH A WRITING
+
+Open Save and choose Finish and read it. Polaris keeps the piece as an
+article, designed after the scene, page color and typeface you wrote
+it in. Edit takes you back to the page. Changed the scene since? Save
+offers Use its current look. Return to drafts undoes finishing.
+
+NOTES
+
+Tap the small page at the right edge to open your notes, or press
+Ctrl+Shift+M. Select words first to write a note beside them; tapping
+those words in the note finds them again. Notes save themselves and
+stay out of exports unless you include them.
 
 CURRENT CHECKPOINT
 
 Strict TypeScript, the production build and all storage, saving and
-Windows Electron suites passed for Polaris 1.2.
+Windows Electron suites passed for Polaris 1.3.
 
 Full Progress.md contains the complete phase history and evidence.
 Review Files contains the latest before/after clips and three sound

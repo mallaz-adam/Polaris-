@@ -1,10 +1,10 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { join } = require('node:path');
+const { DatabaseSync } = require('node:sqlite');
 const { app, dialog, shell } = require('electron');
 
 const [profile, phase] = process.argv.slice(2);
-const folder = join(profile, 'Manuscripts');
 app.setPath('userData', profile);
 app.setPath('sessionData', profile);
 
@@ -13,8 +13,14 @@ function fail(error) {
   app.exit(1);
 }
 
-const files = () => fs.readdirSync(folder).filter((name) => name.endsWith('.json'))
-  .map((name) => JSON.parse(fs.readFileSync(join(folder, name), 'utf8')));
+// Read through a second connection, as any other program would see the file.
+function rows(sql, path = join(profile, 'Polaris.db')) {
+  const db = new DatabaseSync(path, { readOnly: true });
+  try { return db.prepare(sql).all(); } finally { db.close(); }
+}
+const files = (where = 'deleted_at IS NULL', path) => rows(`SELECT * FROM writings WHERE ${where} ORDER BY created_at`, path)
+  .map(({ look, search: _, updated_at: updatedAt, ...row }) => ({ ...row, ...JSON.parse(look), updatedAt }));
+const notes = (path) => rows('SELECT body, quote FROM notes ORDER BY created_at', path).map((row) => ({ ...row }));
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function until(check, message) {
@@ -32,7 +38,8 @@ app.once('browser-window-created', (_event, window) => {
   contents.once('render-process-gone', (_event, details) => fail(details));
   window.once('show', () => { void run().catch(fail); });
 
-  const page = (code) => contents.executeJavaScript(`(() => { ${code} })()`, true);
+  const page = (code) => contents.executeJavaScript(`(() => { ${code} })()`, true)
+    .catch((error) => { throw new Error(`${error.message}\n${code}`); });
   const click = (selector) => page(`document.querySelector(${JSON.stringify(selector)}).click()`);
   const text = (name) => page(`return document.querySelector('[data-manuscript-field="${name}"]').textContent`);
   const focusEnd = (name) => page(`
@@ -46,7 +53,7 @@ app.once('browser-window-created', (_event, window) => {
     await until(() => page(`return document.querySelector('.control-panel').dataset.anchor === '${tool}'`), `${tool} panel`);
   };
   const button = (scope, name) => page(`[...document.querySelectorAll('${scope} button')].find((b) => b.textContent.startsWith('${name}')).click()`);
-  const rows = (count, label) => until(() => page(`return document.querySelectorAll('.archive li').length === ${count}`), label);
+  const cards = (count, label) => until(() => page(`return document.querySelectorAll('.archive li').length === ${count}`), label);
   const press = async (key, modifiers = 0) => {
     for (const type of ['keyDown', 'keyUp']) await contents.debugger.sendCommand('Input.dispatchKeyEvent', {
       type, key, code: key.length === 1 ? `Key${key.toUpperCase()}` : key, modifiers,
@@ -83,7 +90,10 @@ app.once('browser-window-created', (_event, window) => {
       await contents.insertText('La nuit');
       await focusEnd('body');
       await contents.insertText('Last words before closing. مساء الخير');
-      // No pause: closing itself must write these words.
+      await click('.notes-handle');
+      await until(() => page("return document.activeElement.matches('.notes-panel textarea')"), 'a first note');
+      await contents.insertText('Last thought before closing. فكرة');
+      // No pause: closing itself must write these words and this note.
       window.close();
     },
 
@@ -92,6 +102,7 @@ app.once('browser-window-created', (_event, window) => {
       assert.equal(await text('body'), 'Last words before closing. مساء الخير');
       assert.equal(await page("return document.querySelector('.writing-room').dataset.atmosphere"), 'forest');
       assert.equal(await page("return document.querySelector('.room-prose').spellcheck"), true);
+      await until(() => page("return document.querySelector('.notes-handle').textContent === '1'"), 'the note kept');
       await focusEnd('body');
       await contents.insertText(' ');
       // Never pause long enough for an idle save.
@@ -157,14 +168,14 @@ app.once('browser-window-created', (_event, window) => {
 
       // Search reads the text itself. Escape clears it and leaves the panel open.
       await openPanel('archive');
-      await rows(2, 'archive before search');
+      await cards(2, 'archive before search');
       await page("document.querySelector('[data-archive=search]').focus()");
       await contents.insertText('BEFORE closing');
-      await rows(1, 'search result');
+      await cards(1, 'search result');
       assert.equal(await page("return document.querySelector('.archive-open span').textContent"), 'La nuit');
       await capture('search');
       await press('Escape');
-      await rows(2, 'search cleared');
+      await cards(2, 'search cleared');
       assert.equal(await page("return document.querySelector('.control-panel').dataset.open"), 'true');
 
       // The first was created first; the second changed last, until the first is renamed.
@@ -192,7 +203,7 @@ app.once('browser-window-created', (_event, window) => {
       assert.deepEqual(await names(), ['La nuit claire', 'A third evening']);
       await rename('.archive li[data-current]', 'La nuit');
       const trashed = [];
-      shell.trashItem = async (path) => { trashed.push(path); fs.rmSync(path); };
+      shell.trashItem = async (path) => { trashed.push(JSON.parse(fs.readFileSync(path, 'utf8'))); fs.rmSync(path); };
       await openPanel('archive');
       await until(() => page("return document.querySelectorAll('.archive li').length === 2"), 'archive relisted');
       await page("document.querySelector('.archive li:not([data-current]) .archive-delete').focus()");
@@ -201,20 +212,20 @@ app.once('browser-window-created', (_event, window) => {
       assert.deepEqual(trashed, []);
       await capture('confirm');
       await click('.archive-confirm button:last-child');
-      await rows(1, 'deleted entry');
+      await cards(1, 'deleted entry');
       assert.deepEqual(trashed, []);
       assert.equal(files().length, 1);
       assert.equal(await page("return document.querySelector('.control-panel').dataset.open"), 'true');
 
       // Deleting is reversible, and the restored file is the same one.
       await click('.archive-aside');
-      await rows(1, 'recently deleted');
+      await cards(1, 'recently deleted');
       await capture('deleted');
       await click('.archive-restore');
-      await rows(0, 'restored');
+      await cards(0, 'restored');
       assert.deepEqual(files().find(({ id }) => id === second.id), renamed);
       await button('.archive', 'Back to Archive');
-      await rows(2, 'archive after restoring');
+      await cards(2, 'archive after restoring');
 
       // Deleting the open manuscript keeps its very last words.
       await page("document.querySelector('.archive li:not([data-current]) .archive-open').click()");
@@ -224,28 +235,112 @@ app.once('browser-window-created', (_event, window) => {
       await click('[data-section="atmosphere"]');
       if (paintings) assert.equal(await painting(), 'Eternal Night');
       await openPanel('archive');
-      await rows(2, 'archive with second open');
+      await cards(2, 'archive with second open');
       await focusEnd('body');
       await contents.insertText('Unsaved last words');
       await openPanel('archive');
       await click('.archive li[data-current] .archive-delete');
       await click('.archive-confirm button:last-child');
       await until(async () => await text('title') === '', 'blank page after deleting');
-      const aside = join(folder, 'Deleted', `${second.id}.json`);
-      assert.equal(JSON.parse(fs.readFileSync(aside, 'utf8')).body, 'Unsaved last words');
+      assert.equal(files('deleted_at IS NOT NULL')[0].body, 'Unsaved last words');
 
       // Only from Recently deleted can it leave for the Recycle Bin.
       await openPanel('archive');
-      await rows(1, 'one left');
+      await cards(1, 'one left');
       await click('.archive-aside');
       await click('.archive-delete');
       await click('.archive-confirm button:last-child');
-      await rows(0, 'emptied');
-      assert.deepEqual(trashed, [aside]);
+      await cards(0, 'emptied');
+      assert.deepEqual(trashed.map(({ id, body }) => [id, body]), [[second.id, 'Unsaved last words']]);
+      assert.equal(files('1').length, 1);
       await button('.archive', 'Back to Archive');
-      await rows(1, 'first remains');
+      await cards(1, 'first remains');
       await page("document.querySelector('.archive-open').click()");
       await until(async () => await text('title') === 'La nuit', 'first reopened');
+
+      // Words can be noted beside the text. The note is saved by itself, and shows its words again.
+      const selectWords = (from, to) => page(`
+        const field = document.querySelector('.room-prose');
+        field.focus();
+        getSelection().setBaseAndExtent(field.firstChild, ${from}, field.firstChild, ${to});
+      `);
+      const body = await layout();
+      await selectWords(5, 10);
+      await until(() => page("return document.querySelector('.notes-handle').getAttribute('aria-label') === 'Note these words'"), 'words ready to note');
+      await press('m', 10);
+      await until(() => page("return document.activeElement.matches('.notes-panel textarea')"), 'a note beside words');
+      await contents.insertText('Which ones?');
+      await until(() => notes().some((note) => note.body === 'Which ones?' && note.quote === 'words'), 'the note saved by itself');
+      assert.equal(await layout(), body, 'Opening the notes moved the page');
+      await capture('notes');
+      await page("[...document.querySelectorAll('.notes-panel textarea')][1].setSelectionRange(0, 5)");
+      await contents.insertText('What');
+      await until(() => notes().some((note) => note.body === 'What ones?'), 'the note changed in place');
+      await page("getSelection().removeAllRanges(); document.querySelector('.note-quote').click()");
+      assert.equal(await page('return getSelection().toString()'), 'words');
+      // Deleting can be taken back, and an empty note leaves nothing behind.
+      await page("[...document.querySelectorAll('.notes-panel li')][1].querySelector('footer button').click()");
+      await until(() => notes().length === 1, 'the note deleted');
+      await page("[...document.querySelectorAll('.notes-undo button')].at(-1).click()");
+      await until(() => notes().length === 2, 'the note brought back');
+      await click('[data-notes=add]');
+      await until(() => page("return document.querySelectorAll('.notes-panel li').length === 3"), 'a blank note');
+      await press('Escape');
+      await until(() => page("return document.querySelectorAll('.notes-panel li').length === 2 && document.activeElement.dataset.manuscriptField === 'body'"), 'back to the page');
+      assert.equal(notes().length, 2);
+      await openPanel('archive');
+      await page("document.querySelector('[data-archive=search]').focus()");
+      await contents.insertText('what ONES');
+      await cards(1, 'found by its note');
+      assert.match(await page("return document.querySelector('.archive-open small').textContent"), /2 notes/);
+      await press('Escape');
+
+      // Finishing keeps it as an article in the scene and color it was written in. Both stay when the page changes later.
+      await openPanel('save');
+      await click('[data-finish=finish]');
+      await until(() => page("return document.querySelector('.article-view h1')?.textContent === 'La nuit'"), 'the article');
+      const article = () => page("const { dress, swatch } = document.querySelector('.article-view').dataset; return [dress, swatch]");
+      assert.deepEqual(await article(), ['plain', 'forest']);
+      assert.equal(await page("return document.querySelector('.article-body').textContent"), words);
+      assert.equal(await page("return CSS.highlights.get('noted').size"), 1);
+      assert.equal(await page("return Boolean(document.querySelector('.room-prose').closest('[inert]'))"), true);
+      await capture('article');
+      await page("const body = document.querySelector('.article-body p'); getSelection().setBaseAndExtent(body.firstChild, 0, body.firstChild, 4); document.querySelector('.article-view .notes-handle').click()");
+      await contents.insertText('Written while reading');
+      await until(() => notes().some((note) => note.body === 'Written while reading' && note.quote === 'Last'), 'a note from the article');
+      await press('Escape');
+      await press('Escape');
+      await until(() => page("return !document.querySelector('.article-view') && document.activeElement.dataset.manuscriptField === 'body'"), 'back to writing');
+      await openPanel('appearance');
+      await click('[data-section="atmosphere"]');
+      await click('.atmospheres button:nth-child(2)');
+      if (paintings) await button('.painting-options', 'Valley of Water');
+      await openPanel('archive');
+      await until(() => page("return document.querySelectorAll('.archive li[data-finished]').length === 1"), 'a finished piece in the Archive');
+      await button('.archive-shelves', 'Drafts');
+      await cards(0, 'no drafts');
+      await button('.archive-shelves', 'Finished');
+      await cards(1, 'one finished');
+      await click('.archive-open');
+      await until(() => page("return Boolean(document.querySelector('.article-view'))"), 'the article again');
+      assert.deepEqual(await article(), ['plain', 'forest']);
+      await click('[data-article=archive]');
+      await until(() => page("return !document.querySelector('.article-view') && document.querySelector('.control-panel').dataset.anchor === 'archive' && document.querySelector('.control-panel').dataset.open === 'true'"), 'back to the Archive');
+      await openPanel('save');
+      await click('[data-finish=again]');
+      await until(async () => (await article().catch(() => []))[1] === 'parchment', 'dressed anew');
+      assert.deepEqual(await article(), [paintings ? 'valley' : 'plain', 'parchment']);
+      if (paintings) await until(() => page("const image = document.querySelector('.article-art img'); return image.complete && image.naturalWidth > 1200"), 'the painting');
+      await capture('article-valley');
+      await click('[data-article=edit]');
+      await openPanel('save');
+      await click('[data-finish=undo]');
+      await until(() => page("return Boolean(document.querySelector('[data-finish=finish]'))"), 'a draft again');
+      assert.equal(files()[0].finished_at, null);
+      await click('[data-finish=finish]');
+      await until(() => page("return Boolean(document.querySelector('.article-view'))"), 'finished once more');
+      await click('[data-article=edit]');
+      await until(() => page("return !document.querySelector('.article-view')"), 'ready to write');
 
       // A backup starts by storing the open words, and says where it went.
       const safe = join(profile, 'Elsewhere');
@@ -255,7 +350,11 @@ app.once('browser-window-created', (_event, window) => {
       await click('[data-archive=backup]');
       await until(() => page("return document.querySelector('.archive').textContent.includes('Copied to “Polaris Backup')"), 'backup notice');
       const [copy] = fs.readdirSync(safe);
-      assert.equal(fs.readFileSync(join(safe, copy, 'Manuscripts', `${first}.json`), 'utf8'), fs.readFileSync(join(folder, `${first}.json`), 'utf8'));
+      const saved = join(safe, copy, 'Polaris.db');
+      assert.deepEqual([files('1', saved), notes(saved)], [files('1'), notes()]);
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [saved] });
+      await click('[data-archive=bring-back]');
+      await until(() => page("return document.querySelector('.archive').textContent.includes('already here')"), 'nothing to bring back');
       await capture('backup');
 
       const exported = join(profile, 'export.txt');
@@ -273,8 +372,11 @@ app.once('browser-window-created', (_event, window) => {
       assert.equal(suggested, 'La nuit.md');
 
       // A disk that refuses writes must be visible, and must hold the window open.
-      const renameSync = fs.renameSync;
-      fs.renameSync = () => { throw Object.assign(new Error('no space'), { code: 'ENOSPC' }); };
+      const { prepare } = DatabaseSync.prototype;
+      DatabaseSync.prototype.prepare = function full(sql) {
+        if (/^INSERT INTO writings/.test(sql)) throw Object.assign(new Error('database or disk is full'), { errcode: 13 });
+        return prepare.call(this, sql);
+      };
       await focusEnd('body');
       await contents.insertText(' After the disk returned.');
       await until(() => page("return Boolean(document.querySelector('.save-alert'))"), 'failure notice');
@@ -284,7 +386,7 @@ app.once('browser-window-created', (_event, window) => {
       window.close();
       await until(() => warned === 1, 'warning before closing');
       assert.equal(window.isDestroyed(), false);
-      fs.renameSync = renameSync;
+      DatabaseSync.prototype.prepare = prepare;
       // The automatic retry recovers without another keystroke.
       await until(() => files()[0].body.includes('After the disk returned.'), 'automatic retry');
       await until(() => page("return !document.querySelector('.save-alert')"), 'notice cleared');

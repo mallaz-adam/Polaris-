@@ -185,7 +185,19 @@ def gallery():
         picture.resize((440, 282), Image.LANCZOS, box).save(OUTPUT / f'gallery-{name}.webp', quality=86, method=6)
 
 
+
+def covers():
+    """Large pictures above finished pieces, in the painting's own colors."""
+    for name, folder, (left, top, right, bottom), width in (
+        ('autumn', '11-maple-in-the-wind', (0, .1, 1, 1), 1600), ('valley', '14-valley-of-water', (0, .08, 1, .88), 2368),
+        ('winter', '07-silent-winter', (0, .3, 1, .95), 2400), ('night', '06-eternal-night', (0, 0, 1, .95), 2400), ('city', '03-london-nocturne', (0, 0, 1, 1), 2400)):
+        picture = Image.open(ART / folder / 'sharp.jpg').convert('RGB')
+        box = (left * picture.width, top * picture.height, right * picture.width, bottom * picture.height)
+        size = (width, round(width * (box[3] - box[1]) / (box[2] - box[0])))
+        picture.resize(size, Image.LANCZOS, box).save(OUTPUT / f'cover-{name}.webp', quality=86, method=6)
+
+
 if __name__ == '__main__':
-    for build in (city, valley, night, winter, autumn, pools, gallery):
+    for build in (city, valley, night, winter, autumn, pools, gallery, covers):
         build()
         print('built', build.__name__)

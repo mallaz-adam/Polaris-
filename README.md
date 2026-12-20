@@ -16,8 +16,11 @@ Polaris is a desktop app for essays, stories, memories and philosophical reflect
 - **Soft focus.** Earlier lines rest while you write and return when you pause.
 - **Writing Sound.** Four original, synthesized sound sets. The calm one, Hush, can follow the pace of your writing. Off by default.
 - **Solitude.** Press F11 to leave only the page.
-- **Automatic saving and the Archive.** Your words are saved as you write, and your last manuscript reopens where you left it. The Archive searches, sorts, renames and restores manuscripts, and you can export as text or Markdown.
-- **Private by design.** No account, server or cloud. Each manuscript is a plain JSON file on your computer.
+- **A real library.** Every writing, note and setting lives in one SQLite database on your computer. Your words are saved as you write, survive a crash, and your last manuscript reopens where you left it.
+- **Finished articles.** Finish a writing and Polaris sets it as an article, designed after the scene, page color and typeface you wrote it in. You can keep editing it.
+- **Notes at the side.** Select words and note them, or simply add a thought. Notes open over the margin, so the page never moves.
+- **The Archive.** Drafts and finished pieces stand side by side with their own covers. Search reads titles, words and notes, and deleted writings can be restored.
+- **Private by design.** No account, server or cloud. Export as text or Markdown whenever you like.
 
 ![The Writing Room in Parchment](docs/parchment.jpg)
 
@@ -47,7 +50,11 @@ The desktop tests open real windows and are sensitive to focus and timing, so le
 
 ## Your manuscripts
 
-They live in `%APPDATA%\Polaris\Manuscripts`. Back up that folder: files are not encrypted, and there is no version history or online copy.
+They live in `%APPDATA%\Polaris\Polaris.db`, an ordinary SQLite file that other programs can read too. Polaris keeps a copy of it from each of the last seven days you opened it, in `Backups` beside it, and returns to the newest one if the file is ever damaged.
+
+Those copies are on the same disk, so make your own as well: **Archive > Back up all writings** writes the database and a readable Markdown file of every writing to a folder you choose, and **Bring back a backup** adds them again without replacing anything. The library is not encrypted, and there is no online copy.
+
+Manuscripts from Polaris 1.2 and earlier move into the database when it first opens. Their original files are kept, unchanged, in `Manuscripts\Moved into Polaris.db`.
 
 ## Living Canvas
 
@@ -57,13 +64,14 @@ Living Canvas places a painting in the margins beside the page, where only natur
 
 ## How it is built
 
-Electron, React, TypeScript and Vite, with custom CSS and the Canvas 2D API. React is the only runtime library. The window is sandboxed and isolated, and denies permissions, pop-ups and page-initiated navigation.
+Electron, React, TypeScript and Vite, with custom CSS, the Canvas 2D API and the SQLite that is built into Electron. React is the only runtime library. The window is sandboxed and isolated, and denies permissions, pop-ups and page-initiated navigation.
 
 | Location | Contents |
 | --- | --- |
 | `src/main`, `src/preload` | The Windows app, storage and security |
 | `src/renderer/writing` | The Writing Room, cursor, sound and Living Canvas |
-| `src/renderer/library` | Saving, preferences and the Archive |
+| `src/renderer/library` | Saving, notes, preferences and the Archive |
+| `src/renderer/article` | Finished pieces and their designs |
 | `tests` | Storage, saving and desktop tests |
 
 - [PROJECT.md](PROJECT.md): vision, architecture and principles
@@ -71,7 +79,7 @@ Electron, React, TypeScript and Vite, with custom CSS and the Canvas 2D API. Rea
 
 ## Status
 
-Polaris 1.2 is a complete personal writing app for Windows. There is no download yet, but you can build the installer yourself. It is not signed. Living Canvas cannot be distributed until the rights to its paintings are cleared.
+Polaris 1.3 is a complete personal writing app for Windows. There is no download yet, but you can build the installer yourself. It is not signed. Living Canvas cannot be distributed until the rights to its paintings are cleared.
 
 ## Credits and license
 

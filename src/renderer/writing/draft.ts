@@ -1,3 +1,4 @@
+import type { Design } from '../library/design';
 import type { CanvasPreference } from '../library/preferences';
 
 export type ManuscriptField = 'title' | 'body';
@@ -36,7 +37,8 @@ export type ManuscriptDraft = {
   modified: boolean;
   createdAt: number;
   updatedAt: number; // Last change to the words
-  stored: boolean; // A file exists for this manuscript
+  stored: boolean; // It is in the library
+  finished?: { at: number; design: Design }; // Kept as an article
 };
 
 export function createDraft(id: string, title = '', body = '', preset: Typography['preset'] = 'manuscript'): ManuscriptDraft {
