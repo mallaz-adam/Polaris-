@@ -29,7 +29,7 @@ pause
 exit /b 1
 
 :missing_dependencies
-echo This project needs its local Electron dependencies. Run npm ci in:
+echo This project needs its local Electron dependencies. Run npm.cmd ci in:
 cd
 echo Then double-click Open Polaris again.
 popd

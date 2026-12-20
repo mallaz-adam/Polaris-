@@ -28,25 +28,27 @@ Polaris is a desktop app for essays, stories, memories and philosophical reflect
 
 You need Windows, [Node.js](https://nodejs.org/) 24 and npm 11.
 
+Get the project, then double-click **`Start Polaris.cmd`** in its folder. It installs what is missing, builds Polaris and opens it. Or type the same steps in PowerShell:
+
 ```powershell
 git clone https://github.com/mallaz-adam/Polaris-.git
 cd Polaris-
-npm ci
-npm run build
-npm start
+npm.cmd ci
+npm.cmd run build
+npm.cmd start
 ```
 
-If PowerShell says that running scripts is disabled on this system, type `npm.cmd` instead of `npm` in every command. The first start also downloads Electron, so it needs the internet once and can take a minute.
+The commands say `npm.cmd` because PowerShell blocks plain `npm` on many Windows computers. The first start also downloads Electron, so it needs the internet once and can take a minute.
 
-There is no installer to download yet, but you can build one with `npm run package`.
+There is no installer to download yet, but you can build one with `npm.cmd run package`.
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Develop with live updates |
-| `npm run review` | Open the build with the design review tools |
-| `npm run typecheck` | Check the types |
-| `npm test` | Build, then run the storage, saving and desktop tests |
-| `npm run package` | Build the Windows installer into `release` |
+| `npm.cmd run dev` | Develop with live updates |
+| `npm.cmd run review` | Open the build with the design review tools |
+| `npm.cmd run typecheck` | Check the types |
+| `npm.cmd test` | Build, then run the storage, saving and desktop tests |
+| `npm.cmd run package` | Build the Windows installer into `release` |
 
 The desktop tests open real windows and are sensitive to focus and timing, so leave the computer alone while they run.
 

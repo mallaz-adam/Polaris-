@@ -32,12 +32,12 @@ Phase 01 uses Electron, React, TypeScript, Vite and custom CSS. SVG is the inten
 
 ## Local commands
 
-Use Node.js 24 and npm 11. Run `npm ci` to install the locked dependencies. Electron may download its Windows runtime on first use. Run `npm exec --no -- install-electron` to fetch it ahead of time.
+Use Node.js 24 and npm 11. Run `npm.cmd ci` to install the locked dependencies. Electron may download its Windows runtime on first use. Run `npm.cmd exec --no -- install-electron` to fetch it ahead of time.
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Compile Electron code and open the app against Vite with renderer hot updates. Restart after main or preload changes. |
-| `npm run typecheck` | Check TypeScript in strict mode. |
-| `npm run build` | Check types and write the desktop and renderer build to `dist/`. |
-| `npm start` | Open the built window using local assets. Run the build first. |
-| `npm test` | Build, then run the storage, saving and desktop checks one after another. |
+| `npm.cmd run dev` | Compile Electron code and open the app against Vite with renderer hot updates. Restart after main or preload changes. |
+| `npm.cmd run typecheck` | Check TypeScript in strict mode. |
+| `npm.cmd run build` | Check types and write the desktop and renderer build to `dist/`. |
+| `npm.cmd start` | Open the built window using local assets. Run the build first. |
+| `npm.cmd test` | Build, then run the storage, saving and desktop checks one after another. |
